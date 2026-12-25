@@ -21,6 +21,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
@@ -60,7 +61,7 @@ private class RecordsDb(ctx: Context): SQLiteOpenHelper(ctx,"arya_records.db",nu
  val nav=listOf("Command Nexus","Human Map","Journey Nexus","Session Sphere","Healing Matrix","Wealth Engine","Future Simulator","Knowledge Nexus","Health & Wellness","Security Shield")
  MaterialTheme(colorScheme=darkColorScheme(primary=Color(0xFFFFC86B),secondary=Color(0xFF56D9F0),background=Color(0xFF050B18),surface=Color(0xFF101C31))) {
   Scaffold(containerColor=Color(0xFF050B18),topBar={
-   TopAppBar(title={Column{Text("✧ ARYA",color=Color(0xFFFFC86B),fontWeight=FontWeight.ExtraBold,fontSize=23.sp);Text("UNIFIED CONSCIOUS INTELLIGENCE",color=Color(0xFF8EA9C8),fontSize=9.sp,letterSpacing=2.sp)}},
+   TopAppBar(title={Column{Text("✧ RUDRAJA",color=Color(0xFFFFC86B),fontWeight=FontWeight.ExtraBold,fontSize=23.sp);Text("SPIRITUAL HEALING MIRACLES",color=Color(0xFF8EA9C8),fontSize=9.sp,letterSpacing=2.sp)}},
     colors=TopAppBarDefaults.topAppBarColors(containerColor=Color(0xFF071020)))
   }) { p ->
    BoxWithConstraints(Modifier.fillMaxSize().padding(p)) {
@@ -70,8 +71,8 @@ private class RecordsDb(ctx: Context): SQLiteOpenHelper(ctx,"arya_records.db",nu
       nav.forEachIndexed { i,n -> NavigationRailItemLike(n,i,tab==n){tab=n} }
      }
      Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal=if(wide) 12.dp else 10.dp)) {
-      if(!wide) Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-       nav.take(4).forEach { n -> FilterChip(selected=tab==n,onClick={tab=n},label={Text(n.substringBefore(" "),fontSize=10.sp)}) }
+      if(!wide) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+       nav.forEach { n -> FilterChip(selected=tab==n,onClick={tab=n},label={Text(n.substringBefore(" "),fontSize=10.sp)}) }
       }
       when(tab) {
        "Command Nexus" -> CosmicCommandCentre(db,refresh,{tab="Human Map"},{tab="Session Sphere"},{tab="Wealth Engine"})
@@ -124,9 +125,9 @@ private class RecordsDb(ctx: Context): SQLiteOpenHelper(ctx,"arya_records.db",nu
   CosmicPanel("ARYA · CONSCIOUS CORE","Intelligence · Healing · Business · Evolution") {
    Box(Modifier.fillMaxWidth().height(132.dp),contentAlignment=androidx.compose.ui.Alignment.Center) {
     Text("✧",color=Color(0xFF59DDF6),fontSize=76.sp)
-    Column(horizontalAlignment=androidx.compose.ui.Alignment.CenterHorizontally) { Text("ARYA",color=Color(0xFFFFD27C),fontSize=30.sp,fontWeight=FontWeight.ExtraBold,letterSpacing=5.sp);Text("UNIFIED INTELLIGENCE",color=Color(0xFF8FB7D5),fontSize=9.sp,letterSpacing=3.sp) }
+    Column(horizontalAlignment=androidx.compose.ui.Alignment.CenterHorizontally) { Text("RUDRAJA",color=Color(0xFFFFD27C),fontSize=30.sp,fontWeight=FontWeight.ExtraBold,letterSpacing=5.sp);Text("SPIRITUAL HEALING MIRACLES",color=Color(0xFF8FB7D5),fontSize=9.sp,letterSpacing=3.sp) }
    }
-   Text("কমান্ড লিখে বা ভয়েসে বলো—কিন্তু গুরুত্বপূর্ণ কাজের আগে ARYA তোমার অনুমতি চাইবে।",color=Color(0xFFB7C9DD),fontSize=12.sp)
+   Text("কমান্ড লিখে বা ভয়েসে বলো—কিন্তু গুরুত্বপূর্ণ কাজের আগে RUDRAJA তোমার অনুমতি চাইবে।",color=Color(0xFFB7C9DD),fontSize=12.sp)
   }
   val wide=androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp>=760
   val columns=if(wide)2 else 1
