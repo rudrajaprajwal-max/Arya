@@ -23,3 +23,14 @@ test("requires chart-derived sublord significations and valid topic",()=>{
  assert.throws(()=>evaluateKPPrediction({topic:"unknown",cusp:{subLord:"Venus"},significators:{}}),/Unsupported topic/);
  assert.throws(()=>evaluateKPPrediction({topic:"career",cusp:{subLord:"Venus"},significators:{}}),/missing/);
 });
+
+test("evaluates KP life promise through cusp star and sub lord evidence",()=>{
+ const r=evaluateKPLifePromise({topic:"career",cuspNumber:10,cusp:{starLord:"Moon",subLord:"Venus",subSubLord:"Saturn"},significators:{Moon:{houses:[2,6,10]},Venus:{houses:[2,10,11]},Saturn:{houses:[8,10]}}});
+ assert.equal(r.promise,"SUPPORTIVE_PROMISE_INDICATION");
+ assert.equal(r.evidence.cuspChain.length,3);
+ assert.equal(r.timing.status,"NOT_ASSESSED");
+});
+test("does not force a yes/no life promise when testimony is mixed",()=>{
+ const r=evaluateKPLifePromise({topic:"marriage",cusp:{starLord:"Moon",subLord:"Saturn"},significators:{Moon:{houses:[2,7]},Saturn:{houses:[6,10]}}});
+ assert.equal(r.promise,"CHALLENGING_OR_DENIAL_INDICATION");
+});
