@@ -93,7 +93,7 @@ private class RecordsDb(ctx: Context): SQLiteOpenHelper(ctx,"arya_records.db",nu
        "Healing Matrix" -> CosmicModulePage("Healing Matrix","Human wellbeing workspace","Practitioner-led sessions · Client-approved journey notes · Consent-first reports",listOf("Session preparation","Journey milestones","Shared healing reports"))
        "Future Simulator" -> CosmicModulePage("Future Simulator","Scenario exploration engine","Compare possible business pathways; every forecast is labelled as a scenario, never a guarantee.",listOf("Income scenario planner","Capacity and time model","Decision comparison"))
        "Knowledge Nexus" -> CosmicModulePage("Knowledge Nexus","Connected knowledge workspace","Organise approved knowledge, reference material and explainable AI insights.",listOf("Knowledge library","Evidence-linked insights","Cross-topic connections"))
-       else -> CosmicModulePage("Security Shield","Privacy and control centre","Sensitive client data remains restricted until encryption, role access and consent controls are implemented and verified.",listOf("Approval-first actions","Access boundary design","Security readiness: not production verified"))
+       else -> SecurityBackupCentre(db)
       }
      }
     }
