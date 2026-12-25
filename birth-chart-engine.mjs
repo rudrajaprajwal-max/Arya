@@ -129,5 +129,5 @@ export function calculateBirthChart(input) {
     return { ...base, kp: { ...kp, cuspLordTable: kp.cusps }, dasha: calculateVimshottari({ moonLongitude: planets.Moon.longitude, birthDateTime: utc, levels: 5, untilYears: 120 }) };
   }
   const vedic = deriveVedic({ planets: Object.fromEntries(Object.entries(planets).map(([k,v])=>[k,v.longitude])) });
-  return { ...base, vedic: { ...vedic, ascendantVarga: deriveVedic({ planets: { Ascendant: asc } }).planets.Ascendant }, dashaAtBirth: vimshottariBirthBalance(planets.Moon.longitude, utc) };
+  return { ...base, vedic: { ...vedic, ascendantVarga: deriveVedic({ planets: { Ascendant: asc } }).planets.Ascendant }, dasha: calculateVimshottari({ moonLongitude: planets.Moon.longitude, birthDateTime: utc, levels: 5, untilYears: 120 }), dashaAtBirth: vimshottariBirthBalance(planets.Moon.longitude, utc) };
 }
