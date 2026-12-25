@@ -103,7 +103,7 @@ private class RecordsDb(ctx: Context): SQLiteOpenHelper(ctx,"arya_records.db",nu
 /** Professional workspace for healer / astrologer consultations. */
 @Composable
 private fun PracticeDesk() {
-    var mode by remember { mutableStateOf("Astrology") }
+    var mode by remember { mutableStateOf("KP Astrology") }
     var client by remember { mutableStateOf("") }
     var dob by remember { mutableStateOf("") }
     var birthTime by remember { mutableStateOf("") }
@@ -116,17 +116,18 @@ private fun PracticeDesk() {
     val scope = rememberCoroutineScope()
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Heading("Professional Practice Desk", "Astrology · Healing · Client consultation")
+        Heading("Professional Practice Desk", "KP Astrology · Vedic Astrology · Pranic Healing")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(mode == "Astrology", { mode = "Astrology" }, label = { Text("Astrology") })
-            FilterChip(mode == "Healing", { mode = "Healing" }, label = { Text("Healing") })
+            FilterChip(mode == "KP Astrology", { mode = "KP Astrology" }, label = { Text("KP Astrology") })
+            FilterChip(mode == "Vedic Astrology", { mode = "Vedic Astrology" }, label = { Text("Vedic") })
+            FilterChip(mode == "Pranic Healing", { mode = "Pranic Healing" }, label = { Text("Pranic Healing") })
         }
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
                 BoxCard {
                     Text("Consultation intake", color = Color(0xFFE5C98E), fontWeight = FontWeight.Bold)
                     F("Client name / code (optional)", client) { client = it }
-                    if (mode == "Astrology") {
+                    if (mode != "Pranic Healing") {
                         F("Date of birth (YYYY-MM-DD)", dob) { dob = it }
                         F("Birth time (HH:MM, exact/approx)", birthTime) { birthTime = it }
                         F("Birth place (city, country)", birthPlace) { birthPlace = it }
@@ -137,10 +138,10 @@ private fun PracticeDesk() {
                         enabled = question.isNotBlank() && !busy,
                         modifier = Modifier.fillMaxWidth(),
                         onClick = {
-                            val prompt = if (mode == "Astrology") {
-                                "Act as ARYA, a careful Vedic astrology research and consultation assistant. Separate supplied facts, calculations that still need an ephemeris/chart, traditional interpretations, and uncertainty. Never invent planetary positions, dashas, transits or chart placements. If birth time/place is missing or approximate, explain what cannot be concluded. Do not present astrology as guaranteed prediction or substitute for medical, legal or financial advice.\nClient: $client\nDOB: $dob\nBirth time: $birthTime\nBirth place: $birthPlace\nQuestion: $question\nPractitioner notes: $notes\nProvide a structured consultation outline, clarifying missing data and practical reflective guidance."
-                            } else {
-                                "Act as ARYA, an ethical spiritual-healing practice assistant. Do not diagnose or claim to cure illness, promise outcomes, discourage medical care, or recommend stopping treatment. Distinguish spiritual reflection from evidence-based healthcare. Offer consent-led, trauma-aware, non-coercive session ideas, boundaries and aftercare.\nClient: $client\nQuestion: $question\nPractitioner notes: $notes\nCreate a safe session outline, questions to ask, consent check, and gentle aftercare."
+                            val prompt = when (mode) {
+                                "KP Astrology" -> "Act as ARYA, a specialist KP (Krishnamurti Paddhati) astrology research assistant. Work with Placidus house cusps, cusp sub-lords, star-lords, significators, ruling planets and Vimshottari dasha/bhukti/antara only when reliable chart data is supplied or calculated. Do not invent cusp degrees, sub-lords, planetary positions, significators or event timings. Clearly list required missing inputs such as accurate birth data, KP ayanamsa, house cusp table, planetary positions with star/sub-lords, and dasha balance. Explain reasoning step by step and separate chart facts from traditional interpretation and uncertainty. Never guarantee predictions.\nClient: $client\nDOB: $dob\nBirth time: $birthTime\nBirth place: $birthPlace\nQuestion: $question\nPractitioner notes: $notes\nPrepare a structured KP consultation and identify missing chart data."
+                                "Vedic Astrology" -> "Act as ARYA, a careful Vedic astrology research assistant. Analyse D1, D9, D10, nakshatra, pada, graha placements, yogas, Vimshottari dasha and transits only when reliable chart data is supplied or calculated. Never invent planetary positions, dashas, transits or chart placements. State missing data and uncertainty. Separate chart facts from traditional interpretation; do not guarantee outcomes.\nClient: $client\nDOB: $dob\nBirth time: $birthTime\nBirth place: $birthPlace\nQuestion: $question\nPractitioner notes: $notes\nPrepare a structured Vedic consultation and list missing chart data."
+                                else -> "Act as ARYA, an ethical Pranic Healing practice assistant. Support a trained practitioner with consent-led session preparation, client comfort, energetic hygiene as taught within the practitioner's training, grounding, boundaries and aftercare. Do not diagnose or claim to cure illness, promise outcomes, discourage medical care, or recommend stopping treatment. Do not invent protocols or replace the practitioner's certified training.\nClient: $client\nQuestion: $question\nPractitioner notes: $notes\nCreate a safe session outline, consent check, practitioner checklist and gentle aftercare."
                             }
                             busy = true
                             error = ""
