@@ -7,6 +7,14 @@ plugins {
 android {
     namespace = "com.rudraja.arya"
     compileSdk = 35
+ compileOptions {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+kotlinOptions {
+    jvmTarget = "17"
+}
     defaultConfig {
         applicationId = "com.rudraja.arya"
         minSdk = 26
