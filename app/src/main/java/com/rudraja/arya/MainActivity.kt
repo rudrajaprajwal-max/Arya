@@ -47,10 +47,129 @@ private class RecordsDb(ctx: Context): SQLiteOpenHelper(ctx,"arya_records.db",nu
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun AryaRecordsApp() {
- val ctx=androidx.compose.ui.platform.LocalContext.current;val db=remember{RecordsDb(ctx)}
- var tab by remember{mutableStateOf("Overview")};var refresh by remember{mutableIntStateOf(0)}
- MaterialTheme(colorScheme=darkColorScheme(primary=Color(0xFFE5C98E),secondary=Color(0xFF83CFC0),background=Color(0xFF0C1423),surface=Color(0xFF17243A))) {
-  Scaffold(containerColor=Color(0xFF0C1423),topBar={TopAppBar(title={Column{Text("ARYA AI",color=Color(0xFFE5C98E),fontWeight=FontWeight.Bold);Text("CLIENT CRM · FINANCE · PERSONAL ASSISTANT",fontSize=9.sp)}} ,colors=TopAppBarDefaults.topAppBarColors(containerColor=Color(0xFF0C1423)))},bottomBar={NavigationBar(containerColor=Color(0xFF17243A)){listOf("Overview","Practice","Chat","Reports","Clients","Appointments","Finance").forEach{NavigationBarItem(selected=tab==it,onClick={tab=it},icon={},label={Text(it,fontSize=10.sp)})}}}){p->Column(Modifier.padding(p).padding(14.dp).fillMaxSize()){when(tab){"Overview"->Overview(db,refresh,{tab="Clients"},{tab="Appointments"},{tab="Finance"});"Chat"->ChatPage();"Practice"->PracticeDesk();"Reports"->ReportExportPage();"Clients"->ClientPage(db){refresh++};"Appointments"->AppointmentPage(db){refresh++};else->FinancePage(db){refresh++}}}}
+ val ctx=androidx.compose.ui.platform.LocalContext.current
+ val db=remember{RecordsDb(ctx)}
+ var tab by remember{mutableStateOf("Command Nexus")}
+ var refresh by remember{mutableIntStateOf(0)}
+ val nav=listOf("Command Nexus","Human Map","Healing Matrix","Session Sphere","Wealth Engine","Future Simulator","Knowledge Nexus","Security Shield")
+ MaterialTheme(colorScheme=darkColorScheme(primary=Color(0xFFFFC86B),secondary=Color(0xFF56D9F0),background=Color(0xFF050B18),surface=Color(0xFF101C31))) {
+  Scaffold(containerColor=Color(0xFF050B18),topBar={
+   TopAppBar(title={Column{Text("✧ ARYA",color=Color(0xFFFFC86B),fontWeight=FontWeight.ExtraBold,fontSize=23.sp);Text("UNIFIED CONSCIOUS INTELLIGENCE",color=Color(0xFF8EA9C8),fontSize=9.sp,letterSpacing=2.sp)}},
+    colors=TopAppBarDefaults.topAppBarColors(containerColor=Color(0xFF071020)))
+  }) { p ->
+   BoxWithConstraints(Modifier.fillMaxSize().padding(p)) {
+    val wide=maxWidth>=760.dp
+    Row(Modifier.fillMaxSize()) {
+     if(wide) Column(Modifier.width(206.dp).fillMaxHeight().padding(10.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
+      nav.forEachIndexed { i,n -> NavigationRailItemLike(n,i,tab==n){tab=n} }
+     }
+     Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal=if(wide) 12.dp else 10.dp)) {
+      if(!wide) Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+       nav.take(4).forEach { n -> FilterChip(selected=tab==n,onClick={tab=n},label={Text(n.substringBefore(" "),fontSize=10.sp)}) }
+      }
+      when(tab) {
+       "Command Nexus" -> CosmicCommandCentre(db,refresh,{tab="Human Map"},{tab="Session Sphere"},{tab="Wealth Engine"})
+       "Human Map" -> ClientPage(db){refresh++}
+       "Session Sphere" -> AppointmentPage(db){refresh++}
+       "Wealth Engine" -> FinancePage(db){refresh++}
+       "Healing Matrix" -> CosmicModulePage("Healing Matrix","Human wellbeing workspace","Practitioner-led sessions · Client-approved journey notes · Consent-first reports",listOf("Session preparation","Journey milestones","Shared healing reports"))
+       "Future Simulator" -> CosmicModulePage("Future Simulator","Scenario exploration engine","Compare possible business pathways; every forecast is labelled as a scenario, never a guarantee.",listOf("Income scenario planner","Capacity and time model","Decision comparison"))
+       "Knowledge Nexus" -> CosmicModulePage("Knowledge Nexus","Connected knowledge workspace","Organise approved knowledge, reference material and explainable AI insights.",listOf("Knowledge library","Evidence-linked insights","Cross-topic connections"))
+       else -> CosmicModulePage("Security Shield","Privacy and control centre","Sensitive client data remains restricted until encryption, role access and consent controls are implemented and verified.",listOf("Approval-first actions","Access boundary design","Security readiness: not production verified"))
+      }
+     }
+    }
+   }
+  }
+ }
+}
+@Composable private fun NavigationRailItemLike(name:String,index:Int,selected:Boolean,onClick:()->Unit) {
+ val glyph=listOf("◈","◎","✧","◇","↗","∞","⌘","⬡").getOrElse(index){"•"}
+ Surface(onClick=onClick,shape=MaterialTheme.shapes.large,color=if(selected)Color(0xFF19334A) else Color.Transparent,border=if(selected)androidx.compose.foundation.BorderStroke(1.dp,Color(0xFFFFC86B)) else null) {
+  Row(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=13.dp),horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
+   Text(glyph,color=if(selected)Color(0xFFFFC86B) else Color(0xFF63DDF4),fontSize=20.sp)
+   Text(name,color=if(selected)Color.White else Color(0xFFB4C4D8),fontSize=12.sp,fontWeight=if(selected)FontWeight.Bold else FontWeight.Normal)
+  }
+ }
+}
+@Composable private fun CosmicPanel(title:String,subtitle:String="",content:@Composable ColumnScope.()->Unit) {
+ Card(Modifier.fillMaxWidth(),shape=MaterialTheme.shapes.extraLarge,colors=CardDefaults.cardColors(containerColor=Color(0xFF101D32)),border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF244A68))) {
+  Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+   Text(title,color=Color(0xFFFFC86B),fontSize=15.sp,fontWeight=FontWeight.Bold)
+   if(subtitle.isNotBlank()) Text(subtitle,color=Color(0xFF9CB1C9),fontSize=11.sp)
+   content()
+  }
+ }
+}
+@Composable private fun CosmicCommandCentre(db:RecordsDb,r:Int,onClients:()->Unit,onSessions:()->Unit,onWealth:()->Unit) {
+ val clients=remember(r){db.rows("clients")}
+ val sessions=remember(r){db.rows("appointments")}
+ val loans=remember(r){db.rows("loans")}
+ val income=remember(r){db.sum("INCOME")}
+ val expense=remember(r){db.sum("EXPENSE")}
+ val outstanding=remember(r){loans.sumOf{row->((row.getOrNull(1)?.toDoubleOrNull()?:0.0)+(row.getOrNull(2)?.toDoubleOrNull()?:0.0)-(row.getOrNull(4)?.toDoubleOrNull()?:0.0)).coerceAtLeast(0.0)}}
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
+   Column { Text("Welcome to your command nexus",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold);Text("তোমার কাজ, জ্ঞান ও সিদ্ধান্ত—একটি নিয়ন্ত্রিত বুদ্ধিমত্তার কেন্দ্রে",color=Color(0xFF9CB1C9),fontSize=11.sp) }
+   Surface(shape=MaterialTheme.shapes.extraLarge,color=Color(0xFF123348),border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF3AD4E8))) { Text("● SYSTEM READY",Modifier.padding(9.dp),color=Color(0xFF6CE7D8),fontSize=9.sp,fontWeight=FontWeight.Bold) }
+  }
+  CosmicPanel("ARYA · CONSCIOUS CORE","Intelligence · Healing · Business · Evolution") {
+   Box(Modifier.fillMaxWidth().height(132.dp),contentAlignment=androidx.compose.ui.Alignment.Center) {
+    Text("✧",color=Color(0xFF59DDF6),fontSize=76.sp)
+    Column(horizontalAlignment=androidx.compose.ui.Alignment.CenterHorizontally) { Text("ARYA",color=Color(0xFFFFD27C),fontSize=30.sp,fontWeight=FontWeight.ExtraBold,letterSpacing=5.sp);Text("UNIFIED INTELLIGENCE",color=Color(0xFF8FB7D5),fontSize=9.sp,letterSpacing=3.sp) }
+   }
+   Text("কমান্ড লিখে বা ভয়েসে বলো—কিন্তু গুরুত্বপূর্ণ কাজের আগে ARYA তোমার অনুমতি চাইবে।",color=Color(0xFFB7C9DD),fontSize=12.sp)
+  }
+  val wide=androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp>=760
+  val columns=if(wide)2 else 1
+  Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+    MetricTile("CLIENTS",clients.size.toString(),Color(0xFF64D9F2),Modifier.weight(1f))
+    MetricTile("SESSIONS",sessions.size.toString(),Color(0xFFFFC86B),Modifier.weight(1f))
+    MetricTile("NET CASH FLOW","₹%.0f".format(income-expense),Color(0xFF68E0B5),Modifier.weight(1f))
+   }
+   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+    MetricTile("INCOME","₹%.0f".format(income),Color(0xFF68E0B5),Modifier.weight(1f))
+    MetricTile("EXPENSE","₹%.0f".format(expense),Color(0xFFFF9A9E),Modifier.weight(1f))
+    MetricTile("LOAN BALANCE","₹%.0f".format(outstanding),Color(0xFFFFC86B),Modifier.weight(1f))
+   }
+  }
+  CosmicPanel("LIVE ECOSYSTEM","শুধু তোমার অ্যাপে সংরক্ষিত তথ্য থেকে") {
+   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+    QuickModule("◎","Human Map","Clients",onClients,Modifier.weight(1f))
+    QuickModule("◇","Session Sphere","Appointments",onSessions,Modifier.weight(1f))
+    QuickModule("↗","Wealth Engine","Finance",onWealth,Modifier.weight(1f))
+   }
+  }
+  CosmicPanel("SPECIALISED INTELLIGENCE","প্রতিটি এজেন্ট আলাদা কাজের সহকারী—ফলাফল যাচাইযোগ্য ও অনুমোদনসাপেক্ষ") {
+   listOf("ASTRO  ·  Chart and timing analysis","NUMERO  ·  Numerology calculations","HEALING  ·  Practitioner workflow","BUSINESS  ·  Growth and operations","FINANCE  ·  Cash-flow and scenario analysis","KNOWLEDGE  ·  Search and synthesis").forEach { Text("✧  $it",color=Color(0xFFB9CBE0),fontSize=12.sp) }
+  }
+  CosmicPanel("TODAY'S INTELLIGENCE","পরামর্শের নমুনা; live external signals নয়") {
+   Text("• ক্লায়েন্ট ফলো-আপ তালিকা পর্যালোচনা করো",color=Color.White,fontSize=12.sp)
+   Text("• পরবর্তী সেশনের প্রস্তুতি যাচাই করো",color=Color.White,fontSize=12.sp)
+   Text("• আয়-ব্যয়ের প্রবেশ করা তথ্য মিলিয়ে দেখো",color=Color.White,fontSize=12.sp)
+  }
+  CosmicPanel("SECURITY SHIELD","Production readiness") {
+   Text("Local records are not yet protected by verified database encryption or encrypted backup. Do not store real sensitive client information until security and consent gates are implemented and tested.",color=Color(0xFFFFC86B),fontSize=11.sp)
+  }
+ }
+}
+@Composable private fun MetricTile(label:String,value:String,tint:Color,modifier:Modifier=Modifier) {
+ Card(modifier,shape=MaterialTheme.shapes.large,colors=CardDefaults.cardColors(containerColor=Color(0xFF12253A)),border=androidx.compose.foundation.BorderStroke(1.dp,tint.copy(alpha=.42f))) {
+  Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) { Text(label,color=Color(0xFF8FA8C2),fontSize=8.sp,fontWeight=FontWeight.Bold);Text(value,color=tint,fontSize=18.sp,fontWeight=FontWeight.ExtraBold) }
+ }
+}
+@Composable private fun QuickModule(glyph:String,title:String,caption:String,onClick:()->Unit,modifier:Modifier=Modifier) {
+ Surface(onClick=onClick,modifier=modifier,shape=MaterialTheme.shapes.large,color=Color(0xFF172B43),border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF315773))) {
+  Column(Modifier.padding(9.dp),horizontalAlignment=androidx.compose.ui.Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(4.dp)) { Text(glyph,color=Color(0xFF65DDF1),fontSize=23.sp);Text(title,color=Color.White,fontSize=10.sp,fontWeight=FontWeight.Bold);Text(caption,color=Color(0xFF9DB4CC),fontSize=9.sp) }
+ }
+}
+@Composable private fun CosmicModulePage(title:String,subtitle:String,description:String,items:List<String>) {
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+  Text(title,color=Color(0xFFFFC86B),fontSize=25.sp,fontWeight=FontWeight.Bold)
+  Text(subtitle,color=Color.White,fontSize=15.sp)
+  CosmicPanel("MODULE OVERVIEW",description) { items.forEach{Text("✧  $it",color=Color(0xFFB9CBE0),fontSize=13.sp)} }
+  CosmicPanel("CONTROL PRINCIPLE","No autonomous external action") { Text("এই মডিউলটি এখন UI ও workflow foundation পর্যায়ে; connected service, production data এবং অনুমোদিত automation পরে ধাপে ধাপে যোগ হবে।",color=Color(0xFFB9CBE0),fontSize=12.sp) }
  }
 }
 @Composable private fun Heading(t:String,s:String=""){Text(t,color=Color(0xFFE5C98E),fontSize=21.sp,fontWeight=FontWeight.Bold);if(s.isNotBlank())Text(s,color=Color.LightGray,fontSize=12.sp)}
