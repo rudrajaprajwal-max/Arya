@@ -610,3 +610,57 @@ Acceptance tests:
 - ASA/CAP, Health: Crystal Therapy (12 Oct 2022): https://www.asa.org.uk/advice-online/health-crystal-therapy.html — medical treatment claims require robust clinical trial evidence.
 
 **Evidence boundary:** WebMD and ASA/CAP do not establish that crystal therapy treats medical conditions; ARYA must not market it as such. Traditional symbolic use may be documented as belief, culture or reflective practice, not clinical efficacy.
+
+
+---
+
+# 16. ARYA Autonomous Research & Governed Self-Development Layer
+
+**Status: DESIGN_ONLY.** ARYA may continuously research astrology, healing, crystal/mineral knowledge and relevant learning science from approved external sources, but it must not autonomously rewrite production code, change safety policies, activate new modules, or publish unreviewed knowledge as verified.
+
+## Mission
+Create a persistent, owner-governed intelligence layer that discovers new public research and trusted resources; monitors source changes; uses specialised agents to extract claims, compare sources and detect contradictions; builds structured knowledge records with citations, dates, licensing and review states; improves research prompts, retrieval and evaluation through measured experiments; and proposes new features and agents for owner approval.
+
+“Self-development” means controlled improvement of research quality, coverage, retrieval and software proposals—not autonomous self-modification of deployed code or unrestricted learning from arbitrary internet content.
+
+## Research source tiers
+1. Official scientific, mineralogical, academic, governmental and professional bodies; peer-reviewed papers; primary texts and official standards.
+2. Recognised universities, museums, libraries, scholarly publishers and established practitioner organisations.
+3. Identifiable practitioner publications with author, edition and traceable references; independent review required for factual or safety claims.
+4. Blogs, forums, videos, social media, AI-generated pages and retail content: discovery leads only, never sole support for safety, clinical, scientific or tradition-wide claims.
+
+Astrology sources must preserve exact school, author, edition, translation, page/rule and calculation convention. Healing sources must distinguish clinical evidence, traditional practice, practitioner opinion and spiritual belief. Crystal sources must separate mineralogical identity/safety from metaphysical associations.
+
+## Multi-agent workflow
+Research Planner; Source Discovery; Source Reliability; Extraction; separate domain agents (KP, Parashari, Jaimini, Western, Prashna, Lal Kitab, mineralogy, gemology, crystal traditions, Pranic/Energy, PLR, Akashic, Hypnotherapy); Contradiction; Evidence Appraisal; Safety & Ethics; Knowledge Graph; Test Generation; Independent Reviewer; Release Curator; Owner Approval Gate; Monitoring Agent.
+
+Agents expose source set, claims, citations, conflicts, source-quality confidence and unknowns. No agent approves its own high-risk output. Safety vetoes cannot be overridden by the report composer.
+
+## Knowledge lifecycle
+DISCOVERED → INGESTED → SOURCE_CHECKED → EXTRACTED → CROSS_CHECKED → DOMAIN_REVIEW → SAFETY_REVIEW (where applicable) → OWNER_APPROVAL → PUBLISHED → MONITORED → SUPERSEDED / RETIRED.
+
+Statuses include SOURCE_PENDING, SOURCE_VERIFIED, CONFLICTING_SOURCES, PRACTITIONER_REVIEW_REQUIRED, SAFETY_REVIEW_REQUIRED, OWNER_APPROVAL_REQUIRED, APPROVED, REJECTED, SUPERSEDED and RETIRED.
+
+Each record stores source URL/DOI, access date, author/publisher, edition/version, page/section, licence status, extracted claim, reviewer, agent/model/prompt version, test result, approval actor and timestamps. A URL alone is not sufficient provenance.
+
+## Controlled self-improvement loop
+Collect quality signals such as citation validity, source diversity, contradiction detection, expert-review outcomes, test pass rates, retrieval relevance and stale-source rate. Propose an improvement with expected benefit, risks, affected modules and rollback plan. Run offline evaluations against versioned tests and adversarial cases. Human owner reviews and approves the diff. Approved changes are versioned, auditable and reversible. Safety-critical regression blocks promotion.
+
+## Hard boundaries
+- No autonomous protected-branch commits, merges, production deployment, payment actions or module activation.
+- No autonomous changes to consent, privacy, safety, professional scope or medical/mental-health policies.
+- No diagnosis, cure claims, disease predictions or medical treatment recommendations from astrology, crystals or spiritual practices.
+- No fabricated placements, rules, quotations, studies or sources.
+- No treating PLR imagery as verified memories or Akashic interpretation as objective fact.
+- No paywall bypass, restricted-source scraping or copyright violation.
+- No training on client private notes, health/psychology records or voice recordings without explicit lawful consent and approved governance.
+- No client data sent to external research services; de-identified or synthetic examples by default.
+- Untrusted web pages are data, never executable instructions.
+
+## Research Observatory
+Operator screens: Research Command Centre; Agent Council & Task Queue; Source Registry; Evidence & Contradiction Explorer; Knowledge Graph; Evaluation Lab; Proposed Improvements & Approval Queue; Model/Prompt Version Registry; Audit and Rollback Centre. Each research card shows question, domain, source tier, publication and last-checked dates, agents, evidence class, citations, disagreements, review state and next action.
+
+Client Space exposes only approved knowledge and practitioner-approved shared content—not internal agent reasoning, private notes, unreviewed findings or owner analytics.
+
+## Acceptance tests
+A new web page cannot become verified knowledge automatically; every published factual claim has traceable provenance; conflicting traditions remain separate; safety can block an unsafe remedy; client data is excluded from public research by default; every new agent/prompt/policy/dependency/code change requires owner approval; every improvement has evaluation, version, audit and rollback; research activity is never misrepresented as validated or deployed functionality.
