@@ -2,6 +2,7 @@ package com.rudraja.arya
 
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.os.Bundle
@@ -17,6 +18,8 @@ import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -54,7 +57,7 @@ private class RecordsDb(ctx: Context): SQLiteOpenHelper(ctx,"arya_records.db",nu
  val db=remember{RecordsDb(ctx)}
  var tab by remember{mutableStateOf("Command Nexus")}
  var refresh by remember{mutableIntStateOf(0)}
- val nav=listOf("Command Nexus","Human Map","Journey Nexus","Session Sphere","Healing Matrix","Wealth Engine","Future Simulator","Knowledge Nexus","Security Shield")
+ val nav=listOf("Command Nexus","Human Map","Journey Nexus","Session Sphere","Healing Matrix","Wealth Engine","Future Simulator","Knowledge Nexus","Health & Wellness","Security Shield")
  MaterialTheme(colorScheme=darkColorScheme(primary=Color(0xFFFFC86B),secondary=Color(0xFF56D9F0),background=Color(0xFF050B18),surface=Color(0xFF101C31))) {
   Scaffold(containerColor=Color(0xFF050B18),topBar={
    TopAppBar(title={Column{Text("✧ ARYA",color=Color(0xFFFFC86B),fontWeight=FontWeight.ExtraBold,fontSize=23.sp);Text("UNIFIED CONSCIOUS INTELLIGENCE",color=Color(0xFF8EA9C8),fontSize=9.sp,letterSpacing=2.sp)}},
@@ -74,6 +77,7 @@ private class RecordsDb(ctx: Context): SQLiteOpenHelper(ctx,"arya_records.db",nu
        "Command Nexus" -> CosmicCommandCentre(db,refresh,{tab="Human Map"},{tab="Session Sphere"},{tab="Wealth Engine"})
        "Human Map" -> ClientPage(db){refresh++}
        "Journey Nexus" -> LifeJourneyDesk(db){refresh++}
+       "Health & Wellness" -> ClientHealthWorkspace()
        "Session Sphere" -> AppointmentPage(db){refresh++}
        "Wealth Engine" -> FinancePage(db){refresh++}
        "Healing Matrix" -> CosmicModulePage("Healing Matrix","Human wellbeing workspace","Practitioner-led sessions · Client-approved journey notes · Consent-first reports",listOf("Session preparation","Journey milestones","Shared healing reports"))
@@ -789,6 +793,57 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
   }
   CosmicPanel("NEXT INTELLIGENCE LAYERS","Planned — not active in this local increment") {
    listOf("Multi-service package and linked appointment orchestration","Practitioner availability and double-booking resolver","Waitlist and timezone-aware reminders","Consent Vault and private/shared note separation","Client Universe portal and secure report sharing","AI journey suggestions with approval queue").forEach{Text("✧  "+it,color=Color(0xFFB9CBE0),fontSize=11.sp)}
+  }
+ }
+}
+
+@Composable private fun ClientHealthWorkspace() {
+ var reportType by remember { mutableStateOf("Medical report") }
+ var reportDate by remember { mutableStateOf("") }
+ var provider by remember { mutableStateOf("") }
+ var bp by remember { mutableStateOf("") }
+ var sugar by remember { mutableStateOf("") }
+ var pulse by remember { mutableStateOf("") }
+ var weight by remember { mutableStateOf("") }
+ var notes by remember { mutableStateOf("") }
+ var selectedFile by remember { mutableStateOf("") }
+ var status by remember { mutableStateOf("No report selected") }
+ val entries = remember { mutableStateListOf<String>() }
+ val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+  if(uri!=null) { selectedFile=uri.toString(); status="File selected for this preview only" }
+ }
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+  Text("HEALTH & WELLNESS VAULT",color=Color(0xFFFFC86B),fontSize=23.sp,fontWeight=FontWeight.ExtraBold)
+  Text("Your health information · Private client workspace",color=Color(0xFF9CB1C9),fontSize=11.sp)
+  CosmicPanel("PRIVATE HEALTH REPORT ENTRY","Upload a report or add selected measurements") {
+   Text("Your records are personal. Share only with a practitioner you choose.",color=Color(0xFFB9CBE0),fontSize=12.sp)
+   Button(onClick={picker.launch(arrayOf("application/pdf","image/*"))},modifier=Modifier.fillMaxWidth()) { Text("＋ SELECT REPORT FILE (PDF / IMAGE)") }
+   Text(status,color=Color(0xFF65DDF1),fontSize=10.sp)
+   Text("File selection is a preview only; this prototype does not upload or retain the file.",color=Color(0xFFFFC86B),fontSize=10.sp)
+  }
+  CosmicPanel("MANUAL HEALTH ENTRY","Only enter information you choose to record") {
+   listOf("Medical report","Blood pressure","Blood glucose","Pulse","Weight","Other").forEach { item ->
+    FilterChip(selected=reportType==item,onClick={reportType=item},label={Text(item)})
+   }
+   F("Record date (YYYY-MM-DD)",reportDate){reportDate=it}
+   F("Hospital / laboratory / source (optional)",provider){provider=it}
+   if(reportType=="Blood pressure" || reportType=="Medical report" || reportType=="Other") F("Blood pressure (e.g. 120/80 mmHg)",bp){bp=it}
+   if(reportType=="Blood glucose" || reportType=="Medical report" || reportType=="Other") F("Blood glucose + unit (optional)",sugar){sugar=it}
+   if(reportType=="Pulse" || reportType=="Medical report" || reportType=="Other") F("Pulse (bpm)",pulse){pulse=it}
+   if(reportType=="Weight" || reportType=="Medical report" || reportType=="Other") F("Weight + unit",weight){weight=it}
+   F("Personal note (optional)",notes){notes=it}
+   Button(enabled=reportDate.isNotBlank()&&(bp.isNotBlank()||sugar.isNotBlank()||pulse.isNotBlank()||weight.isNotBlank()||selectedFile.isNotBlank()||notes.isNotBlank()),onClick={
+    entries.add("$reportDate · $reportType · BP: $bp · Glucose: $sugar · Pulse: $pulse · Weight: $weight · Source: $provider")
+    reportDate="";provider="";bp="";sugar="";pulse="";weight="";notes="";selectedFile="";status="Entry added to this screen's temporary preview"
+   },modifier=Modifier.fillMaxWidth()){Text("ADD TO TEMPORARY PREVIEW")}
+  }
+  CosmicPanel("RECENT HEALTH ENTRIES","Temporary preview only — not saved to database") {
+   if(entries.isEmpty()) Text("No health entries in this preview.",color=Color(0xFF9CB1C9),fontSize=11.sp)
+   entries.forEach { Text("✧  $it",color=Color.White,fontSize=11.sp) }
+  }
+  CosmicPanel("PRIVACY & SAFETY") {
+   Text("Health information is sensitive. This screen is a UI prototype: it does not upload, persist, encrypt or share records. Do not enter real medical information until the secure health vault, authentication, consent, access control and encrypted backup are implemented and tested.",color=Color(0xFFFFC86B),fontSize=11.sp)
+   Text("ARYA does not diagnose or replace a qualified medical professional. Seek professional care for medical concerns.",color=Color(0xFFB9CBE0),fontSize=11.sp)
   }
  }
 }
