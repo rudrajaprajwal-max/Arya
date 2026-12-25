@@ -193,3 +193,75 @@ The Universal Astrology Intelligence Engine is not complete until:
 - The owner has reviewed the real interactive demo and approved the release stage.
 
 **Implementation status:** This section is an approved development requirement, not evidence that the universal engine is already implemented. Existing calculation and analysis code must be audited and tested before any capability is labelled TESTED or ENABLED.
+
+
+---
+
+# Career Question & Traditional Remedy Intelligence
+
+## User scenario
+A user supplies birth details and asks: **“Why am I not getting a job? When might I get one? What remedies are available?”** The engine must answer this as a structured career-focused research report, not a generic horoscope paragraph.
+
+## A. Career analysis workflow
+1. Confirm birth date, local birth time, birthplace, time-zone and birth-time accuracy. If the time is approximate, calculate sensitivity ranges and disclose which findings may change.
+2. Ask for the relevant question horizon and optional context (job search start, preferred role/industry, location, experience, education, recent interview/application pattern). Keep practical career facts separate from astrological interpretation.
+3. Calculate the supported natal and divisional charts using the selected calculation profile. Use career-relevant houses, lords, significators, yogas and divisional charts only where the selected tradition defines and the engine tests them.
+4. Analyse each enabled tradition independently: KP, Parashari, Jaimini, supported Prashna if a separate horary question is asked, and other verified profiles. Never infer a Prashna chart from natal birth data.
+5. Examine tradition-specific dasha and transit periods only where the relevant method is sourced and implemented. Identify candidate periods, not guaranteed appointment dates.
+6. Compare system findings and show agreement, disagreement, missing data and birth-time sensitivity.
+7. Provide a reasoned interpretation of possible traditional astrological factors associated with delay or change. Do not assert that planets are the proven cause of unemployment.
+8. Provide a separate practical job-search action plan based on user-provided career facts (CV, applications, skills, interview conversion, networking and role fit). Do not present practical advice as an astrological prediction.
+
+## B. Timing answer
+The report may show:
+- Supported favourable or comparatively supportive periods and their exact date ranges.
+- The tradition, calculation, dasha/transit factors and source rules behind each period.
+- Alternative periods and why different systems disagree.
+- Birth-time sensitivity, data quality and uncertainty.
+- A clear statement that no date guarantees an offer, interview or joining.
+
+If timing rules are unsupported, the engine must say timing is unavailable for that tradition. It must not manufacture dates or convert vague interpretations into exact promises.
+
+## C. Remedy Intelligence — broad, optional catalogue
+The user may ask for traditional remedies. ARYA may present relevant, source-attributed options from the following categories, where a tradition's source actually supports them:
+
+1. **Gemstones:** traditional planetary gemstone associations, selection rationale, source and tradition, suitability caveats, cost range if sourced, authenticity/quality cautions and explicit statement that outcomes are not guaranteed. Never pressure users to buy expensive stones.
+2. **Mantra:** source/tradition, exact wording only when verified and permitted, pronunciation/transliteration, meaning, customary practice and optional routine. Avoid claims of guaranteed job placement.
+3. **Crystals:** traditional/spiritual associations, optional reflective use and care/safety notes; no claim of proven medical or employment effects.
+4. **Rituals and puja:** tradition-specific procedure, purpose as traditionally described, materials, duration, cost disclosure if known, safety and accessibility. No coercion or fear-based upselling.
+5. **Prayer, vrata and devotional practices:** source, optional nature, practical requirements and health/accessibility cautions.
+6. **Charity / daan / seva:** tradition-specific description, voluntary and affordable options, no financial sacrifice or pressure.
+7. **Meditation, sankalpa and spiritual discipline:** optional reflective routines, clear distinction from clinical treatment.
+8. **Yantra and sacred-symbol practices:** provenance, tradition, use instructions where verified, no guarantee.
+9. **Lifestyle and ethical observances:** only when source-backed, non-harmful and practical; never impose discriminatory or coercive restrictions.
+10. **Other documented remedies:** allow additional categories only after source verification, safety review and practitioner approval.
+
+## D. Remedy recommendation logic
+- Remedies are optional cultural/spiritual practices, not scientifically established job interventions and not guaranteed to change outcomes.
+- Link every recommendation to a specific tradition, source/edition/page or rule ID, reviewer and validation state.
+- Explain why a remedy was selected in that tradition; show alternatives and disagreements rather than mixing incompatible prescriptions.
+- Distinguish low-cost / no-cost practices from optional purchases. Do not rank remedies by price or promise stronger outcomes for more expensive items.
+- Never recommend dangerous acts, ingestion of unknown substances, animal harm, coercion, unlawful activity, financial sacrifice, stopping medication, or replacing professional advice.
+- Gemstones, crystals, rituals, puja, mantra and charity must not be framed as mandatory or as a condition for receiving a favourable prediction.
+- Disclose that the efficacy of astrological remedies for obtaining employment is not scientifically established.
+- For gemstones and ritual services, disclose conflicts of interest and prohibit undisclosed commissions or practitioner pressure.
+- A remedy may be shown as SOURCE_PENDING or PRACTITIONER_REVIEW_REQUIRED; it must not be presented as an approved recommendation until its review gates pass.
+
+## E. Career report layout
+1. Question and career context.
+2. Birth-data validation and time accuracy.
+3. Calculation settings and systems actually analysed.
+4. Career chart factors and rule-by-rule interpretation.
+5. Separate KP / Parashari / Jaimini / other tradition reports.
+6. Dasha and transit timeline with supported candidate windows.
+7. Cross-system agreement and disagreement matrix.
+8. Possible traditional explanations for delay, explicitly non-causal.
+9. Practical job-search factors and action checklist, separate from astrology.
+10. Optional remedy catalogue with sources, cost/safety notes and alternatives.
+11. Uncertainty, missing engines and practitioner review status.
+12. Detailed Bengali/English PDF with linked chart and rule references.
+
+## F. Safety and product boundary
+No astrological or remedy output may guarantee employment, income, interview success or a specific joining date. The engine must not exploit a user's financial stress by promoting expensive gemstones, rituals or paid services. If a user indicates acute financial distress, keep remedies low-cost and voluntary and prioritise practical support. Do not provide investment or financial product recommendations through this remedy module.
+
+**Implementation status:** Career-question routing and the remedy catalogue are specification requirements only until their rules, sources, safety checks, UI and tests are implemented and verified.
