@@ -7,6 +7,7 @@ import { calculateBirthChart } from './birth-chart-engine.mjs';
 import { deriveKPSignificators, evaluateKPPrediction, evaluateKPLifePromise } from './prediction-engine.mjs';
 import { calculateVimshottari, getActiveVimshottari, predictVimshottari } from './vimshottari-engine.mjs';
 import { BRAIN_INSTRUCTIONS, BRAIN_MODULES, validateBrainRequest } from './arya-brain.mjs';
+import { calculateNumerology } from './numerology-engine.mjs';
 
 const app = express();
 app.use(helmet());
@@ -77,6 +78,10 @@ PRACTICE AND BUSINESS:
 });
 // Deterministic astrology derivations from caller-supplied longitudes.
 // These routes do not calculate ephemeris positions or Placidus cusps.
+app.post('/v1/numerology/calculate', (req, res) => {
+  try { res.json(calculateNumerology(req.body || {})); }
+  catch (error) { res.status(400).json({ error: error.message || 'Invalid numerology input.' }); }
+});
 app.post('/astro/kp/derive', (req, res) => {
   try { res.json(deriveKP(req.body || {})); }
   catch (error) { res.status(400).json({ error: error.message || 'Invalid KP input.' }); }
