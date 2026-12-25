@@ -4,7 +4,8 @@ import rateLimit from 'express-rate-limit';
 import OpenAI from 'openai';
 import { deriveKP, deriveVedic } from './astrology-engine.mjs';
 import { calculateBirthChart } from './birth-chart-engine.mjs';
-import { deriveKPSignificators, evaluateKPPrediction } from './prediction-engine.mjs';
+import { deriveKPSignificators, evaluateKPPrediction, evaluateKPLifePromise } from './prediction-engine.mjs';
+import { calculateVimshottari, getActiveVimshottari, predictVimshottari } from './vimshottari-engine.mjs';
 
 const app = express();
 app.use(helmet());
@@ -66,7 +67,31 @@ app.post('/astro/vedic/derive', (req, res) => {
   try { res.json(deriveVedic(req.body || {})); }
   catch (error) { res.status(400).json({ error: error.message || 'Invalid Vedic input.' }); }
 });
-app.post('/astro/kp/significators', (req, res) => {\n  try { res.json(deriveKPSignificators(req.body || {})); }\n  catch (error) { res.status(400).json({ error: error.message || 'Invalid KP significator input.' }); }\n});\napp.post('/astro/kp/predict', (req, res) => {\n  try { res.json(evaluateKPPrediction(req.body || {})); }\n  catch (error) { res.status(400).json({ error: error.message || 'Invalid KP prediction input.' }); }\n});\napp.post('/astro/birth-chart', (req, res) => {
+app.post('/astro/kp/significators', (req, res) => {
+  try { res.json(deriveKPSignificators(req.body || {})); }
+  catch (error) { res.status(400).json({ error: error.message || 'Invalid KP significator input.' }); }
+});
+app.post('/astro/kp/predict', (req, res) => {
+  try { res.json(evaluateKPPrediction(req.body || {})); }
+  catch (error) { res.status(400).json({ error: error.message || 'Invalid KP prediction input.' }); }
+});
+app.post('/astro/kp/life-promise', (req, res) => {
+  try { res.json(evaluateKPLifePromise(req.body || {})); }
+  catch (error) { res.status(400).json({ error: error.message || 'Invalid KP life promise input.' }); }
+});
+app.post('/astro/vimshottari/calculate', (req, res) => {
+  try { res.json(calculateVimshottari(req.body || {})); }
+  catch (error) { res.status(400).json({ error: error.message || 'Invalid Vimshottari input.' }); }
+});
+app.post('/astro/vimshottari/active', (req, res) => {
+  try { res.json(getActiveVimshottari(req.body?.dasha, req.body?.atDateTime)); }
+  catch (error) { res.status(400).json({ error: error.message || 'Invalid active Dasha request.' }); }
+});
+app.post('/astro/vimshottari/predict', (req, res) => {
+  try { res.json(predictVimshottari(req.body || {})); }
+  catch (error) { res.status(400).json({ error: error.message || 'Invalid Dasha prediction input.' }); }
+});
+app.post('/astro/birth-chart', (req, res) => {
   try {
     const chart = calculateBirthChart(req.body || {});
     res.json(chart);
