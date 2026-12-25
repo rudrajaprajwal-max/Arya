@@ -7,6 +7,7 @@ import android.net.Uri
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextDirectionHeuristics
+import android.text.TextPaint
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -191,12 +192,12 @@ private fun exportTextPdf(
     val margin = 44f
     val contentWidth = (pageWidth - margin * 2).toInt()
 
-    val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = android.graphics.Color.rgb(48, 58, 75)
         textSize = 19f
         typeface = Typeface.create("sans-serif", Typeface.BOLD)
     }
-    val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    val bodyPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = android.graphics.Color.rgb(35, 42, 54)
         textSize = 11.5f
         typeface = Typeface.create("sans-serif", Typeface.NORMAL)
