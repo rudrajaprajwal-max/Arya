@@ -5,6 +5,10 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.os.Bundle
+import android.util.Base64
+import java.security.SecureRandom
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,8 +20,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
-import androidx.activity.compose.setContent
-class MainActivity : ComponentActivity() { override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { AryaRecordsApp() } } }
+
+class MainActivity : ComponentActivity() { override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { PinGate { AryaRecordsApp() } } } }
 
 private class RecordsDb(ctx: Context): SQLiteOpenHelper(ctx,"arya_records.db",null,1) {
  override fun onCreate(db:SQLiteDatabase) {
@@ -47,3 +51,144 @@ private class RecordsDb(ctx: Context): SQLiteOpenHelper(ctx,"arya_records.db",nu
 @Composable private fun ClientPage(db:RecordsDb,changed:()->Unit){var name by remember{mutableStateOf("")};var phone by remember{mutableStateOf("")};var dob by remember{mutableStateOf("")};var birthTime by remember{mutableStateOf("")};var place by remember{mutableStateOf("")};var seen by remember{mutableStateOf("")};var notes by remember{mutableStateOf("")};val rows=remember{mutableStateListOf<List<String>>().apply{addAll(db.rows("clients"))}};Column{Heading("Client Database","জন্মতথ্য ও ক্লায়েন্টের ইতিহাস");LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)){item{BoxCard{F("Client name *",name){name=it};F("Phone",phone){phone=it};F("Birth date (YYYY-MM-DD)",dob){dob=it};F("Birth time (HH:MM)",birthTime){birthTime=it};F("Birth place",place){place=it};F("First seen date",seen){seen=it};F("Notes",notes){notes=it};Button(onClick={if(name.isNotBlank()){db.add("clients",ContentValues().apply{put("name",name);put("phone",phone);put("birth_date",dob);put("birth_time",birthTime);put("birth_place",place);put("first_seen",seen);put("notes",notes)});name="";phone="";dob="";birthTime="";place="";seen="";notes="";rows.clear();rows.addAll(db.rows("clients"));changed()}},Modifier.fillMaxWidth()){Text("Save client")}}};items(rows){x->BoxCard{Text(x.getOrElse(0){""},fontWeight=FontWeight.Bold);Text("Phone: ${x.getOrElse(1){""}} · DOB: ${x.getOrElse(2){""}} ${x.getOrElse(3){""}}");Text("Birth place: ${x.getOrElse(4){""}} · First seen: ${x.getOrElse(5){""}}");Text(x.getOrElse(6){""})}}}}}
 @Composable private fun AppointmentPage(db:RecordsDb,changed:()->Unit){var client by remember{mutableStateOf("")};var date by remember{mutableStateOf("")};var time by remember{mutableStateOf("")};var fee by remember{mutableStateOf("")};var remedy by remember{mutableStateOf("")};var nextDate by remember{mutableStateOf("")};var nextTime by remember{mutableStateOf("")};var notes by remember{mutableStateOf("")};val rows=remember{mutableStateListOf<List<String>>().apply{addAll(db.rows("appointments"))}};Column{Heading("Appointments","Visit · Fee · Remedies · Follow-up");LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)){item{BoxCard{F("Client name",client){client=it};F("Appointment date",date){date=it};F("Appointment time",time){time=it};F("Fee ₹",fee){fee=it};F("Remedies / advice given",remedy){remedy=it};F("Next appointment date",nextDate){nextDate=it};F("Next appointment time",nextTime){nextTime=it};F("Notes",notes){notes=it};Button(onClick={if(client.isNotBlank()){db.add("appointments",ContentValues().apply{put("client",client);put("date",date);put("time",time);put("fee",fee.toDoubleOrNull()?:0.0);put("remedies",remedy);put("next_date",nextDate);put("next_time",nextTime);put("notes",notes)});client="";date="";time="";fee="";remedy="";nextDate="";nextTime="";notes="";rows.clear();rows.addAll(db.rows("appointments"));changed()}},Modifier.fillMaxWidth()){Text("Save appointment")}}};items(rows){x->BoxCard{Text(x.getOrElse(1){""},fontWeight=FontWeight.Bold);Text("${x.getOrElse(2){""}} ${x.getOrElse(3){""}} · Fee ₹${x.getOrElse(4){""}}");Text("Remedies: ${x.getOrElse(5){""}}");Text("Next: ${x.getOrElse(6){""}} ${x.getOrElse(7){""}}")}}}}}
 @Composable private fun FinancePage(db:RecordsDb,changed:()->Unit){var kind by remember{mutableStateOf("INCOME")};var category by remember{mutableStateOf("")};var amount by remember{mutableStateOf("")};var date by remember{mutableStateOf("")};var person by remember{mutableStateOf("")};var principal by remember{mutableStateOf("")};var profit by remember{mutableStateOf("")};var due by remember{mutableStateOf("")};var paid by remember{mutableStateOf("0")};val tx=remember{mutableStateListOf<List<String>>().apply{addAll(db.rows("transactions"))}};val loans=remember{mutableStateListOf<List<String>>().apply{addAll(db.rows("loans"))}};Column{Heading("Finance Manager","Income · Expense · Loan repayment");LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)){item{BoxCard{Text("Income ₹%.2f  |  Expense ₹%.2f".format(db.sum("INCOME"),db.sum("EXPENSE")),color=Color(0xFF83CFC0));Row{FilterChip(kind=="INCOME",{kind="INCOME"},label={Text("Income")});Spacer(Modifier.width(8.dp));FilterChip(kind=="EXPENSE",{kind="EXPENSE"},label={Text("Expense")})};F("Category",category){category=it};F("Amount ₹",amount){amount=it};F("Date",date){date=it};Button(onClick={val n=amount.toDoubleOrNull();if(n!=null){db.add("transactions",ContentValues().apply{put("kind",kind);put("category",category);put("amount",n);put("date",date)});category="";amount="";date="";tx.clear();tx.addAll(db.rows("transactions"));changed()}},Modifier.fillMaxWidth()){Text("Save income / expense")}}};item{BoxCard{Text("Loan register",fontWeight=FontWeight.Bold);F("Lender / person",person){person=it};F("Principal ₹",principal){principal=it};F("Agreed profit / interest ₹",profit){profit=it};F("Repayment due date",due){due=it};F("Already paid ₹",paid){paid=it};Button(onClick={val n=principal.toDoubleOrNull();if(n!=null&&person.isNotBlank()){db.add("loans",ContentValues().apply{put("person",person);put("principal",n);put("profit",profit.toDoubleOrNull()?:0.0);put("due_date",due);put("paid",paid.toDoubleOrNull()?:0.0)});person="";principal="";profit="";due="";paid="0";loans.clear();loans.addAll(db.rows("loans"));changed()}},Modifier.fillMaxWidth()){Text("Save loan")}}};item{Heading("Loans (${loans.size})")};items(loans){x->BoxCard{val total=(x.getOrNull(1)?.toDoubleOrNull()?:0.0)+(x.getOrNull(2)?.toDoubleOrNull()?:0.0)-(x.getOrNull(4)?.toDoubleOrNull()?:0.0);Text(x.getOrElse(0){""},fontWeight=FontWeight.Bold);Text("Principal ₹${x.getOrElse(1){""}} · Profit ₹${x.getOrElse(2){""}}");Text("Due ${x.getOrElse(3){""}} · Outstanding ₹%.2f".format(total))}};item{Heading("Transactions (${tx.size})")};items(tx){x->BoxCard{Text("${x.getOrElse(0){""}} · ${x.getOrElse(1){""}}",fontWeight=FontWeight.Bold);Text("₹${x.getOrElse(2){""}} · ${x.getOrElse(3){""}}")}}}}}
+
+
+/**
+ * ARYA AI 2.0 security foundation.
+ * A salted PBKDF2 hash is stored in private app preferences; the PIN itself is never stored.
+ * This is an app-entry lock, not database encryption or a substitute for device security.
+ */
+@Composable
+private fun PinGate(content: @Composable () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { context.getSharedPreferences("arya_security", Context.MODE_PRIVATE) }
+    var configured by remember { mutableStateOf(prefs.contains("pin_hash") && prefs.contains("pin_salt")) }
+    var unlocked by remember { mutableStateOf(false) }
+    var pin by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("Create a 6-digit PIN to protect ARYA AI.") }
+    var attempts by remember { mutableIntStateOf(0) }
+    var lockedUntil by remember { mutableLongStateOf(0L) }
+    var tick by remember { mutableIntStateOf(0) }
+
+    if (unlocked) {
+        content()
+        return
+    }
+
+    val isSetup = !configured
+    val remaining = ((lockedUntil - android.os.SystemClock.elapsedRealtime()).coerceAtLeast(0L) / 1000L).toInt()
+    MaterialTheme(colorScheme = darkColorScheme(
+        primary = Color(0xFFE5C98E),
+        secondary = Color(0xFF83CFC0),
+        background = Color(0xFF0C1423),
+        surface = Color(0xFF17243A)
+    )) {
+        Column(
+            Modifier.fillMaxSize().padding(24.dp),
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text("ARYA AI", color = Color(0xFFE5C98E), fontSize = 30.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            Text(if (isSetup) "Secure your personal assistant" else "Welcome back", color = Color.White, fontSize = 19.sp)
+            Spacer(Modifier.height(8.dp))
+            Text(message, color = Color.LightGray, fontSize = 13.sp)
+            Spacer(Modifier.height(18.dp))
+            OutlinedTextField(
+                value = pin,
+                onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) pin = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(if (isSetup) "Create 6-digit PIN" else "Enter 6-digit PIN") },
+                singleLine = true,
+                visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword)
+            )
+            if (isSetup) {
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = confirm,
+                    onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) confirm = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Confirm PIN") },
+                    singleLine = true,
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword)
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+            Button(
+                onClick = {
+                    if (isSetup) {
+                        if (pin.length != 6) {
+                            message = "PIN must contain exactly 6 digits."
+                        } else if (pin != confirm) {
+                            message = "PINs do not match. Try again."
+                        } else {
+                            val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+                            val hash = pinHash(pin, salt)
+                            prefs.edit()
+                                .putString("pin_salt", Base64.encodeToString(salt, Base64.NO_WRAP))
+                                .putString("pin_hash", Base64.encodeToString(hash, Base64.NO_WRAP))
+                                .apply()
+                            configured = true
+                            unlocked = true
+                            pin = ""
+                            confirm = ""
+                        }
+                    } else {
+                        val now = android.os.SystemClock.elapsedRealtime()
+                        if (now < lockedUntil) {
+                            message = "Too many attempts. Wait ${remaining.coerceAtLeast(1)} seconds."
+                        } else {
+                            val salt = Base64.decode(prefs.getString("pin_salt", ""), Base64.NO_WRAP)
+                            val expected = Base64.decode(prefs.getString("pin_hash", ""), Base64.NO_WRAP)
+                            val actual = pinHash(pin, salt)
+                            if (java.security.MessageDigest.isEqual(expected, actual)) {
+                                unlocked = true
+                                attempts = 0
+                                pin = ""
+                            } else {
+                                attempts++
+                                pin = ""
+                                if (attempts >= 5) {
+                                    lockedUntil = now + 30_000L
+                                    attempts = 0
+                                    message = "5 incorrect attempts. Access paused for 30 seconds."
+                                } else {
+                                    message = "Incorrect PIN. ${5 - attempts} attempts before a short lock."
+                                }
+                            }
+                        }
+                    }
+                },
+                enabled = pin.length == 6 && (isSetup.not() || confirm.length == 6) && remaining == 0,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(if (isSetup) "Set PIN & Continue" else "Unlock ARYA") }
+            if (remaining > 0) {
+                Spacer(Modifier.height(8.dp))
+                Text("Try again in $remaining seconds", color = Color(0xFFE5C98E))
+                LaunchedEffect(lockedUntil) {
+                    while (android.os.SystemClock.elapsedRealtime() < lockedUntil) {
+                        kotlinx.coroutines.delay(500)
+                        tick++
+                    }
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            Text(
+                "Security foundation: salted PIN hash. Client and finance records are not encrypted yet; use test data only until encrypted storage is added.",
+                color = Color(0xFFB8C2D1),
+                fontSize = 11.sp
+            )
+        }
+    }
+}
+
+private fun pinHash(pin: String, salt: ByteArray): ByteArray {
+    val spec = PBEKeySpec(pin.toCharArray(), salt, 120_000, 256)
+    return try {
+        SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+    } finally {
+        spec.clearPassword()
+    }
+}
