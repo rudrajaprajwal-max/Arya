@@ -18,7 +18,15 @@ app.use(helmet());
 app.use(express.json({ limit: '16kb' }));
 app.use(rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false }));
 const port = Number(process.env.PORT || 3000);
-const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+function getOpenAIClient() {
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) {
+    const error = new Error('AI service is not configured. Set OPENAI_API_KEY in the hosting provider secret settings.');
+    error.code = 'AI_NOT_CONFIGURED';
+    throw error;
+  }
+  return new OpenAI({ apiKey });
+}
 
 app.get('/health', (_req, res) => res.json({ ok: true, service: 'ARYA AI backend' }));
 app.get('/v1/modules', (_req, res) => res.json({ modules: BRAIN_MODULES }));
@@ -35,7 +43,7 @@ app.post('/v1/brain/chat', async (req, res) => {
   const validated = validateBrainRequest(req.body || {});
   if (!validated.ok) return res.status(400).json({ error: validated.error });
   try {
-    const response = await client.responses.create({
+    const response = await getOpenAIClient().responses.create({
       model: process.env.OPENAI_MODEL || 'gpt-4.1-mini',
       instructions: BRAIN_INSTRUCTIONS + (validated.language === 'bn' ? '\\nReply in Bengali unless the user requests another language.' : validated.language === 'en' ? '\\nReply in English unless the user requests another language.' : ''),
       input: validated.messages,
@@ -43,6 +51,7 @@ app.post('/v1/brain/chat', async (req, res) => {
     });
     res.json({ reply: response.output_text || 'এই মুহূর্তে উত্তর তৈরি করা যায়নি।', model: process.env.OPENAI_MODEL || 'gpt-4.1-mini' });
   } catch (error) {
+    if (error?.code === 'AI_NOT_CONFIGURED') return res.status(503).json({ error: error.message });
     console.error('ARYA brain request failed:', { name: error?.name, status: error?.status, code: error?.code });
     res.status(502).json({ error: 'AI service request failed.' });
   }
@@ -79,6 +88,7 @@ PRACTICE AND BUSINESS:
     });
     res.json({ reply: response.output_text || 'এই মুহূর্তে উত্তর তৈরি করা যায়নি।' });
   } catch (error) {
+    if (error?.code === 'AI_NOT_CONFIGURED') return res.status(503).json({ error: error.message });
     console.error('ARYA request failed:', {
   name: error?.name,
   message: error?.message,
