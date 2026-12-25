@@ -228,3 +228,191 @@ H. Production: only after legal/professional review, security verification and e
 - BLOCKED — missing source, qualification, legal review or technical dependency.
 
 **Current boundary:** This document records the approved product direction. It does not claim that any healing engine, clinical workflow, client-data vault, AI protocol engine or production feature is implemented or safe for real client data.
+
+
+---
+
+# 14. Crystal Therapy Intelligence — dedicated service domain
+
+**Status: DESIGN_ONLY / SOURCE_RESEARCH_IN_PROGRESS.** This section adds Crystal Therapy as a first-class modality inside ARYA Holistic Healing & Consciousness Intelligence. It does not claim a functioning crystal recommendation engine or clinical efficacy.
+
+## 14.1 Purpose and boundaries
+
+Build a structured crystal knowledge and practitioner-assistance system that answers:
+- What is this mineral/crystal, and how can it be identified?
+- What symbolic or metaphysical associations are described in which tradition/source?
+- Which client-stated intention might it be paired with as a reflective or spiritual aid?
+- Which non-ingestive practice formats are commonly used (holding, carrying, altar/display, meditation focus, crystal grid, practitioner-arranged placement)?
+- What are the handling, durability, water, sunlight, heat, dust, child/pet and skin-contact cautions?
+- Which claims are traditional belief, practitioner opinion, empirical mineral fact, or clinically supported evidence?
+
+Crystal choice must never be made from a diagnosis, inferred trauma, birth chart, protected/sensitive trait, or AI guess about a person's hidden energy. Recommendations are optional, client-led and intention-based. Client may decline without explanation.
+
+## 14.2 Crystal Intelligence multi-agent council
+
+The orchestrator may call these specialised agents independently. Each returns structured findings, source references, confidence in source quality (not healing efficacy), conflicts and unknowns.
+
+1. **Mineralogy & Identity Agent** — mineral species, chemical formula, crystal system, hardness, cleavage, common treatments/dyes/imitation, locality where documented; defer uncertain identification to gemological testing.
+2. **Traditional Associations Agent** — symbolic meanings across named crystal/lithotherapy traditions; record exact source/edition and never merge conflicting traditions into one fact.
+3. **Chakra & Energy Practice Agent** — practitioner-described chakra/energy associations, placement conventions and session practices; label as spiritual framework, not measurable anatomy or physiology.
+4. **Intention Matching Agent** — maps client-selected goals (e.g. reflection, confidence, self-compassion, focus, grounding) to sourced symbolic associations; returns alternatives and explains the tradition used.
+5. **Remedy & Ritual Agent** — identifies optional ways crystals are incorporated into meditation, intention-setting, altar, carrying, journaling, grids or practitioner-led sessions; no guaranteed outcomes.
+6. **Safety & Toxicology Agent** — checks composition-related hazards, water solubility, dust/inhalation, ingestion, skin contact, sharp edges, heat/light sensitivity, children/pets and hygiene; conservative fail-closed decisions.
+7. **Evidence Appraisal Agent** — distinguishes mineralogical facts from metaphysical claims and clinical evidence; reports evidence gaps and study limitations.
+8. **Ethics & Client Consent Agent** — checks autonomy, affordability, non-coercion, cultural respect, disclosure, practitioner scope and conflicts of interest.
+9. **Cross-Agent Review Agent** — identifies contradictions, unsupported assertions, missing citations and unsafe combinations; cannot override a safety block.
+10. **Report Composer Agent** — creates Bengali/English client-facing and practitioner-facing reports with sources, cautions, alternatives and status labels.
+
+No agent may invent a source, quote, crystal property, contraindication or protocol. If source coverage is missing, return SOURCE_PENDING / UNKNOWN and ask for practitioner review.
+
+## 14.3 Crystal knowledge catalogue (initial seed; symbolic associations only)
+
+The following are starter catalogue entries for research and practitioner review, not prescriptions or proven effects. The app must attach tradition/source metadata to each association before showing it as a sourced recommendation.
+
+| Crystal | Common modern symbolic association (not a medical effect) | Example intention-led use |
+|---|---|---|
+| Clear Quartz | clarity, focus, intention; sometimes described as an amplifier | meditation focus, intention card, display |
+| Amethyst | calm reflection, meditation, spirituality | quiet reflection, meditation object |
+| Rose Quartz | compassion, kindness, affection | self-compassion journaling, relationship intention |
+| Black Tourmaline | grounding, boundaries, protection symbolism | grounding reminder, workspace display |
+| Citrine | optimism, creativity, abundance symbolism | goal-setting and business-intention ritual |
+| Tiger's Eye | courage, confidence, discernment | confidence reminder before a task |
+| Lapis Lazuli | wisdom, truth, communication | reflection and communication intention |
+| Labradorite | intuition, transition, change | reflective journaling and meditation |
+| Blue Apatite | communication, learning, motivation (tradition-specific; verify) | study intention and focus object |
+| Blue Kyanite | alignment, communication (tradition-specific; verify) | meditation/display only; handling review |
+| Blue Onyx | composure, discipline, communication (name/material identity must be verified) | focus and routine reminder |
+| Green Aventurine | growth, optimism, opportunity symbolism | goal planning and new-project intention |
+| Smoky Quartz | grounding, steadiness | grounding meditation |
+| Carnelian | creativity, vitality symbolism | creative-work intention |
+| Sodalite | reasoning, reflection, communication | study/reflection practice |
+| Moonstone | cycles, transition, intuition | life-transition journaling |
+| Hematite | grounding, stability symbolism | desk/display object; water/rust caution |
+| Selenite (gypsum) | clarity, cleansing symbolism | dry display only; water-sensitive |
+| Malachite | transformation symbolism | sealed display only; copper-bearing safety restrictions |
+| Pyrite | prosperity/abundance symbolism | dry display only; sulfide/mineral handling review |
+
+The catalogue must support synonyms, trade names, mineral species, common misidentifications, treated/synthetic status, locality, source editions and tradition-specific variants. A trade name such as “Blue Onyx” must not be silently treated as a single mineral species.
+
+## 14.4 Client matching and selection workflow
+
+1. Ask the client to choose an intention in their own words; do not ask for diagnosis as a basis for crystal matching.
+2. Explain that crystal meanings vary by tradition and are not scientifically established treatments.
+3. Offer a small set of sourced symbolic options, including a no-purchase option (ordinary object, written intention, breathing or journaling).
+4. Explain why each item appears, which tradition/source supports the association, and what is uncertain.
+5. Ask about practical constraints only when relevant: preference, budget, jewellery/skin sensitivity, child/pet access, and whether the stone will be carried, displayed or used in a session.
+6. Apply safety filters before recommendation. If identity/composition is uncertain, block ingestion, water, heat, powder, bath and body-contact instructions.
+7. Client chooses or declines. Practitioner confirms any in-session placement and records consent.
+8. Review experience as subjective client feedback, never as proof that the crystal caused a change.
+
+Do not recommend expensive stones as necessary. No price-linked outcome claims, fear-based upselling, commission concealment or mandatory purchase.
+
+## 14.5 Crystal practice and remedy library
+
+Supported as optional symbolic/reflective formats after source and safety review:
+- Carrying a securely polished, identified stone in a pouch or pocket.
+- Jewellery only after checking material identity, metal/alloy, sharp edges, breakage and skin sensitivity.
+- Meditation focus: hold or view a stone while using a neutral breathing or intention practice.
+- Desk, home or altar display with stable placement and out of reach of small children/pets.
+- Crystal grid as a cultural/spiritual intention-setting arrangement; no claims of measurable energy output.
+- Practitioner-led placement near (not on sensitive areas) or around the body only with informed consent, hygiene, safe weight/shape and practitioner training.
+- Journaling, affirmation or goal-setting paired with a chosen symbolic object.
+- Sound, dry cloth or soft dry brush for conservative care only where material-specific guidance supports it.
+
+Do not provide crystal ingestion, powders, direct-contact gem water, bath elixirs, crystal-infused cosmetics, heating, burning, or unverified skin application. Avoid direct body placement where there is broken skin, mucosa, eyes, implanted devices or a risk of pressure/injury. Never use a crystal practice instead of medical or mental-health assessment or treatment.
+
+## 14.6 Safety rules — fail closed
+
+- **No ingestion:** never instruct clients to swallow crystals, powders, chips, tinctures or gem elixirs.
+- **No direct-contact drinking water:** ARYA should default to BLOCKED for all crystal-in-water drinking preparations. Mineral identity, inclusions, treatments, polish, adhesives and contaminants are often not independently verified; copper-, lead-, mercury- or arsenic-bearing minerals and sulfides add hazards.
+- **Never direct-contact water / bath:** explicitly block known hazardous or water-sensitive materials, including malachite, azurite, cinnabar, galena, realgar, orpiment, pyrite, selenite/gypsum and halite; the block list must be maintained by a qualified mineral-safety reviewer and is not exhaustive.
+- **No powders or cutting:** do not grind, drill, sand, cut or inhale dust from mineral specimens in a client wellness workflow. Silica and certain mineral dusts can be hazardous.
+- **Unknown identity = restricted:** do not infer safety from colour, trade name, online seller description or polished appearance. Use conservative dry display only, or do not recommend handling.
+- **Children/pets:** small stones and chips are choking hazards; keep sharp, fragile and potentially hazardous specimens inaccessible.
+- **Skin contact:** inspect for sharp edges, coatings, dyes, metal settings, nickel/allergy risk and breakage. Stop if irritation occurs.
+- **Water/light/heat:** care instructions must be species- and specimen-specific. No blanket “cleanse under running water”, sunlight, salt or heat advice.
+- **Hygiene:** single-client use or documented cleaning method appropriate to material; never share stones placed on skin without validated cleaning and consent.
+- **Pregnancy, breastfeeding and medical conditions:** do not claim safety or benefit based on crystal tradition; avoid therapeutic advice and refer health questions to qualified clinicians.
+- **Emergency/clinical symptoms:** route to appropriate medical services; crystal module must not triage or delay care.
+
+## 14.7 Data model
+
+Proposed entities:
+- crystals (canonical_id, display_name, mineral_species, formula, crystal_system, hardness, identity_confidence, trade_names)
+- crystal_aliases (alias, region, language, mapped_canonical_id, review_status)
+- crystal_specimen_profiles (origin, treatment, dye/coating, matrix, inclusions, seller_claim, lab_report)
+- crystal_traditions (tradition_id, name, lineage, region, scope)
+- crystal_associations (crystal_id, tradition_id, symbolic_theme, intended_use, exact_source_id, reviewer, status)
+- crystal_sources (author, title, edition, publisher, year, page/section, URL, licence, access_date)
+- crystal_evidence_reviews (claim, evidence_type, study/source, limitations, reviewer, review_date)
+- crystal_safety_profiles (hazards, water_contact, ingestion, dust, skin, heat, light, child_pet, cleaning, severity, source, reviewer)
+- crystal_practice_protocols (format, steps, duration_if_sourced, consent, contraindications, safety_gate, source_version)
+- client_crystal_preferences (client-selected intention, preference, budget band, declined options; no inferred sensitive attributes)
+- crystal_recommendation_runs (input scope, agent outputs, source set, conflicts, safety decision, reviewer, version)
+- crystal_session_records (chosen object, client consent, placement/use, subjective feedback, practitioner)
+- crystal_audit_events (access, edit, recommendation, approval, export, deletion)
+
+Sensitive client data must be consent-gated, encrypted and server-authorised. Client-facing APIs must use explicit allow-listed fields; private practitioner notes stay private.
+
+## 14.8 Report format
+
+Every recommendation report should show:
+- Client-selected intention and scope (not diagnosis).
+- Crystal identity and specimen uncertainty.
+- Traditional association with named tradition and source.
+- Suggested optional format and why it matches the chosen intention.
+- Safety profile and prohibited uses.
+- Alternatives, including no-purchase options.
+- Evidence statement: no reliable clinical evidence that crystals treat medical conditions; symbolic/reflective use only.
+- Agent agreement/disagreement, missing sources and practitioner review.
+- Status: SOURCE_PENDING, SOURCE_VERIFIED, SAFETY_REVIEW_REQUIRED, PRACTITIONER_REVIEW_REQUIRED, APPROVED_FOR_PRACTICE, BLOCKED.
+
+## 14.9 UI additions
+
+Operator:
+- Crystal Knowledge Library
+- Mineral Identity & Safety
+- Tradition & Source Comparison
+- Multi-Agent Research Console
+- Crystal Session Composer
+- Recommendation Review Queue
+- Safety Blocklist & Audit
+
+Client Space:
+- My Crystal Preferences (optional)
+- Intention-based Crystal Guide
+- Crystal Session Summary (only practitioner-approved shared content)
+- Safety & Care Card
+- No-purchase alternatives
+
+## 14.10 Initial research references
+
+These are initial external research leads, not a complete validated protocol library:
+- WebMD, “Crystal Therapy — Uses, Side Effects, and More”: https://www.webmd.com/vitamins/ai/ingredientmono-1228/crystal-therapy — reports insufficient evidence for medical conditions and no good scientific evidence for claimed uses.
+- ASA/CAP, “Health: Crystal Therapy” (12 Oct 2022): https://www.asa.org.uk/advice-online/health-crystal-therapy.html — health-treatment advertising claims require robust clinical evidence.
+- Versus Arthritis, “Complementary and alternative therapies” (2013), crystal healing section: https://www.versusarthritis.org/media/12780/complementary-and-alternative-therapies-report-2013.pdf — describes practice and notes no scientific basis/evidence for the proposed mechanism.
+- International Gem Society, “Gemstone Toxicity Table”: https://www.gemsociety.org/article/gemstone-toxicity-table/ — mineral-specific handling, dust and ingestion cautions; use with qualified review.
+- Smithsonian National Museum of Natural History, “All Sorts of Quartz”: https://naturalhistory.si.edu/education/teaching-resources/featured-collections/all-sorts-quartz — mineralogical identification and quartz variety information.
+- New Mexico Bureau of Geology and Mineral Resources, “Lite Geology” crystal healing discussion: https://geoinfo.nmt.edu/publications/periodicals/litegeology/56/lg_v56.pdf — discusses the lack of credible reproducible evidence for healing claims.
+
+Practitioner books and lineage-specific crystal traditions may be added only after bibliographic verification, edition/page capture, licensing review and independent practitioner review. Retailer blogs are discovery leads, not authoritative safety or efficacy sources.
+
+## 14.11 Delivery and acceptance criteria
+
+Phase A — UI prototype: catalogue, client intention flow, agent council mock output clearly labelled PROTOTYPE.
+Phase B — verified library: mineral identities, aliases, source registry and reviewed safety profiles.
+Phase C — multi-agent research: independently sourced outputs, contradiction detection and provenance.
+Phase D — session workflow: consent, practitioner review, safe placement/care record and client-approved summary.
+Phase E — validation: mineralogist/gemologist review, qualified practitioner review, safety testing, privacy/security tests, Bengali/English accessibility.
+Phase F — pilot/production only after explicit owner approval and applicable professional/legal review.
+
+Acceptance tests:
+- A medical diagnosis never triggers a “healing crystal prescription”.
+- No crystal is described as curing or preventing a disease.
+- Direct-contact gem water and ingestion are always blocked.
+- Unknown mineral identity cannot pass a safety gate.
+- A tradition-specific association always displays its source and tradition.
+- Conflicting agent findings are visible, not silently averaged.
+- No recommendation requires purchase; user can decline.
+- Client cannot see private practitioner notes or another client's data.
+- Every recommendation is reproducible from versioned agent prompts, source set and safety rules.
