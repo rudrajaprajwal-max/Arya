@@ -40,7 +40,36 @@ import androidx.compose.ui.text.font.FontWeight
 
 class MainActivity : ComponentActivity() { override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { PinGate { AryaRecordsApp() } } } }
 
-private class RecordsDb(ctx: Context): SQLiteOpenHelper(ctx,"arya_records.db",null,3) {
+private class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appContext,"arya_records.db",null,3) {
+ fun restoreEncryptedBackup(bytes: ByteArray, passphrase: String) {
+  val magic="RUDRAJA-BACKUP-1".toByteArray(Charsets.US_ASCII)
+  require(bytes.size>magic.size+28 && bytes.copyOfRange(0,magic.size).contentEquals(magic)) { "Not a RUDRAJA encrypted backup." }
+  val salt=bytes.copyOfRange(magic.size,magic.size+16)
+  val iv=bytes.copyOfRange(magic.size+16,magic.size+28)
+  val encrypted=bytes.copyOfRange(magic.size+28,bytes.size)
+  val spec=PBEKeySpec(passphrase.toCharArray(),salt,210000,256)
+  val key=SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+  spec.clearPassword()
+  val cipher=Cipher.getInstance("AES/GCM/NoPadding")
+  cipher.init(Cipher.DECRYPT_MODE,SecretKeySpec(key,"AES"),GCMParameterSpec(128,iv))
+  val plain=cipher.doFinal(encrypted)
+  val temp=java.io.File(appContext.cacheDir,"rudraja-restore-check.db")
+  temp.writeBytes(plain)
+  val check=SQLiteDatabase.openDatabase(temp.absolutePath,null,SQLiteDatabase.OPEN_READONLY)
+  try {
+   val integrity=check.rawQuery("PRAGMA integrity_check",null).use { if(it.moveToFirst()) it.getString(0) else "failed" }
+   require(integrity=="ok") { "Backup database integrity check failed." }
+   val required=listOf("clients","appointments","loans","transactions","journey_sessions","birth_profiles")
+   required.forEach { table -> check.rawQuery("SELECT name FROM sqlite_master WHERE type='table' AND name=?",arrayOf(table)).use { require(it.moveToFirst()) { "Backup is missing required table: $table" } } }
+  } finally { check.close() }
+  close()
+  val target=appContext.getDatabasePath("arya_records.db")
+  target.parentFile?.mkdirs()
+  java.io.File(target.absolutePath+"-wal").delete()
+  java.io.File(target.absolutePath+"-shm").delete()
+  require(temp.copyTo(target,true).exists()) { "Could not replace local database." }
+  temp.delete()
+ }
  override fun onCreate(db:SQLiteDatabase) {
   db.execSQL("CREATE TABLE clients(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,phone TEXT,birth_date TEXT,birth_time TEXT,birth_place TEXT,first_seen TEXT,notes TEXT)")
   db.execSQL("CREATE TABLE appointments(id INTEGER PRIMARY KEY AUTOINCREMENT,client TEXT,date TEXT,time TEXT,fee REAL,remedies TEXT,next_date TEXT,next_time TEXT,notes TEXT)")
@@ -171,12 +200,29 @@ private class RecordsDb(ctx: Context): SQLiteOpenHelper(ctx,"arya_records.db",nu
   }
  }
 }
-@Composable private fun SecurityBackupCentre() {
+@Composable private fun SecurityBackupCentre(db: RecordsDb) {
  val ctx=androidx.compose.ui.platform.LocalContext.current
  var passphrase by remember { mutableStateOf("") }
  var status by remember { mutableStateOf("No backup created yet.") }
  var busy by remember { mutableStateOf(false) }
  val scope=rememberCoroutineScope()
+ val restorePicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+  if(uri==null){status="Restore cancelled.";busy=false}
+  else {
+   scope.launch {
+    try {
+     val result=withContext(Dispatchers.IO) {
+      require(passphrase.length>=12) { "Enter the backup passphrase first." }
+      val bytes=ctx.contentResolver.openInputStream(uri)?.use{it.readBytes()} ?: error("Cannot read selected backup.")
+      db.restoreEncryptedBackup(bytes,passphrase)
+      "Backup decrypted, integrity-checked and restored. Reopen the app to refresh all screens."
+     }
+     status=result;passphrase=""
+    } catch(e:Exception){status="Restore failed: "+(e.message?: "Wrong passphrase or invalid backup.")}
+    finally{busy=false}
+   }
+  }
+ }
  val picker=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
   if(uri==null){status="Backup cancelled.";busy=false}
   else {
@@ -213,9 +259,13 @@ private class RecordsDb(ctx: Context): SQLiteOpenHelper(ctx,"arya_records.db",nu
    Button(enabled=passphrase.length>=12&&!busy,onClick={busy=true;picker.launch("RUDRAJA-encrypted-backup.rjb")},modifier=Modifier.fillMaxWidth()){Text(if(busy)"PREPARING…" else "CREATE ENCRYPTED BACKUP")}
    Text(status,color=if(status.startsWith("Backup failed"))MaterialTheme.colorScheme.error else Color(0xFF65DDF1),fontSize=11.sp)
   }
+  CosmicPanel("RESTORE ENCRYPTED BACKUP","Choose a .rjb file created by RUDRAJA") {
+   Text("Restore replaces the current local database. Create a fresh backup first. A wrong passphrase or invalid database will be rejected before replacement.",color=Color(0xFFFFC86B),fontSize=11.sp)
+   Button(enabled=passphrase.length>=12&&!busy,onClick={busy=true;restorePicker.launch(arrayOf("application/octet-stream"))},modifier=Modifier.fillMaxWidth()){Text(if(busy)"RESTORING…" else "SELECT & RESTORE ENCRYPTED BACKUP")}
+  }
   CosmicPanel("SECURITY STATUS","Important limitations") {
-   Text("• Export backup is encrypted; the live SQLite database on this device is not yet SQLCipher-encrypted.",color=Color(0xFFFFC86B),fontSize=11.sp)
-   Text("• Encrypted backup restore is not implemented in this version. Keep the original database and do not delete it.",color=Color(0xFFFFC86B),fontSize=11.sp)
+   Text("• Export and restore files use AES-256-GCM with a passphrase-derived key; restore validates SQLite integrity and required tables before replacement.",color=Color(0xFF65DDF1),fontSize=11.sp)
+   Text("• The live SQLite database on this device is not yet SQLCipher-encrypted.",color=Color(0xFFFFC86B),fontSize=11.sp)
    Text("• Do not store real medical, psychology or highly sensitive client data until database encryption, restore testing and consent controls are complete.",color=Color(0xFFB9CBE0),fontSize=11.sp)
   }
  }
