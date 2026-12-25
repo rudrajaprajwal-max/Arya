@@ -61,3 +61,135 @@ Every Lal Kitab report must show the question and scope, birth-data quality, sel
 
 ### Current status
 Lal Kitab is a planned research and implementation profile. It is not yet an implemented calculation engine or verified prediction module in the current app. The profile must remain disabled until sources, licensing, rule catalogue, test vectors and practitioner review gates are complete.
+
+
+---
+
+# ARYA Universal Astrology Intelligence — AI Research & Prediction Engine
+
+**Product requirement:** The owner wants one birth-data-driven AI engine that researches and analyses all supported astrology systems and produces a comprehensive, traceable answer to a user's question. This is a research-and-reasoning orchestration layer over deterministic calculation engines and a verified knowledge library; it is not a free-form chatbot that invents chart placements or astrological rules.
+
+## 1. User experience and input contract
+
+The user can:
+- Select an existing verified birth profile or create a new one.
+- Enter date of birth, exact/local birth time, birthplace, time-zone provenance and birth-time confidence (documented / family recollection / approximate / unknown).
+- State a clear question and topic, or ask ARYA to classify the topic and confirm the classification.
+- Choose a single tradition, a selected group, or all currently supported traditions.
+- Select the requested forecast window and report language.
+- Attach source material or prior reports for comparison, subject to copyright and privacy checks.
+
+The engine must validate date, time, location, historical timezone/DST and coordinates before calculation. It must show missing or conflicting birth data and ask for correction where necessary. Never silently infer a precise birth time or location.
+
+## 2. Multi-agent orchestration pipeline
+
+1. **Question Scope Agent:** extracts the actual question, topic, requested period, decision context and exclusions; asks for clarification if materially ambiguous.
+2. **Birth Data Quality Agent:** validates input, coordinates, timezone, time accuracy and source provenance; computes a data-quality label.
+3. **Chart Calculation Coordinator:** calls only deterministic, versioned ephemeris/chart engines and records exact settings, ephemeris version, ayanamsha, zodiac, house system, node mode, timezone and calculation timestamp.
+4. **Tradition Router:** selects applicable and available tradition profiles without forcing every system onto every question.
+5. **KP Agent:** applies only implemented and tested KP rules, including cusp/sub-lord/significator chains where available.
+6. **Parashari Agent:** applies only sourced and tested graha, bhava, yoga, divisional-chart and dasha rules supported by the selected configuration.
+7. **Jaimini Agent:** applies only implemented, tested and sourced karaka, rashi drishti, arudha and dasha methods; unsupported methods remain pending.
+8. **Prashna/Horary Agent:** requires question time/place and a supported Prashna method; does not substitute natal data.
+9. **Hora D2 Agent:** uses the documented D2 construction convention and only supported wealth/finance interpretation rules.
+10. **Lal Kitab Agent:** uses a selected, traceable edition and independent rules; no cross-system rule borrowing.
+11. **Other Tradition Agents:** Western, Tajika, Nadi or other named schools run only when their exact methods, sources, calculations and test vectors are approved and enabled.
+12. **Dasha & Transit Agent:** computes timing only from supported tradition-specific methods and validated ephemeris data.
+13. **Research & Provenance Agent:** retrieves exact source references and rule identifiers from the approved knowledge library; AI-generated prose is never evidence.
+14. **Cross-System Review Agent:** compares independent results, identifies genuine agreement, contradiction, missing coverage and incompatible assumptions.
+15. **Uncertainty & Safety Agent:** evaluates birth-time sensitivity, missing data, rule coverage, evidence quality and high-impact topic boundaries.
+16. **Report Composer:** produces the final structured report with calculations, rule chains, citations, assumptions, disagreement and status labels.
+17. **Practitioner Review Gate:** routes configured sensitive, novel or low-confidence reports to a qualified reviewer before they can be marked approved.
+
+Agents cannot invent a result to fill a missing engine. If an engine is unavailable, the report must state which system was not analysed and why.
+
+## 3. Knowledge and evidence architecture
+
+- Maintain a versioned, searchable Astrology Knowledge Graph and rule registry.
+- Every rule needs tradition, source title, author/editor, edition/publication year, page/chapter/verse locator, language/translator, rule ID, interpretation scope, reviewer, copyright/licence status and validation state.
+- Keep source facts, calculated chart facts, traditional interpretations and AI explanatory text as four distinct data types.
+- Store source excerpts only when licensing permits; otherwise store concise rule metadata and references.
+- Record competing interpretations and edition differences rather than forcing a single consensus.
+- Retrieval is restricted to approved sources; unverified web text, model memory and user-uploaded claims cannot silently become authoritative rules.
+- Each rule has lifecycle: DISCOVERED → SOURCE_VERIFIED → ENCODED → TESTED → PRACTITIONER_REVIEWED → ENABLED, with REJECTED / DEPRECATED states as needed.
+
+## 4. Calculation and reproducibility requirements
+
+- Use deterministic calculation libraries for planetary longitudes, ascendant, houses, divisional charts, nakshatra/pada, retrogression, aspects, dasha and transit calculations.
+- Pin ephemeris and calculation-library versions; retain reproducible calculation settings and test vectors.
+- Validate historical time-zone offsets, DST, coordinates and boundary conditions.
+- Test cusp/house boundaries, sign transitions, nakshatra/pada boundaries, retrograde stations, ayanamsha differences, divisional chart mapping and dasha transitions.
+- Do not blend tropical/sidereal zodiacs, ayanamshas, whole-sign/Placidus/equal/Sripati houses, mean/true nodes or dasha systems without explicitly labelled separate calculation profiles.
+- Birth-time sensitivity analysis should show which conclusions change across a plausible time range; do not hide unstable results.
+- A chart must be reproducible from its saved input and calculation profile.
+
+## 5. Universal question coverage
+
+The router may classify questions into:
+- Career, profession, business and work changes.
+- Finance, income, wealth, assets and speculation (traditional interpretation only; no guaranteed outcomes or investment instructions).
+- Marriage, partnership, family and relationships.
+- Education, skills, travel and foreign residence.
+- Property, vehicles and major life changes.
+- Spirituality, practice and personal development.
+- General life themes and event timing.
+- Health-related traditional symbolism, accident or surgery questions only under the strict safety boundary below.
+
+The engine must not claim that astrology reliably diagnoses or predicts a disease, accident, death, amputation, surgery or medical outcome. For health-related questions, provide only clearly labelled traditional cultural symbolism, never a medical prediction, and direct medical concerns to qualified healthcare professionals. Do not generate frightening certainty or specific medical-event dates.
+
+## 6. Final report contract
+
+Every comprehensive answer includes:
+1. User question, topic classification and forecast period.
+2. Birth data and source/accuracy label.
+3. Calculation profile and software/ephemeris versions.
+4. Systems actually analysed, systems skipped and exact reasons.
+5. Chart facts and calculation trace.
+6. Tradition-by-tradition findings with rule IDs and source references.
+7. Dasha/transit timing only where supported by that tradition.
+8. Cross-system agreement/disagreement matrix.
+9. Birth-time sensitivity and alternate scenarios.
+10. Confidence/coverage explanation, missing evidence and limitations.
+11. Practitioner notes and review status.
+12. Clear conclusion with conditional language, not deterministic certainty.
+13. Exportable detailed PDF with linked sections, tables and chart references.
+
+Never reduce different traditions to a single numeric certainty score or average incompatible predictions. A summary may explain the weight of evidence and the reason for disagreement, but must preserve each system's independent reasoning.
+
+## 7. Runtime and permission boundaries
+
+- AI agents are read-only against birth profiles, calculation records and knowledge sources.
+- Any change to birth data or calculation profile is versioned and user-confirmed.
+- Reports distinguish draft, generated, practitioner-reviewed and shared states.
+- Client-facing reports expose only information explicitly approved for that client.
+- Sensitive personal and child birth data must remain protected by consent, least privilege, encryption and audit controls.
+- No agent may silently access external sources, publish a report, message a client or activate a new tradition profile without the required permission and review.
+
+## 8. Engine status registry
+
+Each tradition and capability must expose a real status:
+- DESIGN_ONLY
+- SOURCE_PENDING
+- ENGINE_PENDING
+- IMPLEMENTED_UNVERIFIED
+- TESTED
+- PRACTITIONER_REVIEW_REQUIRED
+- ENABLED
+- DISABLED / DEPRECATED
+
+The UI must not use a green “Ready” badge unless the engine is implemented, its required tests pass, sources are approved and the relevant practitioner review gate is satisfied. A prototype may show the workflow, but it must be visibly labelled DEMO and must not output invented astrological results.
+
+## 9. Definition of done
+
+The Universal Astrology Intelligence Engine is not complete until:
+- Supported chart calculations are deterministic and independently tested.
+- Each enabled tradition has a sourced, versioned rule catalogue and validated test vectors.
+- Question routing and agent orchestration are tested, including unavailable-engine paths.
+- Reports reproduce the same result from the same inputs and versions.
+- Cross-system disagreement and birth-time sensitivity are represented correctly.
+- Security, consent, data isolation and report-sharing controls pass tests.
+- Bengali and English reports are reviewed for meaning and terminology.
+- Qualified practitioner review is completed for tradition-specific interpretations.
+- The owner has reviewed the real interactive demo and approved the release stage.
+
+**Implementation status:** This section is an approved development requirement, not evidence that the universal engine is already implemented. Existing calculation and analysis code must be audited and tested before any capability is labelled TESTED or ENABLED.
