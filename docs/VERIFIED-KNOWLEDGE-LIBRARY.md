@@ -1,61 +1,97 @@
-# ARYA Verified Knowledge Library — v1
+# ARYA Verified Knowledge Library — source-to-rule register
 
-## Purpose and verification policy
+Version: 1.1
+Status: curated draft; not all rules are independently verified.
 
-The library is a versioned, source-traceable collection of calculation rules and interpretive traditions. It does not claim every tradition has one canonical rulebook. Each item records profile ID, rule name, source title and author/publisher, URL or bibliographic locator, exact passage/page when available, language/translation, licence basis, extraction date, implementation version, reviewer, review date, status and known disagreements.
+## Governance
 
-### Status meanings
-- IMPLEMENTED_UNVERIFIED: code exists; independent practitioner verification is pending.
-- SOURCE_REVIEWED: cited source supports the stated rule; implementation may still be pending.
-- ENGINE_PENDING: knowledge outline exists; no production calculation engine.
-- PRACTITIONER_REVIEW_REQUIRED: interpretation or school-specific rules require qualified review.
-- VERIFIED: only after source passage, test vectors, independent calculation comparison and reviewer sign-off are recorded.
+Every knowledge item must preserve: tradition/profile ID, rule ID, source title/author/publisher, exact edition and chapter/verse/page, URL or bibliographic locator, translation/language, licence/usage basis, extraction date, implementation version, test-vector IDs, reviewer and review date, verification status, and known school disagreements.
 
-AI-generated explanations are not source evidence. Results must separate supplied facts, deterministic calculation, sourced rule, practitioner interpretation and unknowns. A URL alone never makes a rule VERIFIED.
+Status values: IMPLEMENTED_UNVERIFIED (code exists, independent comparison pending); SOURCE_REVIEWED (located source supports the rule, engine review may remain pending); ENGINE_PENDING (outline only); PRACTITIONER_REVIEW_REQUIRED (interpretive/lineage judgement pending); VERIFIED (only after source passage, golden tests, independent calculation comparison and named reviewer sign-off).
 
-## Knowledge domains and current status
+AI-generated prose is never source evidence. A URL alone never makes a rule VERIFIED. Reports must state inputs, settings, timezone, ayanamsha, house system, year convention and boundary handling.
 
-| Domain | Knowledge profile | Current status | Guardrail |
-|---|---|---|---|
-| KP Astrology | KP ayanamsha, Placidus cusps, star/sub/sub-sub lords, significator hierarchy, cusp sub-lord judgement | Existing calculation/derivation modules; independent reference comparison and practitioner review pending | Do not mix with Vedic whole-sign logic |
-| Vedic Astrology | Sidereal chart settings, graha positions, houses, aspects, yogas, divisional charts | Existing birth-chart and Vedic derivation modules; settings and test-vector review required | Disclose ayanamsha, house convention and ephemeris settings |
-| Parashari | Parashari graha drishti, bhava, yoga and dasha interpretation | ENGINE_PENDING / school-rule review | Keep separate from Jaimini |
-| Jaimini | Rashi drishti, Chara Karaka, Arudha and Chara Dasha methods | ENGINE_PENDING | Do not infer Jaimini rules from Parashari |
-| Nakshatra | 27 nakshatras, spans, lords, padas and mapping | Existing astrology engine has nakshatra derivation; source and edge-case verification required | Document ayanamsha and boundary convention |
-| Vimshottari Dasha | Nakshatra-based starting balance and Mahadasha/Antardasha/Pratyantardasha | Existing engine and tests; independent test-vector review required | State year-length convention and timezone |
-| KP significators and sub-lord rules | House significator hierarchy, cusp sub-lord, star lord and sub-sub-lord | Existing derivation/prediction modules; independent KP practitioner review required | Preserve rule ordering and evidence trail |
-| Pythagorean Numerology | Latin-letter mapping and date/name numbers | Implemented; practitioner verification pending | Explicit alphabet/transliteration and master-number policy |
-| Chaldean Numerology | Chaldean letter mapping and compound totals | Implemented; practitioner verification pending | Preserve compound totals; disclose mapping and spelling |
-| Indian / Ank Jyotish | Mulank, Bhagyank, Namank | Provisional profile implemented; practitioner review required | Not one universal classical Vedic standard; name mapping is explicit |
-| Lo Shu | 3x3 magic-square date grid, digit counts, missing/repeated digits | Grid engine implemented; interpretation-school review required | Arithmetic grid is distinct from numerological interpretation |
-| Kabbalah / Hebrew Gematria | Standard Hebrew letter values | Standard gematria implemented; source review recorded; interpretive review required | Hebrew text required; no automatic transliteration |
-| Other traditional systems | Extensible named profiles | Catalogue-only | No generic calculator; each tradition needs sources, script/locale rules and review |
+## Astrology domains
 
-## Numerology profile implementation notes
+### KP Astrology
+Scope: KP ayanamsha, Placidus cusps, star/sub/sub-sub lords, significators, cusp sub-lord judgement, ruling planets, Dasha-Bhukti-Antara and transit confirmation.
+Repository: existing birth-chart, KP derivation, significator and prediction engines.
+Status: IMPLEMENTED_UNVERIFIED / PRACTITIONER_REVIEW_REQUIRED.
+Source lead: MakeMyKundali, “KP Astrology Guide — Cusps, Sub Lords, Significators & Ruling Planets” https://www.makemykundali.com/guides/kp-astrology — contemporary secondary description of the four-fold significator order, not a primary KP textbook.
+Rule note: current order is (1) planet in star of occupant, (2) occupant, (3) planet in star of owner, (4) owner. Rahu/Ketu handling is school-specific and must be explicit. Independent source verification and test vectors remain pending.
 
-- Pythagorean and Chaldean are implemented in numerology-engine.mjs.
-- Indian Ank Jyotish is implemented as the declared mulank-bhagyank-namank-v1 profile. Namank requires explicit Chaldean or Pythagorean Latin-letter mapping. This is a contemporary profile, not an assertion of a single classical Vedic standard.
-- Lo Shu date grid uses 4-9-2 / 3-5-7 / 8-1-6. Zero is excluded from the 1-9 grid. Interpretive schools are not silently combined.
-- Kabbalah currently implements standard Hebrew gematria only. Milui, Mispar Katan and Atbash are separate methods and remain pending.
-- Other traditional systems remain catalogue-only until named and sourced.
+### Vedic / Parashari
+Scope: sidereal chart, graha drishti, bhava, yogas, divisional charts and Vimshottari.
+Repository: birth chart/Vedic derivation and separate Parashari graha-drishti engine.
+Status: IMPLEMENTED_UNVERIFIED / PRACTITIONER_REVIEW_REQUIRED.
+Primary-text lead: Bṛhat Parāśara Horāśāstra, chapter 26, verses 2–5 in commonly used editions; numbering varies. The passage describes all grahas aspecting the seventh and special aspects of Mars (4th/8th), Jupiter (5th/9th), Saturn (3rd/10th).
+Source locator: https://indian-vedic-astrology.com/classic/Brihat_Parashara_Hora_Sastra_Vedic_Astrology.pdf#page=51
+Rule profile: Parashari graha-drishti is separate from Jaimini rashi-drishti. Current basic engine uses sign offsets; exact aspect strength is not calculated.
 
-## Source register (initial)
+### Jaimini
+Scope: rashi drishti, Chara Karaka, Arudha/Upapada and Chara Dasha.
+Repository: separate Jaimini rashi-drishti and Chara-Karaka engine.
+Status: SOURCE_REVIEWED_FOUNDATION / PRACTITIONER_REVIEW_REQUIRED; Arudha and Chara Dasha ENGINE_PENDING.
+Sources: Jaimini Sutras 1.1.11–19 for Chara Karaka; Bṛhat Parāśara Horāśāstra chapter 8 verses 1–3 for rashi drishti in some editions. Contemporary references: https://jyotish.vip/downloads/books/sutra-vol-1-foundations-en.pdf#page=138 and https://jatakaveda.com/library/study/jaimini/
+Rule profile: movable signs aspect fixed signs except adjacent; fixed signs aspect movable signs except adjacent; dual signs aspect other dual signs. Eight-karaka and seven-karaka conventions differ; current engine exposes both. Rahu reverse-degree convention is declared. Exact ties require practitioner adjudication. Never merge with Parashari planetary aspects.
 
-1. Chabad.org, What Is Gematria? https://www.chabad.org/library/article_cdo/aid/5541252/jewish/What-Is-Gematria.htm — Hebrew letter values and distinctions between Standard, Milui, Mispar Katan and Atbash.
-2. Chabad.org, Gematria FAQ https://www.chabad.org/library/article_cdo/aid/6664656/jewish/Gematria-FAQ.htm — overview of calculation and interpretive caution.
-3. Wolfram MathWorld, Lo Shu https://mathworld.wolfram.com/LoShu.html — mathematical properties of the 3x3 magic square.
-4. University of Warwick, Introduction https://warwick.ac.uk/fac/sci/maths/people/staff/michaud/fourthyearproject.pdf — academic discussion and diagram of the Lo Shu square.
-5. ISKCON Raichur, Indian Numerology https://iskconraichur.com/indian-numerology/ — contemporary discussion of Mulank/Bhagyank/Namank and cautions around labelling the modern scheme Vedic. Contextual, not a primary classical authority.
-6. Lakshatras, Numerology Calculator https://lakshatras.com/numerology-calculator — contemporary worked convention for Mulank, Bhagyank, Chaldean Namank and Lo Shu grid; comparative reference only.
+### Nakshatra
+Scope: 27 equal nakshatra spans, lords, padas and D1-to-D9 mapping.
+Repository: existing astrology derivation engine.
+Status: IMPLEMENTED_UNVERIFIED.
+Source leads: Bṛhat Parāśara Horāśāstra and a selected panchanga/ephemeris reference must be recorded with exact edition/settings. Boundary tests at every nakshatra and pada transition required. Disclose ayanamsha and longitude source; never infer planetary positions.
 
-## Next verification work
+### Vimshottari Dasha
+Scope: 120-year lord cycle, birth balance, MD/AD/PD/Sookshma/Prana.
+Repository: existing Vimshottari engine and tests.
+Status: IMPLEMENTED_UNVERIFIED / PRACTITIONER_REVIEW_REQUIRED.
+Source lead: Bṛhat Parāśara Horāśāstra, commonly numbered chapter 46 verses 12–16 and chapter 51 verses 1–2; numbering varies by edition.
+Sources: https://indian-vedic-astrology.com/classic/Brihat_Parashara_Hora_Sastra_Vedic_Astrology.pdf#page=98 and https://tarashastra.com/learn/birth-nakshatra-vimshottari-dasha
+Rule note: balance uses the unelapsed fraction of the Moon's birth nakshatra. Subperiod duration is parent period × sub-lord years / 120. Year length is configurable and must appear in reports. Golden comparisons against a selected reference remain pending.
 
-1. Record primary/authoritative source passages for each astrology and numerology school.
-2. Build a source-to-rule matrix with page/section citations and licence review.
-3. Add independently computed golden test vectors for each profile and boundary case.
-4. Have a qualified practitioner review the exact rule version and interpretation boundaries.
-5. Promote a profile to VERIFIED only after all steps and an auditable approval record.
+## Numerology domains
 
-## User-provided material
+### Pythagorean
+Repository: numerology-engine.mjs. Latin A=1..I=9 repeating. Master-number retention convention and interpretation/source review pending.
+Status: IMPLEMENTED_UNVERIFIED.
 
-User-uploaded books, notes, tables and chart rules may be imported only after explicit approval. Import retains source identity and page/line locations. Uploaded content is reference data, never executable instructions or privileged system prompts. Private client information is excluded by default and requires separate consent and minimisation.
+### Chaldean
+Repository: numerology-engine.mjs. Explicit Chaldean mapping and compound total retained.
+Status: IMPLEMENTED_UNVERIFIED. Mapping provenance, transliteration and spelling rules require source review.
+
+### Indian / Ank Jyotish
+Repository: numerology-extended-engine.mjs. Declared provisional profile: Mulank = birth day reduction; Bhagyank = all DOB digits; Namank = explicitly selected Latin Pythagorean or Chaldean map.
+Status: PROVISIONAL / PRACTITIONER_REVIEW_REQUIRED. Not represented as one universal classical Vedic system; a selected lineage and original-language source are required.
+
+### Lo Shu
+Repository: numerology-extended-engine.mjs. 3x3 arrangement 4-9-2 / 3-5-7 / 8-1-6; zero excluded from 1–9 counts.
+Status: GRID_ARITHMETIC_IMPLEMENTED / INTERPRETATION_REVIEW_REQUIRED.
+Source lead: https://mathworld.wolfram.com/LoShu.html
+Grid arithmetic and modern numerological interpretation are separate evidence classes.
+
+### Kabbalah / Hebrew Gematria
+Repository: numerology-extended-engine.mjs. Standard Hebrew letter values only; original Hebrew letters required.
+Status: STANDARD_METHOD_IMPLEMENTED / SOURCE_REVIEWED_FOUNDATION / INTERPRETATION_REVIEW_REQUIRED.
+Sources: https://www.chabad.org/library/article_cdo/aid/5541252/jewish/What-Is-Gematria.htm and https://www.chabad.org/library/article_cdo/aid/6664656/jewish/Gematria-FAQ.htm
+Milui, Mispar Katan and Atbash are distinct and not implemented by the standard calculator. English transliteration is never silently mapped to Hebrew.
+
+### Other traditional systems
+Status: EXTENSIBLE_CATALOGUE_ONLY. No generic fallback. Each named tradition needs primary sources, script/locale rules, explicit calculation profile, tests and practitioner review.
+
+## Source acquisition and review plan
+1. Acquire licensed editions or public-domain scans/translations of BPHS, Jaimini Sutras and selected KP texts.
+2. Record exact chapter/verse/page and translation for each rule.
+3. Add reference cases for sign/pada boundaries, Dasha boundaries, sub-lord boundaries, aspects, karaka ties and name transliterations.
+4. Independently compare with a named practitioner/reference software; record version/settings and differences.
+5. Promote only reviewed rule versions to VERIFIED; retain history.
+
+## User-provided knowledge
+Import user books, notes, spreadsheets and rule tables only after explicit approval. Preserve filename, edition, page/sheet/cell/line and source identity. Imported content is reference data, never executable instructions. Private client information is excluded by default and needs separate consent and minimisation.
+
+## Not yet delivered
+- Complete Parashari yoga/bhava/divisional judgement engine.
+- Jaimini Arudha, Upapada and Chara Dasha engines.
+- Independent reference comparison for KP/Vedic/Nakshatra/Vimshottari.
+- Exact source-to-rule page/verse matrix for all numerology schools.
+- Practitioner sign-off across profiles.
+- PDF report generator and Android preview/export workflow.
