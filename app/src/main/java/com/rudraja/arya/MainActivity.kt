@@ -5,6 +5,12 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.os.Bundle
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.util.Base64
 import java.security.SecureRandom
 import javax.crypto.SecretKeyFactory
@@ -42,7 +48,7 @@ private class RecordsDb(ctx: Context): SQLiteOpenHelper(ctx,"arya_records.db",nu
  val ctx=androidx.compose.ui.platform.LocalContext.current;val db=remember{RecordsDb(ctx)}
  var tab by remember{mutableStateOf("Overview")};var refresh by remember{mutableIntStateOf(0)}
  MaterialTheme(colorScheme=darkColorScheme(primary=Color(0xFFE5C98E),secondary=Color(0xFF83CFC0),background=Color(0xFF0C1423),surface=Color(0xFF17243A))) {
-  Scaffold(containerColor=Color(0xFF0C1423),topBar={TopAppBar(title={Column{Text("ARYA AI",color=Color(0xFFE5C98E),fontWeight=FontWeight.Bold);Text("CLIENT CRM · FINANCE · PERSONAL ASSISTANT",fontSize=9.sp)}} ,colors=TopAppBarDefaults.topAppBarColors(containerColor=Color(0xFF0C1423)))},bottomBar={NavigationBar(containerColor=Color(0xFF17243A)){listOf("Overview","Clients","Appointments","Finance").forEach{NavigationBarItem(selected=tab==it,onClick={tab=it},icon={},label={Text(it,fontSize=10.sp)})}}}){p->Column(Modifier.padding(p).padding(14.dp).fillMaxSize()){when(tab){"Overview"->Overview(db,refresh);"Clients"->ClientPage(db){refresh++};"Appointments"->AppointmentPage(db){refresh++};else->FinancePage(db){refresh++}}}}
+  Scaffold(containerColor=Color(0xFF0C1423),topBar={TopAppBar(title={Column{Text("ARYA AI",color=Color(0xFFE5C98E),fontWeight=FontWeight.Bold);Text("CLIENT CRM · FINANCE · PERSONAL ASSISTANT",fontSize=9.sp)}} ,colors=TopAppBarDefaults.topAppBarColors(containerColor=Color(0xFF0C1423)))},bottomBar={NavigationBar(containerColor=Color(0xFF17243A)){listOf("Overview","Chat","Clients","Appointments","Finance").forEach{NavigationBarItem(selected=tab==it,onClick={tab=it},icon={},label={Text(it,fontSize=10.sp)})}}}){p->Column(Modifier.padding(p).padding(14.dp).fillMaxSize()){when(tab){"Overview"->Overview(db,refresh);"Chat"->ChatPage();"Clients"->ClientPage(db){refresh++};"Appointments"->AppointmentPage(db){refresh++};else->FinancePage(db){refresh++}}}}
  }
 }
 @Composable private fun Heading(t:String,s:String=""){Text(t,color=Color(0xFFE5C98E),fontSize=21.sp,fontWeight=FontWeight.Bold);if(s.isNotBlank())Text(s,color=Color.LightGray,fontSize=12.sp)}
@@ -53,6 +59,102 @@ private class RecordsDb(ctx: Context): SQLiteOpenHelper(ctx,"arya_records.db",nu
 @Composable private fun AppointmentPage(db:RecordsDb,changed:()->Unit){var client by remember{mutableStateOf("")};var date by remember{mutableStateOf("")};var time by remember{mutableStateOf("")};var fee by remember{mutableStateOf("")};var remedy by remember{mutableStateOf("")};var nextDate by remember{mutableStateOf("")};var nextTime by remember{mutableStateOf("")};var notes by remember{mutableStateOf("")};val rows=remember{mutableStateListOf<List<String>>().apply{addAll(db.rows("appointments"))}};Column{Heading("Appointments","Visit · Fee · Remedies · Follow-up");LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)){item{BoxCard{F("Client name",client){client=it};F("Appointment date",date){date=it};F("Appointment time",time){time=it};F("Fee ₹",fee){fee=it};F("Remedies / advice given",remedy){remedy=it};F("Next appointment date",nextDate){nextDate=it};F("Next appointment time",nextTime){nextTime=it};F("Notes",notes){notes=it};Button(onClick={if(client.isNotBlank()){db.add("appointments",ContentValues().apply{put("client",client);put("date",date);put("time",time);put("fee",fee.toDoubleOrNull()?:0.0);put("remedies",remedy);put("next_date",nextDate);put("next_time",nextTime);put("notes",notes)});client="";date="";time="";fee="";remedy="";nextDate="";nextTime="";notes="";rows.clear();rows.addAll(db.rows("appointments"));changed()}},Modifier.fillMaxWidth()){Text("Save appointment")}}};items(rows){x->BoxCard{Text(x.getOrElse(1){""},fontWeight=FontWeight.Bold);Text("${x.getOrElse(2){""}} ${x.getOrElse(3){""}} · Fee ₹${x.getOrElse(4){""}}");Text("Remedies: ${x.getOrElse(5){""}}");Text("Next: ${x.getOrElse(6){""}} ${x.getOrElse(7){""}}")}}}}}
 @Composable private fun FinancePage(db:RecordsDb,changed:()->Unit){var kind by remember{mutableStateOf("INCOME")};var category by remember{mutableStateOf("")};var amount by remember{mutableStateOf("")};var date by remember{mutableStateOf("")};var person by remember{mutableStateOf("")};var principal by remember{mutableStateOf("")};var profit by remember{mutableStateOf("")};var due by remember{mutableStateOf("")};var paid by remember{mutableStateOf("0")};val tx=remember{mutableStateListOf<List<String>>().apply{addAll(db.rows("transactions"))}};val loans=remember{mutableStateListOf<List<String>>().apply{addAll(db.rows("loans"))}};Column{Heading("Finance Manager","Income · Expense · Loan repayment");LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)){item{BoxCard{Text("Income ₹%.2f  |  Expense ₹%.2f".format(db.sum("INCOME"),db.sum("EXPENSE")),color=Color(0xFF83CFC0));Row{FilterChip(kind=="INCOME",{kind="INCOME"},label={Text("Income")});Spacer(Modifier.width(8.dp));FilterChip(kind=="EXPENSE",{kind="EXPENSE"},label={Text("Expense")})};F("Category",category){category=it};F("Amount ₹",amount){amount=it};F("Date",date){date=it};Button(onClick={val n=amount.toDoubleOrNull();if(n!=null){db.add("transactions",ContentValues().apply{put("kind",kind);put("category",category);put("amount",n);put("date",date)});category="";amount="";date="";tx.clear();tx.addAll(db.rows("transactions"));changed()}},Modifier.fillMaxWidth()){Text("Save income / expense")}}};item{BoxCard{Text("Loan register",fontWeight=FontWeight.Bold);F("Lender / person",person){person=it};F("Principal ₹",principal){principal=it};F("Agreed profit / interest ₹",profit){profit=it};F("Repayment due date",due){due=it};F("Already paid ₹",paid){paid=it};Button(onClick={val n=principal.toDoubleOrNull();if(n!=null&&person.isNotBlank()){db.add("loans",ContentValues().apply{put("person",person);put("principal",n);put("profit",profit.toDoubleOrNull()?:0.0);put("due_date",due);put("paid",paid.toDoubleOrNull()?:0.0)});person="";principal="";profit="";due="";paid="0";loans.clear();loans.addAll(db.rows("loans"));changed()}},Modifier.fillMaxWidth()){Text("Save loan")}}};item{Heading("Loans (${loans.size})")};items(loans){x->BoxCard{val total=(x.getOrNull(1)?.toDoubleOrNull()?:0.0)+(x.getOrNull(2)?.toDoubleOrNull()?:0.0)-(x.getOrNull(4)?.toDoubleOrNull()?:0.0);Text(x.getOrElse(0){""},fontWeight=FontWeight.Bold);Text("Principal ₹${x.getOrElse(1){""}} · Profit ₹${x.getOrElse(2){""}}");Text("Due ${x.getOrElse(3){""}} · Outstanding ₹%.2f".format(total))}};item{Heading("Transactions (${tx.size})")};items(tx){x->BoxCard{Text("${x.getOrElse(0){""}} · ${x.getOrElse(1){""}}",fontWeight=FontWeight.Bold);Text("₹${x.getOrElse(2){""}} · ${x.getOrElse(3){""}}")}}}}}
 
+
+/**
+ * Cloud AI chat. The OpenAI key remains on the Render backend; the Android app
+ * sends only the user's message to the backend /chat endpoint.
+ */
+private data class AryaChatMessage(val text: String, val fromUser: Boolean)
+
+@Composable
+private fun ChatPage() {
+    val messages = remember { mutableStateListOf<AryaChatMessage>() }
+    var draft by remember { mutableStateOf("") }
+    var sending by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Heading("ARYA AI Chat", "বাংলা ও English · Cloud AI")
+        if (messages.isEmpty()) {
+            BoxCard {
+                Text("নমস্কার! আমি ARYA।", color = Color(0xFFE5C98E), fontWeight = FontWeight.Bold)
+                Text("তোমার কাজ, পরিকল্পনা, Rudraja business এবং সাধারণ প্রশ্নে সাহায্য করতে পারি।")
+                Text("ব্যক্তিগত বা ক্লায়েন্টের সংবেদনশীল তথ্য পাঠানোর আগে সতর্ক থেকো।")
+            }
+        }
+        LazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(messages) { item ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (item.fromUser) Color(0xFF263B59) else Color(0xFF17243A)
+                    )
+                ) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text(if (item.fromUser) "You" else "ARYA", color = Color(0xFFE5C98E), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(4.dp))
+                        Text(item.text, color = Color.White)
+                    }
+                }
+            }
+            if (sending) item { Text("ARYA is thinking…", color = Color(0xFF83CFC0)) }
+        }
+        if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = draft,
+                onValueChange = { draft = it; error = "" },
+                modifier = Modifier.weight(1f),
+                placeholder = { Text("এখানে লিখো…") },
+                maxLines = 4
+            )
+            Button(
+                enabled = draft.isNotBlank() && !sending,
+                onClick = {
+                    val question = draft.trim()
+                    draft = ""
+                    messages.add(AryaChatMessage(question, true))
+                    sending = true
+                    error = ""
+                    scope.launch {
+                        try {
+                            val answer = withContext(Dispatchers.IO) {
+                                val connection = (URL("https://arya-3xjh.onrender.com/chat").openConnection() as HttpURLConnection)
+                                try {
+                                    connection.requestMethod = "POST"
+                                    connection.connectTimeout = 20000
+                                    connection.readTimeout = 90000
+                                    connection.doOutput = true
+                                    connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                                    val payload = JSONObject().put("message", question).toString()
+                                    connection.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+                                    val code = connection.responseCode
+                                    val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+                                    val body = stream.bufferedReader().use { it.readText() }
+                                    val json = JSONObject(body)
+                                    if (code !in 200..299) throw IllegalStateException(json.optString("error", "Backend error ($code)"))
+                                    json.optString("reply", "উত্তর পাওয়া যায়নি।")
+                                } finally {
+                                    connection.disconnect()
+                                }
+                            }
+                            messages.add(AryaChatMessage(answer, false))
+                        } catch (e: Exception) {
+                            error = "সংযোগে সমস্যা: ${e.message ?: "আবার চেষ্টা করো"}"
+                            messages.add(AryaChatMessage("দুঃখিত, এই মুহূর্তে উত্তর আনতে পারলাম না। ইন্টারনেট ও Backend status পরীক্ষা করে আবার চেষ্টা করো।", false))
+                        } finally {
+                            sending = false
+                        }
+                    }
+                }
+            ) { Text("Send") }
+        }
+    }
+}
 
 /**
  * ARYA AI 2.0 security foundation.
