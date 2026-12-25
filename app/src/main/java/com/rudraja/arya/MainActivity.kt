@@ -218,7 +218,7 @@ private fun PracticeDesk() {
                         F("Reference Moon sidereal longitude", referenceMoon) { referenceMoon = it }
                         F("Reference Ascendant longitude", referenceAsc) { referenceAsc = it }
                         if (mode == "KP Astrology") {
-                        Button(enabled = dob.isNotBlank() && birthTime.isNotBlank() && !analysisBusy,
+                        Button(enabled = mode == "KP Astrology" && dob.isNotBlank() && birthTime.isNotBlank() && latitude.toDoubleOrNull() != null && longitude.toDoubleOrNull() != null && !analysisBusy,
                             modifier = Modifier.fillMaxWidth(), onClick = {
                                 analysisBusy = true; analysisError = ""; analysisResult = ""
                                 scope.launch {
