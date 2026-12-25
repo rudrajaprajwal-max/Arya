@@ -36,16 +36,18 @@ import androidx.compose.ui.text.font.FontWeight
 
 class MainActivity : ComponentActivity() { override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { PinGate { AryaRecordsApp() } } } }
 
-private class RecordsDb(ctx: Context): SQLiteOpenHelper(ctx,"arya_records.db",null,2) {
+private class RecordsDb(ctx: Context): SQLiteOpenHelper(ctx,"arya_records.db",null,3) {
  override fun onCreate(db:SQLiteDatabase) {
   db.execSQL("CREATE TABLE clients(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,phone TEXT,birth_date TEXT,birth_time TEXT,birth_place TEXT,first_seen TEXT,notes TEXT)")
   db.execSQL("CREATE TABLE appointments(id INTEGER PRIMARY KEY AUTOINCREMENT,client TEXT,date TEXT,time TEXT,fee REAL,remedies TEXT,next_date TEXT,next_time TEXT,notes TEXT)")
   db.execSQL("CREATE TABLE loans(id INTEGER PRIMARY KEY AUTOINCREMENT,person TEXT,principal REAL,profit REAL,due_date TEXT,paid REAL,notes TEXT)")
   db.execSQL("CREATE TABLE transactions(id INTEGER PRIMARY KEY AUTOINCREMENT,kind TEXT,category TEXT,amount REAL,date TEXT,notes TEXT)")
   db.execSQL("CREATE TABLE journey_sessions(id INTEGER PRIMARY KEY AUTOINCREMENT,client TEXT NOT NULL,journey_id TEXT,category TEXT NOT NULL,service TEXT NOT NULL,practitioner TEXT,date TEXT,time TEXT,timezone TEXT,duration_minutes INTEGER,mode TEXT,fee REAL,status TEXT,booking_ack INTEGER,objective TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
+  db.execSQL("CREATE TABLE birth_profiles(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,dob TEXT NOT NULL,birth_time TEXT NOT NULL,place TEXT NOT NULL,country TEXT NOT NULL,timezone TEXT NOT NULL,latitude TEXT,longitude TEXT,time_accuracy TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
  }
  override fun onUpgrade(db:SQLiteDatabase,o:Int,n:Int) {
   if(o<2) db.execSQL("CREATE TABLE IF NOT EXISTS journey_sessions(id INTEGER PRIMARY KEY AUTOINCREMENT,client TEXT NOT NULL,journey_id TEXT,category TEXT NOT NULL,service TEXT NOT NULL,practitioner TEXT,date TEXT,time TEXT,timezone TEXT,duration_minutes INTEGER,mode TEXT,fee REAL,status TEXT,booking_ack INTEGER,objective TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
+  if(o<3) db.execSQL("CREATE TABLE IF NOT EXISTS birth_profiles(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,dob TEXT NOT NULL,birth_time TEXT NOT NULL,place TEXT NOT NULL,country TEXT NOT NULL,timezone TEXT NOT NULL,latitude TEXT,longitude TEXT,time_accuracy TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
  }
  fun add(table:String,v:ContentValues)=writableDatabase.insert(table,null,v)
  fun rows(table:String):List<List<String>> { val c=readableDatabase.rawQuery("SELECT * FROM $table ORDER BY id DESC",null);val a=mutableListOf<List<String>>();c.use { while(it.moveToNext()) a.add((1 until it.columnCount).map { i->it.getString(i)?:"" }) };return a }
@@ -58,7 +60,7 @@ private class RecordsDb(ctx: Context): SQLiteOpenHelper(ctx,"arya_records.db",nu
  val db=remember{RecordsDb(ctx)}
  var tab by remember{mutableStateOf("Command Nexus")}
  var refresh by remember{mutableIntStateOf(0)}
- val nav=listOf("Command Nexus","Human Map","Journey Nexus","Session Sphere","Healing Matrix","Wealth Engine","Future Simulator","Knowledge Nexus","Health & Wellness","Security Shield")
+ val nav=listOf("Command Nexus","Human Map","Astrology","Journey Nexus","Session Sphere","Healing Matrix","Wealth Engine","Future Simulator","Knowledge Nexus","Health & Wellness","Security Shield")
  MaterialTheme(colorScheme=darkColorScheme(primary=Color(0xFFFFC86B),secondary=Color(0xFF56D9F0),background=Color(0xFF050B18),surface=Color(0xFF101C31))) {
   Scaffold(containerColor=Color(0xFF050B18),topBar={
    TopAppBar(title={Column{Text("✧ RUDRAJA",color=Color(0xFFFFC86B),fontWeight=FontWeight.ExtraBold,fontSize=23.sp);Text("SPIRITUAL HEALING MIRACLES",color=Color(0xFF8EA9C8),fontSize=9.sp,letterSpacing=2.sp)}},
@@ -77,7 +79,7 @@ private class RecordsDb(ctx: Context): SQLiteOpenHelper(ctx,"arya_records.db",nu
       when(tab) {
        "Command Nexus" -> CosmicCommandCentre(db,refresh,{tab="Human Map"},{tab="Session Sphere"},{tab="Wealth Engine"})
        "Human Map" -> ClientPage(db){refresh++}
-       "Journey Nexus" -> LifeJourneyDesk(db){refresh++}
+       "Astrology" -> AstrologyBirthProfiles(db){refresh++}\n       "Journey Nexus" -> LifeJourneyDesk(db){refresh++}
        "Health & Wellness" -> ClientHealthWorkspace()
        "Session Sphere" -> AppointmentPage(db){refresh++}
        "Wealth Engine" -> FinancePage(db){refresh++}
@@ -912,6 +914,61 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
   CosmicPanel("PRIVACY & SAFETY") {
    Text("This screen is a UI prototype: entries are temporary and files are not uploaded or retained. Do not enter real medical or psychological information until secure storage, encryption, authentication, consent, role-based access and encrypted backup are implemented and tested.",color=Color(0xFFFFC86B),fontSize=11.sp)
    Text("Medical astrology is a cultural/astrological reflection only, not medical advice. Never delay or replace evidence-based healthcare.",color=Color(0xFFB9CBE0),fontSize=11.sp)
+  }
+ }
+}
+
+
+@Composable private fun AstrologyBirthProfiles(db:RecordsDb,changed:()->Unit) {
+ var name by remember { mutableStateOf("") }
+ var dob by remember { mutableStateOf("") }
+ var birthTime by remember { mutableStateOf("") }
+ var place by remember { mutableStateOf("") }
+ var country by remember { mutableStateOf("India") }
+ var timezone by remember { mutableStateOf("Asia/Kolkata") }
+ var latitude by remember { mutableStateOf("") }
+ var longitude by remember { mutableStateOf("") }
+ var accuracy by remember { mutableStateOf("Exact / documented") }
+ var refresh by remember { mutableIntStateOf(0) }
+ val profiles=remember(refresh){db.rows("birth_profiles")}
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+  Heading("ASTROLOGY INTELLIGENCE","Birth Profile Centre · জন্মতথ্য সংরক্ষণ")
+  CosmicPanel("CREATE BIRTH PROFILE","প্রতিটি ব্যক্তির জন্য আলাদা জন্মতথ্য") {
+   F("Full name *",name){name=it}
+   F("Date of birth (YYYY-MM-DD) *",dob){dob=it}
+   F("Birth time (HH:MM, 24-hour) *",birthTime){birthTime=it}
+   F("Birth place / city *",place){place=it}
+   F("Country *",country){country=it}
+   F("Time zone *",timezone){timezone=it}
+   F("Latitude (optional)",latitude){latitude=it}
+   F("Longitude (optional)",longitude){longitude=it}
+   Text("Birth-time accuracy",color=Color(0xFF9CB1C9),fontSize=10.sp)
+   Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+    listOf("Exact / documented","Approximate","Unknown").forEach { v ->
+     FilterChip(selected=accuracy==v,onClick={accuracy=v},label={Text(v,fontSize=10.sp)})
+    }
+   }
+   Button(enabled=name.isNotBlank()&&dob.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))&&birthTime.matches(Regex("\\d{2}:\\d{2}"))&&place.isNotBlank()&&country.isNotBlank()&&timezone.isNotBlank(),onClick={
+    db.add("birth_profiles",ContentValues().apply {
+     put("name",name.trim());put("dob",dob.trim());put("birth_time",birthTime.trim());put("place",place.trim());put("country",country.trim());put("timezone",timezone.trim());put("latitude",latitude.trim());put("longitude",longitude.trim());put("time_accuracy",accuracy)
+    })
+    name="";dob="";birthTime="";place="";latitude="";longitude="";accuracy="Exact / documented";refresh++;changed()
+   },modifier=Modifier.fillMaxWidth()){Text("SAVE BIRTH PROFILE")}
+  }
+  CosmicPanel("SAVED BIRTH PROFILES","Local device storage · test data only until database encryption is implemented") {
+   Text("Profiles saved: ${profiles.size}",color=Color(0xFF65DDF1),fontWeight=FontWeight.Bold)
+   if(profiles.isEmpty()) Text("No birth profiles saved yet.",color=Color(0xFF9CB1C9),fontSize=11.sp)
+   profiles.forEach { row ->
+    Column(Modifier.fillMaxWidth().padding(vertical=5.dp),verticalArrangement=Arrangement.spacedBy(3.dp)) {
+     Text(row.getOrElse(0){""},color=Color.White,fontWeight=FontWeight.Bold)
+     Text("${row.getOrElse(1){""}} · ${row.getOrElse(2){""}} · ${row.getOrElse(3){""}}, ${row.getOrElse(4){""}}",color=Color(0xFFB9CBE0),fontSize=11.sp)
+     Text("Timezone: ${row.getOrElse(5){""}} · Accuracy: ${row.getOrElse(8){""}}",color=Color(0xFFFFC86B),fontSize=10.sp)
+     HorizontalDivider(color=Color(0xFF28425D))
+    }
+   }
+  }
+  CosmicPanel("CHART ENGINE STATUS","Calculation engine is not connected in this build") {
+   Text("Birth profiles can be saved locally. D1/D2/D9/D10, KP cusp/sub-lord, Nakshatra, Dasha and transit calculations are not yet implemented or verified. Do not treat this screen as a chart calculator.",color=Color(0xFFFFC86B),fontSize=11.sp)
   }
  }
 }
