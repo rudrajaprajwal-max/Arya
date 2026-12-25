@@ -8,6 +8,7 @@ import { deriveKPSignificators, evaluateKPPrediction, evaluateKPLifePromise } fr
 import { calculateVimshottari, getActiveVimshottari, predictVimshottari } from './vimshottari-engine.mjs';
 import { BRAIN_INSTRUCTIONS, BRAIN_MODULES, validateBrainRequest } from './arya-brain.mjs';
 import { calculateNumerology } from './numerology-engine.mjs';
+import { getNumerologyProfiles } from './numerology-profiles.mjs';
 
 const app = express();
 app.use(helmet());
@@ -18,6 +19,7 @@ const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 app.get('/health', (_req, res) => res.json({ ok: true, service: 'ARYA AI backend' }));
 app.get('/v1/modules', (_req, res) => res.json({ modules: BRAIN_MODULES }));
+app.get('/v1/numerology/profiles', (_req, res) => res.json({ profiles: getNumerologyProfiles() }));
 app.post('/v1/brain/chat', async (req, res) => {
   const validated = validateBrainRequest(req.body || {});
   if (!validated.ok) return res.status(400).json({ error: validated.error });
