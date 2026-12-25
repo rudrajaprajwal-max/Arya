@@ -122,9 +122,8 @@ private class RecordsDb(ctx: Context): SQLiteOpenHelper(ctx,"arya_records.db",nu
    Column { Text("Welcome to your command nexus",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold);Text("তোমার কাজ, জ্ঞান ও সিদ্ধান্ত—একটি নিয়ন্ত্রিত বুদ্ধিমত্তার কেন্দ্রে",color=Color(0xFF9CB1C9),fontSize=11.sp) }
    Surface(shape=MaterialTheme.shapes.extraLarge,color=Color(0xFF123348),border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF3AD4E8))) { Text("● SYSTEM READY",Modifier.padding(9.dp),color=Color(0xFF6CE7D8),fontSize=9.sp,fontWeight=FontWeight.Bold) }
   }
-  CosmicPanel("ARYA · CONSCIOUS CORE","Intelligence · Healing · Business · Evolution") {
+  CosmicPanel("RUDRAJA · CONSCIOUS CORE","Intelligence · Healing · Business · Evolution") {
    Box(Modifier.fillMaxWidth().height(132.dp),contentAlignment=androidx.compose.ui.Alignment.Center) {
-    Text("✧",color=Color(0xFF59DDF6),fontSize=76.sp)
     Column(horizontalAlignment=androidx.compose.ui.Alignment.CenterHorizontally) { Text("RUDRAJA",color=Color(0xFFFFD27C),fontSize=30.sp,fontWeight=FontWeight.ExtraBold,letterSpacing=5.sp);Text("SPIRITUAL HEALING MIRACLES",color=Color(0xFF8FB7D5),fontSize=9.sp,letterSpacing=3.sp) }
    }
    Text("কমান্ড লিখে বা ভয়েসে বলো—কিন্তু গুরুত্বপূর্ণ কাজের আগে RUDRAJA তোমার অনুমতি চাইবে।",color=Color(0xFFB7C9DD),fontSize=12.sp)
@@ -192,7 +191,7 @@ private class RecordsDb(ctx: Context): SQLiteOpenHelper(ctx,"arya_records.db",nu
  val exp=remember(r){db.sum("EXPENSE")}
  val outstanding=remember(r){loans.sumOf { row -> ((row.getOrNull(1)?.toDoubleOrNull()?:0.0)+(row.getOrNull(2)?.toDoubleOrNull()?:0.0)-(row.getOrNull(4)?.toDoubleOrNull()?:0.0)).coerceAtLeast(0.0) }}
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)){
-  Heading("নমস্কার! ARYA প্রস্তুত","তোমার কাজ ও Rudraja business এক জায়গায়")
+  Heading("নমস্কার! RUDRAJA প্রস্তুত","তোমার কাজ ও Rudraja business এক জায়গায়")
   Text("আজকের সংক্ষিপ্ত চিত্র",color=Color.LightGray,fontSize=13.sp)
   BoxCard{Text("Clients",color=Color.LightGray,fontSize=12.sp);Text("${clients.size}",color=Color(0xFFE5C98E),fontSize=25.sp,fontWeight=FontWeight.Bold)}
   BoxCard{Text("Appointments",color=Color.LightGray,fontSize=12.sp);Text("${ap.size}",color=Color(0xFFE5C98E),fontSize=25.sp,fontWeight=FontWeight.Bold)}
@@ -392,7 +391,7 @@ private fun PracticeDesk() {
                                     val asc = chart.getJSONObject("ascendant").getDouble("longitude")
                                     val moonDelta = referenceMoon.toDoubleOrNull()?.let { kotlin.math.abs(moon - it).let { d -> minOf(d, 360.0 - d) } }
                                     val ascDelta = referenceAsc.toDoubleOrNull()?.let { kotlin.math.abs(asc - it).let { d -> minOf(d, 360.0 - d) } }
-                                    crossCheckResult = "ARYA vs reference software\nMoon difference: " + (moonDelta?.let { "%.6f°".format(it) } ?: "not supplied") + "\nAscendant difference: " + (ascDelta?.let { "%.6f°".format(it) } ?: "not supplied") + "\n\nManual comparison only. Match ayanamsha, node mode, time zone and house settings first."
+                                    crossCheckResult = "RUDRAJA vs reference software\nMoon difference: " + (moonDelta?.let { "%.6f°".format(it) } ?: "not supplied") + "\nAscendant difference: " + (ascDelta?.let { "%.6f°".format(it) } ?: "not supplied") + "\n\nManual comparison only. Match ayanamsha, node mode, time zone and house settings first."
                                 } catch (e: Exception) { crossCheckResult = "Cross-check unavailable: " + (e.message ?: "") }
                             }) { Text("Compare with reference chart") }
                     }
@@ -403,9 +402,9 @@ private fun PracticeDesk() {
                         modifier = Modifier.fillMaxWidth(),
                         onClick = {
                             val prompt = when (mode) {
-                                "KP Astrology" -> "Act as ARYA, a specialist KP (Krishnamurti Paddhati) astrology research assistant. Work with Placidus house cusps, cusp sub-lords, star-lords, significators, ruling planets and Vimshottari dasha/bhukti/antara only when reliable chart data is supplied or calculated. Do not invent cusp degrees, sub-lords, planetary positions, significators or event timings. Clearly list required missing inputs such as accurate birth data, KP ayanamsa, house cusp table, planetary positions with star/sub-lords, and dasha balance. Explain reasoning step by step and separate chart facts from traditional interpretation and uncertainty. Never guarantee predictions.\nClient: $client\nDOB: $dob\nBirth time: $birthTime\nBirth place: $birthPlace\nQuestion: $question\nPractitioner notes: $notes\nPrepare a structured KP consultation and identify missing chart data."
-                                "Vedic Astrology" -> "Act as ARYA, a careful Vedic astrology research assistant. Analyse D1, D9, D10, nakshatra, pada, graha placements, yogas, Vimshottari dasha and transits only when reliable chart data is supplied or calculated. Never invent planetary positions, dashas, transits or chart placements. State missing data and uncertainty. Separate chart facts from traditional interpretation; do not guarantee outcomes.\nClient: $client\nDOB: $dob\nBirth time: $birthTime\nBirth place: $birthPlace\nQuestion: $question\nPractitioner notes: $notes\nPrepare a structured Vedic consultation and list missing chart data."
-                                else -> "Act as ARYA, an ethical Pranic Healing practice assistant. Support a trained practitioner with consent-led session preparation, client comfort, energetic hygiene as taught within the practitioner's training, grounding, boundaries and aftercare. Do not diagnose or claim to cure illness, promise outcomes, discourage medical care, or recommend stopping treatment. Do not invent protocols or replace the practitioner's certified training.\nClient: $client\nQuestion: $question\nPractitioner notes: $notes\nCreate a safe session outline, consent check, practitioner checklist and gentle aftercare."
+                                "KP Astrology" -> "Act as RUDRAJA, a specialist KP (Krishnamurti Paddhati) astrology research assistant. Work with Placidus house cusps, cusp sub-lords, star-lords, significators, ruling planets and Vimshottari dasha/bhukti/antara only when reliable chart data is supplied or calculated. Do not invent cusp degrees, sub-lords, planetary positions, significators or event timings. Clearly list required missing inputs such as accurate birth data, KP ayanamsa, house cusp table, planetary positions with star/sub-lords, and dasha balance. Explain reasoning step by step and separate chart facts from traditional interpretation and uncertainty. Never guarantee predictions.\nClient: $client\nDOB: $dob\nBirth time: $birthTime\nBirth place: $birthPlace\nQuestion: $question\nPractitioner notes: $notes\nPrepare a structured KP consultation and identify missing chart data."
+                                "Vedic Astrology" -> "Act as RUDRAJA, a careful Vedic astrology research assistant. Analyse D1, D9, D10, nakshatra, pada, graha placements, yogas, Vimshottari dasha and transits only when reliable chart data is supplied or calculated. Never invent planetary positions, dashas, transits or chart placements. State missing data and uncertainty. Separate chart facts from traditional interpretation; do not guarantee outcomes.\nClient: $client\nDOB: $dob\nBirth time: $birthTime\nBirth place: $birthPlace\nQuestion: $question\nPractitioner notes: $notes\nPrepare a structured Vedic consultation and list missing chart data."
+                                else -> "Act as RUDRAJA, an ethical Pranic Healing practice assistant. Support a trained practitioner with consent-led session preparation, client comfort, energetic hygiene as taught within the practitioner's training, grounding, boundaries and aftercare. Do not diagnose or claim to cure illness, promise outcomes, discourage medical care, or recommend stopping treatment. Do not invent protocols or replace the practitioner's certified training.\nClient: $client\nQuestion: $question\nPractitioner notes: $notes\nCreate a safe session outline, consent check, practitioner checklist and gentle aftercare."
                             }
                             busy = true
                             error = ""
@@ -434,7 +433,7 @@ private fun PracticeDesk() {
                                 } finally { busy = false }
                             }
                         }
-                    ) { Text(if (busy) "ARYA is preparing…" else "Generate consultation support") }
+                    ) { Text(if (busy) "RUDRAJA is preparing…" else "Generate consultation support") }
                 }
             }
             if (chartError.isNotBlank()) item { Text(chartError, color = MaterialTheme.colorScheme.error) }
@@ -453,7 +452,7 @@ private fun PracticeDesk() {
             if (error.isNotBlank()) item { Text(error, color = MaterialTheme.colorScheme.error) }
             if (answer.isNotBlank()) item {
                 BoxCard {
-                    Text("ARYA consultation support", color = Color(0xFFE5C98E), fontWeight = FontWeight.Bold)
+                    Text("RUDRAJA consultation support", color = Color(0xFFE5C98E), fontWeight = FontWeight.Bold)
                     Text(answer, color = Color.White)
                     Text("Review and verify before sharing with a client. This is decision support, not a substitute for practitioner judgement or professional care.", color = Color.LightGray, fontSize = 11.sp)
                 }
@@ -478,10 +477,10 @@ private fun ChatPage() {
     val scope = rememberCoroutineScope()
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Heading("ARYA AI Chat", "বাংলা ও English · Cloud AI")
+        Heading("RUDRAJA AI Chat", "বাংলা ও English · Cloud AI")
         if (messages.isEmpty()) {
             BoxCard {
-                Text("নমস্কার! আমি ARYA।", color = Color(0xFFE5C98E), fontWeight = FontWeight.Bold)
+                Text("নমস্কার! আমি RUDRAJA।", color = Color(0xFFE5C98E), fontWeight = FontWeight.Bold)
                 Text("তোমার কাজ, পরিকল্পনা, Rudraja business এবং সাধারণ প্রশ্নে সাহায্য করতে পারি।")
                 Text("ব্যক্তিগত বা ক্লায়েন্টের সংবেদনশীল তথ্য পাঠানোর আগে সতর্ক থেকো।")
             }
@@ -498,13 +497,13 @@ private fun ChatPage() {
                     )
                 ) {
                     Column(Modifier.padding(12.dp)) {
-                        Text(if (item.fromUser) "You" else "ARYA", color = Color(0xFFE5C98E), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(if (item.fromUser) "You" else "RUDRAJA", color = Color(0xFFE5C98E), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(4.dp))
                         Text(item.text, color = Color.White)
                     }
                 }
             }
-            if (sending) item { Text("ARYA is thinking…", color = Color(0xFF83CFC0)) }
+            if (sending) item { Text("RUDRAJA is thinking…", color = Color(0xFF83CFC0)) }
         }
         if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -560,7 +559,7 @@ private fun ChatPage() {
 }
 
 /**
- * ARYA AI 2.0 security foundation.
+ * RUDRAJA AI 2.0 security foundation.
  * A salted PBKDF2 hash is stored in private app preferences; the PIN itself is never stored.
  * This is an app-entry lock, not database encryption or a substitute for device security.
  */
@@ -572,7 +571,7 @@ private fun PinGate(content: @Composable () -> Unit) {
     var unlocked by remember { mutableStateOf(false) }
     var pin by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
-    var message by remember { mutableStateOf("Create a 6-digit PIN to protect ARYA AI.") }
+    var message by remember { mutableStateOf("Create a 6-digit PIN to protect RUDRAJA AI.") }
     var attempts by remember { mutableIntStateOf(0) }
     var lockedUntil by remember { mutableLongStateOf(0L) }
     var tick by remember { mutableIntStateOf(0) }
@@ -594,7 +593,7 @@ private fun PinGate(content: @Composable () -> Unit) {
             Modifier.fillMaxSize().padding(24.dp),
             verticalArrangement = Arrangement.Center
         ) {
-            Text("ARYA AI", color = Color(0xFFE5C98E), fontSize = 30.sp, fontWeight = FontWeight.Bold)
+            Text("RUDRAJA AI", color = Color(0xFFE5C98E), fontSize = 30.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             Text(if (isSetup) "Secure your personal assistant" else "Welcome back", color = Color.White, fontSize = 19.sp)
             Spacer(Modifier.height(8.dp))
@@ -669,7 +668,7 @@ private fun PinGate(content: @Composable () -> Unit) {
                 },
                 enabled = pin.length == 6 && (isSetup.not() || confirm.length == 6) && remaining == 0,
                 modifier = Modifier.fillMaxWidth()
-            ) { Text(if (isSetup) "Set PIN & Continue" else "Unlock ARYA") }
+            ) { Text(if (isSetup) "Set PIN & Continue" else "Unlock RUDRAJA") }
             if (remaining > 0) {
                 Spacer(Modifier.height(8.dp))
                 Text("Try again in $remaining seconds", color = Color(0xFFE5C98E))
@@ -878,7 +877,7 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
     },modifier=Modifier.fillMaxWidth()){Text("ADD WELLBEING REPORT TO PREVIEW")}
    }
    CosmicPanel("PROFESSIONAL BOUNDARY") {
-    Text("Only appropriately qualified mental-health professionals may make clinical assessments or diagnoses. ARYA does not diagnose, provide psychotherapy, or replace professional care. If someone may be in immediate danger, seek local emergency support.",color=Color(0xFFFFC86B),fontSize=11.sp)
+    Text("Only appropriately qualified mental-health professionals may make clinical assessments or diagnoses. RUDRAJA does not diagnose, provide psychotherapy, or replace professional care. If someone may be in immediate danger, seek local emergency support.",color=Color(0xFFFFC86B),fontSize=11.sp)
    }
   } else {
    CosmicPanel("MEDICAL ASTROLOGY · TRADITIONAL STUDY","A separate astrology consultation workspace") {
