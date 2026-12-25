@@ -41,7 +41,7 @@ export const BRAIN_MODULES = Object.freeze([
   { id: 'astro.pro', name: 'Advanced Astrology', version: '0.1.0', status: 'approval_required', requiresApproval: true, permissions: ['birth-data:local-or-user-supplied'] },
   { id: 'numerology.pro', name: 'Numerology (Pythagorean, Chaldean, Indian/Ank Jyotish, Lo Shu, Kabbalah/Gematria and extensible traditional profiles)', version: '0.2.0', status: 'approval_required', requiresApproval: true, permissions: ['name-and-date-data:local-or-user-supplied', 'original-script-input-when-required'] },
   { id: 'knowledge.import', name: 'User Knowledge Library', version: '0.1.0', status: 'approval_required', requiresApproval: true, permissions: ['user-approved-file-import'] },
-  { id: 'reports.pdf', name: 'PDF Report Export', version: '0.1.0', status: 'approval_required', requiresApproval: true, permissions: ['local-file-export'] },
+  { id: 'reports.pdf', name: 'Multilingual PDF Report Export (22 Indian languages)', version: '0.2.0', status: 'approval_required', requiresApproval: true, permissions: ['local-file-export', 'selected-report-language'] },
   { id: 'rudraja.crm', name: 'Rudraja Business Manager', version: '0.1.0', status: 'approval_required', requiresApproval: true, permissions: ['client-data'] },
   { id: 'finance.personal', name: 'Personal Finance', version: '0.1.0', status: 'approval_required', requiresApproval: true, permissions: ['financial-data'] },
   { id: 'tasks.reminders', name: 'Tasks and Reminders', version: '0.1.0', status: 'approval_required', requiresApproval: true, permissions: ['notifications'] }
