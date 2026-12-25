@@ -1,0 +1,81 @@
+// Deterministic derivation from supplied ecliptic longitudes.
+// This module does NOT calculate planetary positions or Placidus cusps.
+// All input longitudes must be geocentric ecliptic degrees in the same zodiac/profile.
+const VIMSHOTTARI = [
+  ["Ketu", 7], ["Venus", 20], ["Sun", 6], ["Moon", 10], ["Mars", 7],
+  ["Rahu", 18], ["Jupiter", 16], ["Saturn", 19], ["Mercury", 17]
+];
+const TOTAL = 120;
+const NAK_LEN = 360 / 27;
+const SIGNS = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"];
+const SIGN_LORDS = ["Mars","Venus","Mercury","Moon","Sun","Mercury","Venus","Mars","Jupiter","Saturn","Saturn","Jupiter"];
+const NAK_NAMES = ["Ashwini","Bharani","Krittika","Rohini","Mrigashira","Ardra","Punarvasu","Pushya","Ashlesha","Magha","Purva Phalguni","Uttara Phalguni","Hasta","Chitra","Swati","Vishakha","Anuradha","Jyeshtha","Mula","Purva Ashadha","Uttara Ashadha","Shravana","Dhanishtha","Shatabhisha","Purva Bhadrapada","Uttara Bhadrapada","Revati"];
+const norm = x => ((Number(x) % 360) + 360) % 360;
+const round = x => Math.round(x * 1e6) / 1e6;
+function nakshatraAt(longitude) {
+  const lon = norm(longitude);
+  const index = Math.min(26, Math.floor(lon / NAK_LEN));
+  const within = lon - index * NAK_LEN;
+  const pada = Math.min(4, Math.floor(within / (NAK_LEN / 4)) + 1);
+  return { index: index + 1, name: NAK_NAMES[index], lord: VIMSHOTTARI[index % 9][0], pada, withinDegrees: round(within) };
+}
+function subAt(longitude) {
+  const lon = norm(longitude);
+  const n = Math.min(26, Math.floor(lon / NAK_LEN));
+  const within = lon - n * NAK_LEN;
+  const first = n % 9;
+  let cursor = 0;
+  for (let i = 0; i < 9; i++) {
+    const entry = VIMSHOTTARI[(first + i) % 9];
+    const span = NAK_LEN * entry[1] / TOTAL;
+    if (within < cursor + span || i === 8) {
+      const insideSub = within - cursor;
+      let subSubCursor = 0, subSub = null;
+      for (let j = 0; j < 9; j++) {
+        const child = VIMSHOTTARI[(first + i + j) % 9];
+        const childSpan = span * child[1] / TOTAL;
+        if (insideSub < subSubCursor + childSpan || j === 8) {
+          subSub = { lord: child[0], startWithinSub: round(subSubCursor), endWithinSub: round(subSubCursor + childSpan) };
+          break;
+        }
+        subSubCursor += childSpan;
+      }
+      return { starLord: VIMSHOTTARI[first][0], subLord: entry[0], subSubLord: subSub.lord, nakshatra: NAK_NAMES[n], nakshatraNumber: n + 1, pada: nakshatraAt(lon).pada, degreesIntoNakshatra: round(within), degreesIntoSub: round(insideSub), subStart: round(cursor), subEnd: round(cursor + span) };
+    }
+    cursor += span;
+  }
+}
+function vedicVargas(longitude) {
+  const lon = norm(longitude), signIndex = Math.floor(lon / 30), within = lon % 30;
+  const navPart = Math.min(8, Math.floor(within / (30 / 9)));
+  // Navamsha sequence starts from movable sign itself, fixed sign 9th from it, dual sign 5th from it.
+  const modalityStart = signIndex % 3 === 0 ? signIndex : signIndex % 3 === 1 ? (signIndex + 8) % 12 : (signIndex + 4) % 12;
+  const d9Index = (modalityStart + navPart) % 12;
+  // Dashamsha: odd signs start from same sign; even signs from ninth sign.
+  const decan = Math.min(9, Math.floor(within / 3));
+  const d10Start = signIndex % 2 === 0 ? signIndex : (signIndex + 8) % 12;
+  const d10Index = (d10Start + decan) % 12;
+  return {
+    rashi: SIGNS[signIndex], rashiLord: SIGN_LORDS[signIndex], degreesInSign: round(within),
+    nakshatra: nakshatraAt(lon),
+    d9: { sign: SIGNS[d9Index], lord: SIGN_LORDS[d9Index], part: navPart + 1 },
+    d10: { sign: SIGNS[d10Index], lord: SIGN_LORDS[d10Index], part: decan + 1 }
+  };
+}
+function validateLongitudeMap(input, field) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error(field + " must be an object of named longitudes");
+  for (const [name, value] of Object.entries(input)) if (!name.trim() || !Number.isFinite(Number(value))) throw new Error(field + " contains invalid longitude for " + name);
+}
+export function deriveKP({ planets, cusps }) {
+  validateLongitudeMap(planets, "planets"); validateLongitudeMap(cusps, "cusps");
+  const map = obj => Object.fromEntries(Object.entries(obj).map(([name, longitude]) => {
+    const d = subAt(longitude), sign = Math.floor(norm(longitude) / 30);
+    return [name, { longitude: round(norm(longitude)), sign: SIGNS[sign], signLord: SIGN_LORDS[sign], ...d }];
+  }));
+  return { system: "KP", calculationStatus: "DERIVED_FROM_SUPPLIED_LONGITUDES", note: "Planetary positions and Placidus cusps were supplied by the caller; this endpoint does not calculate ephemeris positions or house cusps.", planets: map(planets), cusps: map(cusps) };
+}
+export function deriveVedic({ planets }) {
+  validateLongitudeMap(planets, "planets");
+  return { system: "VEDIC", calculationStatus: "DERIVED_FROM_SUPPLIED_LONGITUDES", note: "Planetary positions were supplied by the caller; this endpoint does not calculate an ephemeris chart. Ayanamsha and zodiac profile must be applied before submission.", planets: Object.fromEntries(Object.entries(planets).map(([name, longitude]) => [name, { longitude: round(norm(longitude)), ...vedicVargas(longitude) }])) };
+}
+export const astrologyConstants = { vimshottari: VIMSHOTTARI, nakshatraLength: NAK_LEN, signs: SIGNS };
