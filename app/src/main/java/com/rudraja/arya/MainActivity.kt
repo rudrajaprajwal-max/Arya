@@ -798,6 +798,7 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
 }
 
 @Composable private fun ClientHealthWorkspace() {
+ var section by remember { mutableStateOf("Medical") }
  var reportType by remember { mutableStateOf("Medical report") }
  var reportDate by remember { mutableStateOf("") }
  var provider by remember { mutableStateOf("") }
@@ -805,7 +806,23 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
  var sugar by remember { mutableStateOf("") }
  var pulse by remember { mutableStateOf("") }
  var weight by remember { mutableStateOf("") }
- var notes by remember { mutableStateOf("") }
+ var medicalNotes by remember { mutableStateOf("") }
+ var psychMood by remember { mutableStateOf("") }
+ var psychStress by remember { mutableStateOf("") }
+ var psychSleep by remember { mutableStateOf("") }
+ var psychEnergy by remember { mutableStateOf("") }
+ var psychFocus by remember { mutableStateOf("") }
+ var psychSupport by remember { mutableStateOf("") }
+ var psychGoals by remember { mutableStateOf("") }
+ var psychPractitioner by remember { mutableStateOf("") }
+ var astroDob by remember { mutableStateOf("") }
+ var astroTime by remember { mutableStateOf("") }
+ var astroPlace by remember { mutableStateOf("") }
+ var astroAccuracy by remember { mutableStateOf("Exact / documented") }
+ var astroSystem by remember { mutableStateOf("Vedic") }
+ var astroAyanamsha by remember { mutableStateOf("Lahiri") }
+ var astroFocus by remember { mutableStateOf("General traditional wellness reflection") }
+ var astroNotes by remember { mutableStateOf("") }
  var selectedFile by remember { mutableStateOf("") }
  var status by remember { mutableStateOf("No report selected") }
  val entries = remember { mutableStateListOf<String>() }
@@ -814,36 +831,87 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
  }
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
   Text("HEALTH & WELLNESS VAULT",color=Color(0xFFFFC86B),fontSize=23.sp,fontWeight=FontWeight.ExtraBold)
-  Text("Your health information · Private client workspace",color=Color(0xFF9CB1C9),fontSize=11.sp)
-  CosmicPanel("PRIVATE HEALTH REPORT ENTRY","Upload a report or add selected measurements") {
-   Text("Your records are personal. Share only with a practitioner you choose.",color=Color(0xFFB9CBE0),fontSize=12.sp)
-   Button(onClick={picker.launch(arrayOf("application/pdf","image/*"))},modifier=Modifier.fillMaxWidth()) { Text("＋ SELECT REPORT FILE (PDF / IMAGE)") }
-   Text(status,color=Color(0xFF65DDF1),fontSize=10.sp)
-   Text("File selection is a preview only; this prototype does not upload or retain the file.",color=Color(0xFFFFC86B),fontSize=10.sp)
-  }
-  CosmicPanel("MANUAL HEALTH ENTRY","Only enter information you choose to record") {
-   listOf("Medical report","Blood pressure","Blood glucose","Pulse","Weight","Other").forEach { item ->
-    FilterChip(selected=reportType==item,onClick={reportType=item},label={Text(item)})
+  Text("Medical · Psychology · Medical Astrology",color=Color(0xFF9CB1C9),fontSize=11.sp)
+  Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+   listOf("Medical","Psychology","Medical Astrology").forEach { item ->
+    FilterChip(selected=section==item,onClick={section=item},label={Text(item,fontSize=10.sp)})
    }
-   F("Record date (YYYY-MM-DD)",reportDate){reportDate=it}
-   F("Hospital / laboratory / source (optional)",provider){provider=it}
-   if(reportType=="Blood pressure" || reportType=="Medical report" || reportType=="Other") F("Blood pressure (e.g. 120/80 mmHg)",bp){bp=it}
-   if(reportType=="Blood glucose" || reportType=="Medical report" || reportType=="Other") F("Blood glucose + unit (optional)",sugar){sugar=it}
-   if(reportType=="Pulse" || reportType=="Medical report" || reportType=="Other") F("Pulse (bpm)",pulse){pulse=it}
-   if(reportType=="Weight" || reportType=="Medical report" || reportType=="Other") F("Weight + unit",weight){weight=it}
-   F("Personal note (optional)",notes){notes=it}
-   Button(enabled=reportDate.isNotBlank()&&(bp.isNotBlank()||sugar.isNotBlank()||pulse.isNotBlank()||weight.isNotBlank()||selectedFile.isNotBlank()||notes.isNotBlank()),onClick={
-    entries.add("$reportDate · $reportType · BP: $bp · Glucose: $sugar · Pulse: $pulse · Weight: $weight · Source: $provider")
-    reportDate="";provider="";bp="";sugar="";pulse="";weight="";notes="";selectedFile="";status="Entry added to this screen's temporary preview"
-   },modifier=Modifier.fillMaxWidth()){Text("ADD TO TEMPORARY PREVIEW")}
   }
-  CosmicPanel("RECENT HEALTH ENTRIES","Temporary preview only — not saved to database") {
-   if(entries.isEmpty()) Text("No health entries in this preview.",color=Color(0xFF9CB1C9),fontSize=11.sp)
+  if(section=="Medical") {
+   CosmicPanel("PRIVATE MEDICAL REPORT ENTRY","Upload a report or add selected measurements") {
+    Button(onClick={picker.launch(arrayOf("application/pdf","image/*"))},modifier=Modifier.fillMaxWidth()) { Text("＋ SELECT REPORT FILE (PDF / IMAGE)") }
+    Text(status,color=Color(0xFF65DDF1),fontSize=10.sp)
+    Text("File selection is a preview only; this prototype does not upload or retain the file.",color=Color(0xFFFFC86B),fontSize=10.sp)
+   }
+   CosmicPanel("MANUAL MEDICAL ENTRY","Client-entered information; retain units and source") {
+    listOf("Medical report","Blood pressure","Blood glucose","Pulse","Weight","Other").forEach { item -> FilterChip(selected=reportType==item,onClick={reportType=item},label={Text(item)}) }
+    F("Record date (YYYY-MM-DD)",reportDate){reportDate=it}
+    F("Hospital / laboratory / source",provider){provider=it}
+    if(reportType=="Blood pressure" || reportType=="Medical report" || reportType=="Other") F("Blood pressure (e.g. 120/80 mmHg)",bp){bp=it}
+    if(reportType=="Blood glucose" || reportType=="Medical report" || reportType=="Other") F("Blood glucose + unit",sugar){sugar=it}
+    if(reportType=="Pulse" || reportType=="Medical report" || reportType=="Other") F("Pulse (bpm)",pulse){pulse=it}
+    if(reportType=="Weight" || reportType=="Medical report" || reportType=="Other") F("Weight + unit",weight){weight=it}
+    F("Notes (optional)",medicalNotes){medicalNotes=it}
+    Button(enabled=reportDate.isNotBlank()&&(bp.isNotBlank()||sugar.isNotBlank()||pulse.isNotBlank()||weight.isNotBlank()||selectedFile.isNotBlank()||medicalNotes.isNotBlank()),onClick={
+     entries.add("Medical · $reportDate · $reportType · BP $bp · Glucose $sugar · Pulse $pulse · Weight $weight · Source $provider")
+     reportDate="";provider="";bp="";sugar="";pulse="";weight="";medicalNotes="";selectedFile="";status="Entry added to temporary preview"
+    },modifier=Modifier.fillMaxWidth()){Text("ADD MEDICAL ENTRY TO PREVIEW")}
+   }
+  } else if(section=="Psychology") {
+   CosmicPanel("PSYCHOLOGY & MENTAL WELLBEING REPORT","Client self-report / qualified professional's report") {
+    Text("This is a wellbeing record, not a diagnostic questionnaire. Sensitive answers are optional.",color=Color(0xFFFFC86B),fontSize=11.sp)
+    Button(onClick={picker.launch(arrayOf("application/pdf","image/*"))},modifier=Modifier.fillMaxWidth()){Text("＋ UPLOAD PSYCHOLOGY REPORT (PDF / IMAGE)")}
+    Text(status,color=Color(0xFF65DDF1),fontSize=10.sp)
+    F("Report / session date",reportDate){reportDate=it}
+    F("Psychologist / counsellor / source",psychPractitioner){psychPractitioner=it}
+    F("Mood (client's own words)",psychMood){psychMood=it}
+    F("Stress level (self-rated, 0–10)",psychStress){psychStress=it}
+    F("Sleep pattern / hours",psychSleep){psychSleep=it}
+    F("Energy level (self-rated)",psychEnergy){psychEnergy=it}
+    F("Concentration / daily functioning",psychFocus){psychFocus=it}
+    F("Support system / coping strategies (optional)",psychSupport){psychSupport=it}
+    F("Goals or concerns to discuss",psychGoals){psychGoals=it}
+    Button(enabled=reportDate.isNotBlank()&&(psychMood.isNotBlank()||psychStress.isNotBlank()||psychSleep.isNotBlank()||psychEnergy.isNotBlank()||psychFocus.isNotBlank()||psychSupport.isNotBlank()||psychGoals.isNotBlank()||selectedFile.isNotBlank()),onClick={
+     entries.add("Psychology · $reportDate · Practitioner/source: $psychPractitioner · Mood: $psychMood · Stress: $psychStress · Sleep: $psychSleep · Energy: $psychEnergy · Focus: $psychFocus · Goals: $psychGoals")
+     reportDate="";psychPractitioner="";psychMood="";psychStress="";psychSleep="";psychEnergy="";psychFocus="";psychSupport="";psychGoals="";selectedFile="";status="Entry added to temporary preview"
+    },modifier=Modifier.fillMaxWidth()){Text("ADD WELLBEING REPORT TO PREVIEW")}
+   }
+   CosmicPanel("PROFESSIONAL BOUNDARY") {
+    Text("Only appropriately qualified mental-health professionals may make clinical assessments or diagnoses. ARYA does not diagnose, provide psychotherapy, or replace professional care. If someone may be in immediate danger, seek local emergency support.",color=Color(0xFFFFC86B),fontSize=11.sp)
+   }
+  } else {
+   CosmicPanel("MEDICAL ASTROLOGY · TRADITIONAL STUDY","A separate astrology consultation workspace") {
+    Text("This module records traditional astrological correspondences for reflective or educational consultation only. It cannot identify, diagnose, predict or rule out a disease.",color=Color(0xFFFFC86B),fontSize=11.sp)
+    F("Birth date (YYYY-MM-DD)",astroDob){astroDob=it}
+    F("Birth time (HH:MM)",astroTime){astroTime=it}
+    F("Birth place",astroPlace){astroPlace=it}
+    Text("Birth-time accuracy",color=Color(0xFF9CB1C9),fontSize=10.sp)
+    listOf("Exact / documented","Approximate","Unknown / not supplied").forEach { FilterChip(selected=astroAccuracy==it,onClick={astroAccuracy=it},label={Text(it,fontSize=10.sp)}) }
+    Text("Astrology profile",color=Color(0xFF9CB1C9),fontSize=10.sp)
+    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+     FilterChip(selected=astroSystem=="Vedic",onClick={astroSystem="Vedic"},label={Text("Vedic")})
+     FilterChip(selected=astroSystem=="KP",onClick={astroSystem="KP"},label={Text("KP")})
+    }
+    F("Ayanamsha / profile",astroAyanamsha){astroAyanamsha=it}
+    F("Consultation focus (non-medical)",astroFocus){astroFocus=it}
+    F("Practitioner notes / traditional references",astroNotes){astroNotes=it}
+    Button(enabled=astroDob.isNotBlank()&&astroPlace.isNotBlank(),onClick={
+     entries.add("Medical Astrology · Birth $astroDob $astroTime · Place $astroPlace · Accuracy $astroAccuracy · Profile $astroSystem / $astroAyanamsha · Focus $astroFocus · Notes $astroNotes")
+     astroDob="";astroTime="";astroPlace="";astroNotes=""
+    },modifier=Modifier.fillMaxWidth()){Text("ADD ASTROLOGY CONSULTATION TO PREVIEW")}
+   }
+   CosmicPanel("MEDICAL ASTROLOGY KNOWLEDGE & AI AGENTS") {
+    Text("Planned agent workflow: Chart Calculation Agent (existing Swiss Ephemeris / Vedic and KP engines), Traditional Correspondence Research Agent, Source & Provenance Agent, Interpretation Draft Agent, and Practitioner Review Agent.",color=Color(0xFFB9CBE0),fontSize=11.sp)
+    Text("AI must keep KP and Vedic methods separate, show birth-data quality, calculation settings, source references, uncertainty and practitioner edits. AI-generated text is not evidence; no body-part or planetary correspondence may be treated as a clinical finding.",color=Color(0xFFFFC86B),fontSize=11.sp)
+   }
+  }
+  CosmicPanel("RECENT HEALTH & WELLBEING ENTRIES","Temporary preview only — not saved to database") {
+   if(entries.isEmpty()) Text("No entries in this preview.",color=Color(0xFF9CB1C9),fontSize=11.sp)
    entries.forEach { Text("✧  $it",color=Color.White,fontSize=11.sp) }
   }
   CosmicPanel("PRIVACY & SAFETY") {
-   Text("Health information is sensitive. This screen is a UI prototype: it does not upload, persist, encrypt or share records. Do not enter real medical information until the secure health vault, authentication, consent, access control and encrypted backup are implemented and tested.",color=Color(0xFFFFC86B),fontSize=11.sp)
-   Text("ARYA does not diagnose or replace a qualified medical professional. Seek professional care for medical concerns.",color=Color(0xFFB9CBE0),fontSize=11.sp)
+   Text("This screen is a UI prototype: entries are temporary and files are not uploaded or retained. Do not enter real medical or psychological information until secure storage, encryption, authentication, consent, role-based access and encrypted backup are implemented and tested.",color=Color(0xFFFFC86B),fontSize=11.sp)
+   Text("Medical astrology is a cultural/astrological reflection only, not medical advice. Never delay or replace evidence-based healthcare.",color=Color(0xFFB9CBE0),fontSize=11.sp)
   }
  }
 }
