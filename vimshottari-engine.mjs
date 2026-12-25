@@ -71,7 +71,7 @@ export function calculateVimshottari({moonLongitude,birthDateTime,yearDays=DEFAU
    }
    cursor=end;idx=(idx+1)%9;
  }
- const active=activePath(mahadashas,birth);
+ const active=resolveActivePath(mahadashas,birth,levels);
  const timeline=flatten(mahadashas);
  const activeAtBirth=active;
  return {
@@ -89,7 +89,7 @@ export function calculateVimshottari({moonLongitude,birthDateTime,yearDays=DEFAU
 }
 export function getActiveVimshottari(dasha,atDateTime) {
  const instant=validDate(atDateTime);
- const path=activePath(dasha.mahadashas,instant);
+ const path=resolveActivePath(dasha.mahadashas,instant,dasha.levels.length);
  return {atUtc:instant.toISOString(),active:path,complete:path.length===dasha.levels.length};
 }
 export function predictVimshottari({dasha,significators,topic,atDateTime}) {
