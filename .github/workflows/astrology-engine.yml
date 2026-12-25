@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'astrology-engine.mjs'
+      - 'birth-chart-engine.mjs'
+      - 'birth-chart-engine.test.mjs'
       - 'astrology-engine.test.mjs'
       - 'server.mjs'
       - 'package.json'
