@@ -7,13 +7,13 @@ const HEBREW_GEMATRIA = Object.freeze({
 });
 const LO_SHU = Object.freeze([[4,9,2],[3,5,7],[8,1,6]]);
 function validDate(value) {
-  if (typeof value !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) throw new Error('dateOfBirth must use YYYY-MM-DD.');
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new Error('dateOfBirth must use YYYY-MM-DD.');
   const [y,m,d] = value.split('-').map(Number);
   const dt = new Date(Date.UTC(y,m-1,d));
   if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m-1 || dt.getUTCDate() !== d) throw new Error('dateOfBirth is not a valid calendar date.');
   return {y,m,d};
 }
-function digitSum(value) { return String(value).replace(/\\D/g,'').split('').reduce((s,x)=>s+Number(x),0); }
+function digitSum(value) { return String(value).replace(/\D/g,'').split('').reduce((s,x)=>s+Number(x),0); }
 
 export function calculateIndianAnkJyotish({ name, dateOfBirth, nameMapping = 'chaldean' } = {}) {
   const {d} = validDate(dateOfBirth);
@@ -34,7 +34,7 @@ export function calculateIndianAnkJyotish({ name, dateOfBirth, nameMapping = 'ch
 
 export function calculateLoShu({ dateOfBirth } = {}) {
   validDate(dateOfBirth);
-  const digits = String(dateOfBirth).replace(/\\D/g,'').split('').map(Number).filter(n=>n>=1 && n<=9);
+  const digits = String(dateOfBirth).replace(/\D/g,'').split('').map(Number).filter(n=>n>=1 && n<=9);
   const counts = Object.fromEntries(Array.from({length:9},(_,i)=>[String(i+1),digits.filter(n=>n===i+1).length]));
   const grid = LO_SHU.map(row=>row.map(n=>({number:n,count:counts[String(n)]})));
   return {
@@ -51,7 +51,7 @@ export function calculateHebrewGematria({ text, method = 'standard' } = {}) {
   if (typeof text !== 'string' || !text.trim()) throw new Error('Hebrew text is required; transliteration is not silently converted.');
   if (method !== 'standard') throw new Error('Only standard gematria is implemented; select a separately verified method when available.');
   const letters = [...text].filter(ch=>Object.hasOwn(HEBREW_GEMATRIA,ch));
-  const unsupported = [...text].filter(ch=>!Object.hasOwn(HEBREW_GEMATRIA,ch) && !/\\s|[.,;:!?׳״'"]/u.test(ch));
+  const unsupported = [...text].filter(ch=>!Object.hasOwn(HEBREW_GEMATRIA,ch) && !/\s|[.,;:!?׳״'"]/u.test(ch));
   if (!letters.length || unsupported.length) throw new Error('Provide Hebrew letters only (spaces and common punctuation are allowed).');
   const breakdown = letters.map(letter=>({letter,value:HEBREW_GEMATRIA[letter]}));
   return {
