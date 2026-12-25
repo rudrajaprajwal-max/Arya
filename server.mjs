@@ -2,6 +2,7 @@ import express from 'express';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import OpenAI from 'openai';
+import { deriveKP, deriveVedic } from './astrology-engine.mjs';
 
 const app = express();
 app.use(helmet());
@@ -52,5 +53,15 @@ PRACTICE AND BUSINESS:
 });
     res.status(502).json({ error: 'AI service request failed.' });
   }
+});
+// Deterministic astrology derivations from caller-supplied longitudes.
+// These routes do not calculate ephemeris positions or Placidus cusps.
+app.post('/astro/kp/derive', (req, res) => {
+  try { res.json(deriveKP(req.body || {})); }
+  catch (error) { res.status(400).json({ error: error.message || 'Invalid KP input.' }); }
+});
+app.post('/astro/vedic/derive', (req, res) => {
+  try { res.json(deriveVedic(req.body || {})); }
+  catch (error) { res.status(400).json({ error: error.message || 'Invalid Vedic input.' }); }
 });
 app.listen(port, () => console.log(`ARYA backend listening on ${port}`));
