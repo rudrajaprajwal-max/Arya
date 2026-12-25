@@ -104,3 +104,23 @@ The report-language catalogue exposes all 22 languages in the Eighth Schedule of
 API: `GET /v1/reports/languages` returns language code, English/native display names, script notes, suggested font family and PDF QA status. `POST /v1/reports/language/resolve` validates a selected code.
 
 Important limitation: this is the language-selection/catalogue layer, not a completed translation or PDF-rendering engine. Every language is marked `font-qa-required` until fonts, shaping, line wrapping, mixed-script content, RTL layout for Urdu/Perso-Arabic, and generated PDF output are tested on Android and desktop. Kashmiri and Sindhi script choice, and Manipuri Meitei Mayek versus legacy Bengali-script output, must be explicit. Reports must not silently substitute scripts or claim full language support before QA.
+
+
+## Detailed report structure (first Android authoring pass)
+
+The Android Reports workspace now provides structured fields for:
+1. Report type and client/birth metadata
+2. Executive summary
+3. Birth details and calculation settings
+4. Planetary positions and chart data
+5. House and lord analysis
+6. Nakshatra and divisional charts
+7. KP astrology analysis
+8. Parashari and Jaimini analysis
+9. Vimshottari dasha and timing
+10. Transit analysis
+11. Life-area findings
+12. Recommendations and practical guidance
+13. Sources, cross-checks and limitations
+
+Blank sections are explicitly marked as not supplied/not assessed in the export rather than being filled with invented details. This is a structured authoring and PDF export workflow; it does not yet automatically calculate all listed systems, verify every interpretation, or translate entered content. PDF font embedding and script-specific QA remain pending.
