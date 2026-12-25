@@ -95,3 +95,12 @@ Import user books, notes, spreadsheets and rule tables only after explicit appro
 - Exact source-to-rule page/verse matrix for all numerology schools.
 - Practitioner sign-off across profiles.
 - PDF report generator and Android preview/export workflow.
+
+
+## Multilingual report output
+
+The report-language catalogue exposes all 22 languages in the Eighth Schedule of the Constitution of India: Assamese, Bengali, Bodo, Dogri, Gujarati, Hindi, Kannada, Kashmiri, Konkani, Maithili, Malayalam, Manipuri (Meitei), Marathi, Nepali, Odia, Punjabi, Sanskrit, Santali, Sindhi, Tamil, Telugu and Urdu.
+
+API: `GET /v1/reports/languages` returns language code, English/native display names, script notes, suggested font family and PDF QA status. `POST /v1/reports/language/resolve` validates a selected code.
+
+Important limitation: this is the language-selection/catalogue layer, not a completed translation or PDF-rendering engine. Every language is marked `font-qa-required` until fonts, shaping, line wrapping, mixed-script content, RTL layout for Urdu/Perso-Arabic, and generated PDF output are tested on Android and desktop. Kashmiri and Sindhi script choice, and Manipuri Meitei Mayek versus legacy Bengali-script output, must be explicit. Reports must not silently substitute scripts or claim full language support before QA.
