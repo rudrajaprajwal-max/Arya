@@ -18,6 +18,9 @@ import javax.crypto.spec.PBEKeySpec
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -48,16 +51,139 @@ private class RecordsDb(ctx: Context): SQLiteOpenHelper(ctx,"arya_records.db",nu
  val ctx=androidx.compose.ui.platform.LocalContext.current;val db=remember{RecordsDb(ctx)}
  var tab by remember{mutableStateOf("Overview")};var refresh by remember{mutableIntStateOf(0)}
  MaterialTheme(colorScheme=darkColorScheme(primary=Color(0xFFE5C98E),secondary=Color(0xFF83CFC0),background=Color(0xFF0C1423),surface=Color(0xFF17243A))) {
-  Scaffold(containerColor=Color(0xFF0C1423),topBar={TopAppBar(title={Column{Text("ARYA AI",color=Color(0xFFE5C98E),fontWeight=FontWeight.Bold);Text("CLIENT CRM · FINANCE · PERSONAL ASSISTANT",fontSize=9.sp)}} ,colors=TopAppBarDefaults.topAppBarColors(containerColor=Color(0xFF0C1423)))},bottomBar={NavigationBar(containerColor=Color(0xFF17243A)){listOf("Overview","Chat","Clients","Appointments","Finance").forEach{NavigationBarItem(selected=tab==it,onClick={tab=it},icon={},label={Text(it,fontSize=10.sp)})}}}){p->Column(Modifier.padding(p).padding(14.dp).fillMaxSize()){when(tab){"Overview"->Overview(db,refresh);"Chat"->ChatPage();"Clients"->ClientPage(db){refresh++};"Appointments"->AppointmentPage(db){refresh++};else->FinancePage(db){refresh++}}}}
+  Scaffold(containerColor=Color(0xFF0C1423),topBar={TopAppBar(title={Column{Text("ARYA AI",color=Color(0xFFE5C98E),fontWeight=FontWeight.Bold);Text("CLIENT CRM · FINANCE · PERSONAL ASSISTANT",fontSize=9.sp)}} ,colors=TopAppBarDefaults.topAppBarColors(containerColor=Color(0xFF0C1423)))},bottomBar={NavigationBar(containerColor=Color(0xFF17243A)){listOf("Overview","Practice","Chat","Clients","Appointments","Finance").forEach{NavigationBarItem(selected=tab==it,onClick={tab=it},icon={},label={Text(it,fontSize=10.sp)})}}}){p->Column(Modifier.padding(p).padding(14.dp).fillMaxSize()){when(tab){"Overview"->Overview(db,refresh,{tab="Clients"},{tab="Appointments"},{tab="Finance"});"Chat"->ChatPage();"Practice"->PracticeDesk();"Clients"->ClientPage(db){refresh++};"Appointments"->AppointmentPage(db){refresh++};else->FinancePage(db){refresh++}}}}
  }
 }
 @Composable private fun Heading(t:String,s:String=""){Text(t,color=Color(0xFFE5C98E),fontSize=21.sp,fontWeight=FontWeight.Bold);if(s.isNotBlank())Text(s,color=Color.LightGray,fontSize=12.sp)}
 @Composable private fun F(label:String,v:String,change:(String)->Unit){OutlinedTextField(v,change,Modifier.fillMaxWidth(),label={Text(label)},singleLine=true)}
 @Composable private fun BoxCard(content:@Composable ColumnScope.()->Unit){Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Color(0xFF17243A))){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(7.dp),content=content)}}
-@Composable private fun Overview(db:RecordsDb,r:Int){val clients=remember(r){db.rows("clients")};val ap=remember(r){db.rows("appointments")};val inc=remember(r){db.sum("INCOME")};val exp=remember(r){db.sum("EXPENSE")};Column(verticalArrangement=Arrangement.spacedBy(12.dp)){Heading("নমস্কার Palash","তোমার ব্যক্তিগত ব্যবসা ও ক্লায়েন্ট ম্যানেজমেন্ট");BoxCard{Text("Client records: ${clients.size}");Text("Appointments: ${ap.size}");Text("Total income: ₹%.2f".format(inc));Text("Total expense: ₹%.2f".format(exp));Text("Net cash flow: ₹%.2f".format(inc-exp),color=Color(0xFF83CFC0))};BoxCard{Text("Privacy note",color=Color(0xFFE5C98E));Text("এই MVP-তে তথ্য ট্যাবের private SQLite database-এ থাকে। Cloud sync, encryption, access lock ও encrypted backup পরবর্তী production ধাপে যোগ করতে হবে।")}}}
+@Composable private fun Overview(db:RecordsDb,r:Int,onClients:()->Unit,onAppointments:()->Unit,onFinance:()->Unit){
+ val clients=remember(r){db.rows("clients")}
+ val ap=remember(r){db.rows("appointments")}
+ val loans=remember(r){db.rows("loans")}
+ val inc=remember(r){db.sum("INCOME")}
+ val exp=remember(r){db.sum("EXPENSE")}
+ val outstanding=remember(r){loans.sumOf { row -> ((row.getOrNull(1)?.toDoubleOrNull()?:0.0)+(row.getOrNull(2)?.toDoubleOrNull()?:0.0)-(row.getOrNull(4)?.toDoubleOrNull()?:0.0)).coerceAtLeast(0.0) }}
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)){
+  Heading("নমস্কার! ARYA প্রস্তুত","তোমার কাজ ও Rudraja business এক জায়গায়")
+  Text("আজকের সংক্ষিপ্ত চিত্র",color=Color.LightGray,fontSize=13.sp)
+  BoxCard{Text("Clients",color=Color.LightGray,fontSize=12.sp);Text("${clients.size}",color=Color(0xFFE5C98E),fontSize=25.sp,fontWeight=FontWeight.Bold)}
+  BoxCard{Text("Appointments",color=Color.LightGray,fontSize=12.sp);Text("${ap.size}",color=Color(0xFFE5C98E),fontSize=25.sp,fontWeight=FontWeight.Bold)}
+  BoxCard{
+   Text("Cash flow",color=Color(0xFFE5C98E),fontWeight=FontWeight.Bold)
+   Text("Income  ₹%.2f".format(inc),color=Color(0xFF83CFC0))
+   Text("Expense ₹%.2f".format(exp),color=Color(0xFFFFB4A9))
+   HorizontalDivider(color=Color(0xFF40516A))
+   Text("Net balance  ₹%.2f".format(inc-exp),fontSize=20.sp,fontWeight=FontWeight.Bold,color=Color.White)
+  }
+  BoxCard{
+   Text("Loan overview",color=Color(0xFFE5C98E),fontWeight=FontWeight.Bold)
+   Text("Registered loans: ${loans.size}")
+   Text("Outstanding entered balance: ₹%.2f".format(outstanding),fontSize=18.sp,color=Color(0xFFFFD18B))
+   Text("এটি তোমার দেওয়া principal, profit ও paid amount থেকে হিসাব করা আনুমানিক বকেয়া।",fontSize=11.sp,color=Color.LightGray)
+  }
+  BoxCard{
+   Text("Quick actions",color=Color(0xFFE5C98E),fontWeight=FontWeight.Bold)
+   Button(onClick=onClients,modifier=Modifier.fillMaxWidth()){Text("＋ Add / view client")}
+   OutlinedButton(onClick=onAppointments,modifier=Modifier.fillMaxWidth()){Text("＋ Add / view appointment")}
+   OutlinedButton(onClick=onFinance,modifier=Modifier.fillMaxWidth()){Text("Open finance manager")}
+  }
+  BoxCard{
+   Text("Privacy & data",color=Color(0xFFE5C98E),fontWeight=FontWeight.Bold)
+   Text("এই সংস্করণে তথ্য app-এর private SQLite storage-এ থাকে। Database encryption ও encrypted backup এখনও যোগ করা হয়নি। বাস্তব ক্লায়েন্টের সংবেদনশীল তথ্য আপাতত সংরক্ষণ কোরো না।",fontSize=12.sp,color=Color.LightGray)
+  }
+ }
+}
 @Composable private fun ClientPage(db:RecordsDb,changed:()->Unit){var name by remember{mutableStateOf("")};var phone by remember{mutableStateOf("")};var dob by remember{mutableStateOf("")};var birthTime by remember{mutableStateOf("")};var place by remember{mutableStateOf("")};var seen by remember{mutableStateOf("")};var notes by remember{mutableStateOf("")};val rows=remember{mutableStateListOf<List<String>>().apply{addAll(db.rows("clients"))}};Column{Heading("Client Database","জন্মতথ্য ও ক্লায়েন্টের ইতিহাস");LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)){item{BoxCard{F("Client name *",name){name=it};F("Phone",phone){phone=it};F("Birth date (YYYY-MM-DD)",dob){dob=it};F("Birth time (HH:MM)",birthTime){birthTime=it};F("Birth place",place){place=it};F("First seen date",seen){seen=it};F("Notes",notes){notes=it};Button(onClick={if(name.isNotBlank()){db.add("clients",ContentValues().apply{put("name",name);put("phone",phone);put("birth_date",dob);put("birth_time",birthTime);put("birth_place",place);put("first_seen",seen);put("notes",notes)});name="";phone="";dob="";birthTime="";place="";seen="";notes="";rows.clear();rows.addAll(db.rows("clients"));changed()}},Modifier.fillMaxWidth()){Text("Save client")}}};items(rows){x->BoxCard{Text(x.getOrElse(0){""},fontWeight=FontWeight.Bold);Text("Phone: ${x.getOrElse(1){""}} · DOB: ${x.getOrElse(2){""}} ${x.getOrElse(3){""}}");Text("Birth place: ${x.getOrElse(4){""}} · First seen: ${x.getOrElse(5){""}}");Text(x.getOrElse(6){""})}}}}}
 @Composable private fun AppointmentPage(db:RecordsDb,changed:()->Unit){var client by remember{mutableStateOf("")};var date by remember{mutableStateOf("")};var time by remember{mutableStateOf("")};var fee by remember{mutableStateOf("")};var remedy by remember{mutableStateOf("")};var nextDate by remember{mutableStateOf("")};var nextTime by remember{mutableStateOf("")};var notes by remember{mutableStateOf("")};val rows=remember{mutableStateListOf<List<String>>().apply{addAll(db.rows("appointments"))}};Column{Heading("Appointments","Visit · Fee · Remedies · Follow-up");LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)){item{BoxCard{F("Client name",client){client=it};F("Appointment date",date){date=it};F("Appointment time",time){time=it};F("Fee ₹",fee){fee=it};F("Remedies / advice given",remedy){remedy=it};F("Next appointment date",nextDate){nextDate=it};F("Next appointment time",nextTime){nextTime=it};F("Notes",notes){notes=it};Button(onClick={if(client.isNotBlank()){db.add("appointments",ContentValues().apply{put("client",client);put("date",date);put("time",time);put("fee",fee.toDoubleOrNull()?:0.0);put("remedies",remedy);put("next_date",nextDate);put("next_time",nextTime);put("notes",notes)});client="";date="";time="";fee="";remedy="";nextDate="";nextTime="";notes="";rows.clear();rows.addAll(db.rows("appointments"));changed()}},Modifier.fillMaxWidth()){Text("Save appointment")}}};items(rows){x->BoxCard{Text(x.getOrElse(1){""},fontWeight=FontWeight.Bold);Text("${x.getOrElse(2){""}} ${x.getOrElse(3){""}} · Fee ₹${x.getOrElse(4){""}}");Text("Remedies: ${x.getOrElse(5){""}}");Text("Next: ${x.getOrElse(6){""}} ${x.getOrElse(7){""}}")}}}}}
 @Composable private fun FinancePage(db:RecordsDb,changed:()->Unit){var kind by remember{mutableStateOf("INCOME")};var category by remember{mutableStateOf("")};var amount by remember{mutableStateOf("")};var date by remember{mutableStateOf("")};var person by remember{mutableStateOf("")};var principal by remember{mutableStateOf("")};var profit by remember{mutableStateOf("")};var due by remember{mutableStateOf("")};var paid by remember{mutableStateOf("0")};val tx=remember{mutableStateListOf<List<String>>().apply{addAll(db.rows("transactions"))}};val loans=remember{mutableStateListOf<List<String>>().apply{addAll(db.rows("loans"))}};Column{Heading("Finance Manager","Income · Expense · Loan repayment");LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)){item{BoxCard{Text("Income ₹%.2f  |  Expense ₹%.2f".format(db.sum("INCOME"),db.sum("EXPENSE")),color=Color(0xFF83CFC0));Row{FilterChip(kind=="INCOME",{kind="INCOME"},label={Text("Income")});Spacer(Modifier.width(8.dp));FilterChip(kind=="EXPENSE",{kind="EXPENSE"},label={Text("Expense")})};F("Category",category){category=it};F("Amount ₹",amount){amount=it};F("Date",date){date=it};Button(onClick={val n=amount.toDoubleOrNull();if(n!=null){db.add("transactions",ContentValues().apply{put("kind",kind);put("category",category);put("amount",n);put("date",date)});category="";amount="";date="";tx.clear();tx.addAll(db.rows("transactions"));changed()}},Modifier.fillMaxWidth()){Text("Save income / expense")}}};item{BoxCard{Text("Loan register",fontWeight=FontWeight.Bold);F("Lender / person",person){person=it};F("Principal ₹",principal){principal=it};F("Agreed profit / interest ₹",profit){profit=it};F("Repayment due date",due){due=it};F("Already paid ₹",paid){paid=it};Button(onClick={val n=principal.toDoubleOrNull();if(n!=null&&person.isNotBlank()){db.add("loans",ContentValues().apply{put("person",person);put("principal",n);put("profit",profit.toDoubleOrNull()?:0.0);put("due_date",due);put("paid",paid.toDoubleOrNull()?:0.0)});person="";principal="";profit="";due="";paid="0";loans.clear();loans.addAll(db.rows("loans"));changed()}},Modifier.fillMaxWidth()){Text("Save loan")}}};item{Heading("Loans (${loans.size})")};items(loans){x->BoxCard{val total=(x.getOrNull(1)?.toDoubleOrNull()?:0.0)+(x.getOrNull(2)?.toDoubleOrNull()?:0.0)-(x.getOrNull(4)?.toDoubleOrNull()?:0.0);Text(x.getOrElse(0){""},fontWeight=FontWeight.Bold);Text("Principal ₹${x.getOrElse(1){""}} · Profit ₹${x.getOrElse(2){""}}");Text("Due ${x.getOrElse(3){""}} · Outstanding ₹%.2f".format(total))}};item{Heading("Transactions (${tx.size})")};items(tx){x->BoxCard{Text("${x.getOrElse(0){""}} · ${x.getOrElse(1){""}}",fontWeight=FontWeight.Bold);Text("₹${x.getOrElse(2){""}} · ${x.getOrElse(3){""}}")}}}}}
+
+
+
+/** Professional workspace for healer / astrologer consultations. */
+@Composable
+private fun PracticeDesk() {
+    var mode by remember { mutableStateOf("KP Astrology") }
+    var client by remember { mutableStateOf("") }
+    var dob by remember { mutableStateOf("") }
+    var birthTime by remember { mutableStateOf("") }
+    var birthPlace by remember { mutableStateOf("") }
+    var question by remember { mutableStateOf("") }
+    var notes by remember { mutableStateOf("") }
+    var answer by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Heading("Professional Practice Desk", "KP Astrology · Vedic Astrology · Pranic Healing")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(mode == "KP Astrology", { mode = "KP Astrology" }, label = { Text("KP Astrology") })
+            FilterChip(mode == "Vedic Astrology", { mode = "Vedic Astrology" }, label = { Text("Vedic") })
+            FilterChip(mode == "Pranic Healing", { mode = "Pranic Healing" }, label = { Text("Pranic Healing") })
+        }
+        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item {
+                BoxCard {
+                    Text("Consultation intake", color = Color(0xFFE5C98E), fontWeight = FontWeight.Bold)
+                    F("Client name / code (optional)", client) { client = it }
+                    if (mode != "Pranic Healing") {
+                        F("Date of birth (YYYY-MM-DD)", dob) { dob = it }
+                        F("Birth time (HH:MM, exact/approx)", birthTime) { birthTime = it }
+                        F("Birth place (city, country)", birthPlace) { birthPlace = it }
+                    }
+                    F("Client's main question", question) { question = it }
+                    F("Practitioner notes (avoid sensitive identifiers)", notes) { notes = it }
+                    Button(
+                        enabled = question.isNotBlank() && !busy,
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            val prompt = when (mode) {
+                                "KP Astrology" -> "Act as ARYA, a specialist KP (Krishnamurti Paddhati) astrology research assistant. Work with Placidus house cusps, cusp sub-lords, star-lords, significators, ruling planets and Vimshottari dasha/bhukti/antara only when reliable chart data is supplied or calculated. Do not invent cusp degrees, sub-lords, planetary positions, significators or event timings. Clearly list required missing inputs such as accurate birth data, KP ayanamsa, house cusp table, planetary positions with star/sub-lords, and dasha balance. Explain reasoning step by step and separate chart facts from traditional interpretation and uncertainty. Never guarantee predictions.\nClient: $client\nDOB: $dob\nBirth time: $birthTime\nBirth place: $birthPlace\nQuestion: $question\nPractitioner notes: $notes\nPrepare a structured KP consultation and identify missing chart data."
+                                "Vedic Astrology" -> "Act as ARYA, a careful Vedic astrology research assistant. Analyse D1, D9, D10, nakshatra, pada, graha placements, yogas, Vimshottari dasha and transits only when reliable chart data is supplied or calculated. Never invent planetary positions, dashas, transits or chart placements. State missing data and uncertainty. Separate chart facts from traditional interpretation; do not guarantee outcomes.\nClient: $client\nDOB: $dob\nBirth time: $birthTime\nBirth place: $birthPlace\nQuestion: $question\nPractitioner notes: $notes\nPrepare a structured Vedic consultation and list missing chart data."
+                                else -> "Act as ARYA, an ethical Pranic Healing practice assistant. Support a trained practitioner with consent-led session preparation, client comfort, energetic hygiene as taught within the practitioner's training, grounding, boundaries and aftercare. Do not diagnose or claim to cure illness, promise outcomes, discourage medical care, or recommend stopping treatment. Do not invent protocols or replace the practitioner's certified training.\nClient: $client\nQuestion: $question\nPractitioner notes: $notes\nCreate a safe session outline, consent check, practitioner checklist and gentle aftercare."
+                            }
+                            busy = true
+                            error = ""
+                            answer = ""
+                            scope.launch {
+                                try {
+                                    answer = withContext(Dispatchers.IO) {
+                                        val connection = URL("https://arya-3xjh.onrender.com/chat").openConnection() as HttpURLConnection
+                                        try {
+                                            connection.requestMethod = "POST"
+                                            connection.connectTimeout = 20000
+                                            connection.readTimeout = 90000
+                                            connection.doOutput = true
+                                            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                                            connection.outputStream.use { it.write(JSONObject().put("message", prompt).toString().toByteArray(Charsets.UTF_8)) }
+                                            val code = connection.responseCode
+                                            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+                                            val body = stream.bufferedReader().use { it.readText() }
+                                            val json = JSONObject(body)
+                                            if (code !in 200..299) throw IllegalStateException(json.optString("error", "Backend error ($code)"))
+                                            json.optString("reply", "No answer returned.")
+                                        } finally { connection.disconnect() }
+                                    }
+                                } catch (e: Exception) {
+                                    error = "AI connection issue: ${e.message ?: "Please retry."}"
+                                } finally { busy = false }
+                            }
+                        }
+                    ) { Text(if (busy) "ARYA is preparing…" else "Generate consultation support") }
+                }
+            }
+            if (error.isNotBlank()) item { Text(error, color = MaterialTheme.colorScheme.error) }
+            if (answer.isNotBlank()) item {
+                BoxCard {
+                    Text("ARYA consultation support", color = Color(0xFFE5C98E), fontWeight = FontWeight.Bold)
+                    Text(answer, color = Color.White)
+                    Text("Review and verify before sharing with a client. This is decision support, not a substitute for practitioner judgement or professional care.", color = Color.LightGray, fontSize = 11.sp)
+                }
+            }
+        }
+    }
+}
 
 
 /**
