@@ -3,6 +3,7 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import OpenAI from 'openai';
 import { deriveKP, deriveVedic } from './astrology-engine.mjs';
+import { calculateBirthChart } from './birth-chart-engine.mjs';
 
 const app = express();
 app.use(helmet());
@@ -63,5 +64,13 @@ app.post('/astro/kp/derive', (req, res) => {
 app.post('/astro/vedic/derive', (req, res) => {
   try { res.json(deriveVedic(req.body || {})); }
   catch (error) { res.status(400).json({ error: error.message || 'Invalid Vedic input.' }); }
+});
+app.post('/astro/birth-chart', (req, res) => {
+  try {
+    const chart = calculateBirthChart(req.body || {});
+    res.json(chart);
+  } catch (error) {
+    res.status(400).json({ error: error.message || 'Birth chart calculation failed.' });
+  }
 });
 app.listen(port, () => console.log(`ARYA backend listening on ${port}`));
