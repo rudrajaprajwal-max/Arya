@@ -79,7 +79,7 @@ export function calculateBirthChart(input) {
   if (!AYANAMSHAS[ayanamshaKey]) throw new Error('Unsupported ayanamsha. Choose lahiri, krishnamurti or raman.');
   const nodeMode = input.nodeMode || 'mean';
   if (!NODE_MODES[nodeMode]) throw new Error('nodeMode must be mean or true');
-  const houseKey = system === 'KP' ? 'placidus' : (input.houseSystem || 'whole_sign');
+  const houseKey = system === 'KP' ? (input.houseSystem || 'placidus') : (input.houseSystem || 'whole_sign');
   if (!HOUSE_SYSTEMS[houseKey]) throw new Error('Unsupported houseSystem.');
   if (system === 'KP' && houseKey !== 'placidus') throw new Error('KP chart profile requires Placidus cusps.');
   
