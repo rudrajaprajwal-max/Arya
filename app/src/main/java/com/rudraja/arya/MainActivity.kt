@@ -79,7 +79,8 @@ private class RecordsDb(ctx: Context): SQLiteOpenHelper(ctx,"arya_records.db",nu
       when(tab) {
        "Command Nexus" -> CosmicCommandCentre(db,refresh,{tab="Human Map"},{tab="Session Sphere"},{tab="Wealth Engine"})
        "Human Map" -> ClientPage(db){refresh++}
-       "Astrology" -> AstrologyBirthProfiles(db){refresh++}\n       "Journey Nexus" -> LifeJourneyDesk(db){refresh++}
+       "Astrology" -> AstrologyBirthProfiles(db){refresh++}
+       "Journey Nexus" -> LifeJourneyDesk(db){refresh++}
        "Health & Wellness" -> ClientHealthWorkspace()
        "Session Sphere" -> AppointmentPage(db){refresh++}
        "Wealth Engine" -> FinancePage(db){refresh++}
