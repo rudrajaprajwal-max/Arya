@@ -60,7 +60,7 @@ private class RecordsDb(ctx: Context): SQLiteOpenHelper(ctx,"arya_records.db",nu
  val db=remember{RecordsDb(ctx)}
  var tab by remember{mutableStateOf("Command Nexus")}
  var refresh by remember{mutableIntStateOf(0)}
- val nav=listOf("Command Nexus","Human Map","Astrology","Journey Nexus","Session Sphere","Healing Matrix","Wealth Engine","Future Simulator","Knowledge Nexus","Health & Wellness","Security Shield")
+ val nav=listOf("Command Nexus","AI Chat","Practice Desk","Human Map","Astrology","Journey Nexus","Session Sphere","Healing Matrix","Wealth Engine","Future Simulator","Knowledge Nexus","Health & Wellness","Security Shield")
  MaterialTheme(colorScheme=darkColorScheme(primary=Color(0xFFFFC86B),secondary=Color(0xFF56D9F0),background=Color(0xFF050B18),surface=Color(0xFF101C31))) {
   Scaffold(containerColor=Color(0xFF050B18),topBar={
    TopAppBar(title={Column{Text("✧ RUDRAJA",color=Color(0xFFFFC86B),fontWeight=FontWeight.ExtraBold,fontSize=23.sp);Text("SPIRITUAL HEALING MIRACLES",color=Color(0xFF8EA9C8),fontSize=9.sp,letterSpacing=2.sp)}},
@@ -78,6 +78,8 @@ private class RecordsDb(ctx: Context): SQLiteOpenHelper(ctx,"arya_records.db",nu
       }
       when(tab) {
        "Command Nexus" -> CosmicCommandCentre(db,refresh,{tab="Human Map"},{tab="Session Sphere"},{tab="Wealth Engine"})
+       "AI Chat" -> ChatPage()
+       "Practice Desk" -> PracticeDesk()
        "Human Map" -> ClientPage(db){refresh++}
        "Astrology" -> AstrologyBirthProfiles(db){refresh++}
        "Journey Nexus" -> LifeJourneyDesk(db){refresh++}
