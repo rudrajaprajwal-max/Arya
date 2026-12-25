@@ -50,22 +50,62 @@ private val reportLanguages = listOf(
     ReportLanguage("ur", "Urdu", "اُردُو", "Perso-Arabic, right-to-left")
 )
 
+private data class ReportSection(val key: String, val prompt: String)
+
+private val detailedReportSections = listOf(
+    ReportSection("Executive Summary", "মূল সিদ্ধান্ত, প্রধান শক্তি, চ্যালেঞ্জ ও রিপোর্টের সারাংশ লিখুন।"),
+    ReportSection("Birth Details & Calculation Settings", "জন্মতারিখ, সঠিক/আনুমানিক সময়, স্থান, অক্ষাংশ-দ্রাঘিমাংশ, টাইমজোন, আয়নাংশ, node mode, house system ও ব্যবহৃত সফটওয়্যার/এফেমেরিস লিখুন।"),
+    ReportSection("Planetary Positions & Chart Data", "D1/Rashi-তে প্রতিটি গ্রহের রাশি, ডিগ্রি, ভাব, নক্ষত্র, পদ, বক্রী/অস্ত অবস্থা; লগ্ন, চন্দ্র, সূর্য এবং প্রয়োজনীয় chart table লিখুন।"),
+    ReportSection("House & Lord Analysis", "১২টি ভাবের cusp/রাশি, ভাবপতি, অবস্থান, দৃষ্টি, যোগসূত্র, house strength এবং বিশ্লেষণের যুক্তি লিখুন।"),
+    ReportSection("Nakshatra & Divisional Charts", "নক্ষত্র-পদ, D9/Navamsa, D10/Dasamsa এবং প্রয়োজনে অন্যান্য divisional chart-এর placement ও ব্যাখ্যা লিখুন।"),
+    ReportSection("KP Astrology Analysis", "প্রযোজ্য হলে cusp sub-lord, star lord, significators, ruling planets, 4-fold significator chain এবং event promise-এর যুক্তি লিখুন। Vedic রিপোর্টে অপ্রযোজ্য হলে N/A দিন।"),
+    ReportSection("Parashari & Jaimini Analysis", "Parashari graha drishti, yoga, karaka, এবং Jaimini rashi drishti, chara karaka, arudha/upapada (যদি যাচাই করা থাকে) আলাদা করে লিখুন।"),
+    ReportSection("Vimshottari Dasha & Timing", "জন্মের সময়ের dasha balance, Mahadasha, Antardasha, Pratyantardasha, তারিখসীমা এবং timing rationale লিখুন।"),
+    ReportSection("Transit Analysis", "রিপোর্টের সময়কাল, শনি/বৃহস্পতি/রাহু-কেতু/অন্যান্য গুরুত্বপূর্ণ transit, natal reference, তারিখ ও প্রভাবের যুক্তি লিখুন।"),
+    ReportSection("Life-Area Findings", "Career, business, income, finance, education, relationship, family, property, travel এবং wellbeing—প্রতিটি ক্ষেত্রে আলাদা পর্যবেক্ষণ, সহায়ক/চ্যালেঞ্জিং কারণ ও সময়কাল লিখুন।"),
+    ReportSection("Recommendations & Practical Guidance", "ঐতিহ্যগত উপায়/আচরণগত পরামর্শ, করণীয়, সতর্কতা এবং বাস্তব পদক্ষেপ লিখুন। কোনো নিশ্চিত ফল বা চিকিৎসা-দাবি করবেন না।"),
+    ReportSection("Sources, Cross-Checks & Limitations", "ব্যবহৃত গ্রন্থ/সংস্করণ/অধ্যায়/শ্লোক বা reference software, independent comparison, unresolved differences, assumptions ও missing data লিখুন।")
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ReportExportPage() {
     val context = LocalContext.current
     var selected by remember { mutableStateOf(reportLanguages.first { it.code == "bn" }) }
     var expanded by remember { mutableStateOf(false) }
-    var title by remember { mutableStateOf("পরামর্শ রিপোর্ট") }
-    var body by remember { mutableStateOf("") }
+    var title by remember { mutableStateOf("বিস্তারিত জ্যোতিষ পরামর্শ রিপোর্ট") }
+    var clientName by remember { mutableStateOf("") }
+    var birthDate by remember { mutableStateOf("") }
+    var birthTime by remember { mutableStateOf("") }
+    var birthPlace by remember { mutableStateOf("") }
+    var reportType by remember { mutableStateOf("Vedic Astrology") }
+    val sectionValues = remember { mutableStateMapOf<String, String>() }
     var status by remember { mutableStateOf("") }
+
+    val completeReport = buildString {
+        appendLine("REPORT TYPE: $reportType")
+        appendLine("CLIENT: $clientName")
+        appendLine("DATE OF BIRTH: $birthDate")
+        appendLine("TIME OF BIRTH: $birthTime")
+        appendLine("PLACE OF BIRTH: $birthPlace")
+        appendLine("REPORT LANGUAGE: ${selected.label} (${selected.native})")
+        appendLine()
+        detailedReportSections.forEach { section ->
+            appendLine(section.key.uppercase())
+            appendLine(sectionValues[section.key]?.trim().orEmpty().ifBlank { "Not supplied / not assessed." })
+            appendLine()
+        }
+        appendLine("IMPORTANT NOTE")
+        appendLine("Astrological interpretations are traditional and not guaranteed outcomes. Verify birth data, calculation settings, source references and practitioner judgement before sharing.")
+    }
+
     val createPdf = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/pdf")
     ) { uri: Uri? ->
         if (uri != null) {
             try {
-                exportTextPdf(context, uri, title, body, selected)
-                status = "PDF saved. Please review every page and script before sharing."
+                exportTextPdf(context, uri, title, completeReport, selected)
+                status = "Detailed PDF saved. Review all chart data, references and pages before sharing."
             } catch (error: Exception) {
                 status = "PDF export failed: ${error.message ?: "Unknown error"}"
             }
@@ -76,8 +116,8 @@ internal fun ReportExportPage() {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("Multilingual PDF Report", color = Color(0xFFE5C98E), fontSize = 21.sp)
-        Text("ভারতের ২২টি নির্ধারিত ভাষার মধ্যে রিপোর্টের ভাষা বেছে নাও। রিপোর্টের লেখা তুমি এখানে পেস্ট বা লিখতে পারবে।", color = Color.LightGray)
+        Text("Detailed Astrology & Numerology Report", color = Color(0xFFE5C98E), fontSize = 21.sp)
+        Text("প্রতিটি বিভাগে বিস্তারিত তথ্য লিখে পূর্ণাঙ্গ রিপোর্ট তৈরি করো। ফাঁকা বিভাগ PDF-এ Not supplied / not assessed হিসেবে থাকবে—কোনও তথ্য বানিয়ে যোগ হবে না।", color = Color.LightGray)
         ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = !expanded }) {
             OutlinedTextField(
                 value = "${selected.label} — ${selected.native}",
@@ -98,25 +138,40 @@ internal fun ReportExportPage() {
         }
         Text("Script: ${selected.script}", color = Color.LightGray, fontSize = 12.sp)
         OutlinedTextField(title, { title = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Report title") }, singleLine = true)
-        OutlinedTextField(
-            body,
-            { body = it },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 220.dp),
-            label = { Text("Report content") },
-            minLines = 10
-        )
+        OutlinedTextField(reportType, { reportType = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Report type / system") }, singleLine = true)
+        OutlinedTextField(clientName, { clientName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Client name or code") }, singleLine = true)
+        OutlinedTextField(birthDate, { birthDate = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Date of birth") }, singleLine = true)
+        OutlinedTextField(birthTime, { birthTime = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Time of birth (exact / approximate)") }, singleLine = true)
+        OutlinedTextField(birthPlace, { birthPlace = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Birth place") }, singleLine = true)
+
+        detailedReportSections.forEach { section ->
+            ElevatedCard(colors = CardDefaults.elevatedCardColors(containerColor = Color(0xFF17243A))) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text(section.key, color = Color(0xFFE5C98E), fontSize = 15.sp)
+                    Text(section.prompt, color = Color.LightGray, fontSize = 11.sp)
+                    OutlinedTextField(
+                        value = sectionValues[section.key] ?: "",
+                        onValueChange = { sectionValues[section.key] = it },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp),
+                        label = { Text("Detailed findings") },
+                        minLines = 4
+                    )
+                }
+            }
+        }
+
         Button(
-            enabled = title.isNotBlank() && body.isNotBlank(),
+            enabled = title.isNotBlank() && detailedReportSections.any { !sectionValues[it.key].isNullOrBlank() },
             onClick = {
-                val safeName = selected.code + "-arya-report-" +
+                val safeName = selected.code + "-arya-detailed-report-" +
                     SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date()) + ".pdf"
                 createPdf.launch(safeName)
             },
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Export PDF") }
+        ) { Text("Export detailed PDF") }
         if (status.isNotBlank()) Text(status, color = Color(0xFF83CFC0))
         Text(
-            "Important: this first local export uses Android system font fallback. Dedicated font embedding, complex-script shaping and right-to-left Urdu/Kashmiri/Sindhi QA are still pending. Check the PDF before client delivery.",
+            "This creates a structured detailed report from information entered by the practitioner. It does not yet calculate every astrology system automatically or translate content automatically. Font embedding, complex-script shaping and RTL layout still need QA.",
             color = Color(0xFFFFD18B),
             fontSize = 11.sp
         )
