@@ -181,7 +181,7 @@ private fun exportTextPdf(
 
             canvas.save()
             canvas.translate(margin, topOfBody - pageNumber * bodyHeightPerPage)
-            canvas.clipRect(0f, pageNumber * bodyHeightPerPage, contentWidth.toFloat(), (pageNumber + 1) * bodyHeightPerPage)
+            canvas.clipRect(0f, 0f, contentWidth.toFloat(), bodyHeightPerPage)
             bodyLayout.draw(canvas)
             canvas.restore()
 
