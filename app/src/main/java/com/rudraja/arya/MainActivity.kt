@@ -100,6 +100,21 @@ private class RecordsDb(ctx: Context): SQLiteOpenHelper(ctx,"arya_records.db",nu
 
 
 /** Professional workspace for healer / astrologer consultations. */
+
+private fun postAryaJson(path: String, payload: JSONObject): JSONObject {
+ val c = URL("https://arya-3xjh.onrender.com" + path).openConnection() as HttpURLConnection
+ try {
+  c.requestMethod = "POST"; c.connectTimeout = 20000; c.readTimeout = 90000; c.doOutput = true
+  c.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+  c.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+  val code = c.responseCode
+  val stream = if (code in 200..299) c.inputStream else c.errorStream
+  val body = stream.bufferedReader().use { it.readText() }
+  if (code !in 200..299) throw IllegalStateException(JSONObject(body).optString("error", "Backend error"))
+  return JSONObject(body)
+ } finally { c.disconnect() }
+}
+
 @Composable
 private fun PracticeDesk() {
     var mode by remember { mutableStateOf("KP Astrology") }
@@ -116,6 +131,16 @@ private fun PracticeDesk() {
     var chartResult by remember { mutableStateOf("") }
     var chartBusy by remember { mutableStateOf(false) }
     var chartError by remember { mutableStateOf("") }
+    var dashaResult by remember { mutableStateOf("") }
+    var analysisResult by remember { mutableStateOf("") }
+    var analysisBusy by remember { mutableStateOf(false) }
+    var analysisError by remember { mutableStateOf("") }
+    var topic by remember { mutableStateOf("career") }
+    var transitDate by remember { mutableStateOf("") }
+    var transitTime by remember { mutableStateOf("12:00") }
+    var referenceMoon by remember { mutableStateOf("") }
+    var referenceAsc by remember { mutableStateOf("") }
+    var crossCheckResult by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
@@ -180,6 +205,67 @@ private fun PracticeDesk() {
                             }
                         ) { Text(if (chartBusy) "Calculating birth chart…" else "Calculate full birth chart") }
                     }
+
+                    if (mode != "Pranic Healing") {
+                        Text("Prediction topic", color = Color(0xFFE5C98E), fontWeight = FontWeight.Bold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            listOf("career", "business", "finance", "marriage", "property").forEach { item ->
+                                FilterChip(topic == item, { topic = item }, label = { Text(item, fontSize = 10.sp) })
+                            }
+                        }
+                        F("Transit date (YYYY-MM-DD, optional)", transitDate) { transitDate = it }
+                        F("Transit local time (HH:MM)", transitTime) { transitTime = it }
+                        F("Reference Moon sidereal longitude", referenceMoon) { referenceMoon = it }
+                        F("Reference Ascendant longitude", referenceAsc) { referenceAsc = it }
+                        Button(enabled = dob.isNotBlank() && birthTime.isNotBlank() && !analysisBusy,
+                            modifier = Modifier.fillMaxWidth(), onClick = {
+                                analysisBusy = true; analysisError = ""; analysisResult = ""
+                                scope.launch {
+                                    try {
+                                        val payload = JSONObject()
+                                            .put("date", dob.trim()).put("time", birthTime.trim())
+                                            .put("timezoneOffsetMinutes", tzOffset.toIntOrNull() ?: 330)
+                                            .put("latitude", latitude.toDouble()).put("longitude", longitude.toDouble())
+                                            .put("placeLabel", birthPlace).put("topic", topic)
+                                            .put("cuspNumber", when(topic) { "marriage" -> 7; "finance" -> 2; "property" -> 4; else -> 10 })
+                                            .put("atDateTime", java.time.Instant.now().toString())
+                                        if (transitDate.isNotBlank()) payload.put("transitDate", transitDate.trim()).put("transitTime", transitTime.trim())
+                                        analysisResult = withContext(Dispatchers.IO) { postAryaJson("/astro/kp/analyze-chart", payload).toString(2) }
+                                    } catch (e: Exception) { analysisError = e.message ?: "KP analysis failed." }
+                                    finally { analysisBusy = false }
+                                }
+                            }) { Text(if (analysisBusy) "Preparing Life Promise + timing…" else "Calculate KP Life Promise & timing") }
+                        Button(enabled = chartResult.isNotBlank(), modifier = Modifier.fillMaxWidth(), onClick = {
+                            try {
+                                val dasha = JSONObject(chartResult).optJSONObject("dasha")
+                                if (dasha == null) dashaResult = "Full Vimshottari data is not available in this chart response."
+                                else {
+                                    val active = dasha.optJSONArray("activeAtBirth") ?: org.json.JSONArray()
+                                    val lines = (0 until active.length()).map { i ->
+                                        val item = active.getJSONObject(i)
+                                        "L" + item.optInt("level") + " " + item.optString("lord") + " " + item.optString("startUtc") + " → " + item.optString("endUtc")
+                                    }
+                                    val md = dasha.optJSONArray("mahadashas") ?: org.json.JSONArray()
+                                    val mdLines = (0 until md.length()).map { i ->
+                                        val item = md.getJSONObject(i)
+                                        item.optString("lord") + ": " + item.optString("startUtc") + " → " + item.optString("endUtc")
+                                    }
+                                    dashaResult = "BIRTH MAHADASHA: " + dasha.optString("birthMahadasha") + "\nBalance: " + dasha.optDouble("balanceAtBirthYears") + " years\n\nACTIVE FIVE LEVELS AT BIRTH\n" + lines.joinToString("\n") + "\n\nMAHADASHA TIMELINE\n" + mdLines.joinToString("\n")
+                                }
+                            } catch (e: Exception) { dashaResult = "Could not read Dasha data: " + (e.message ?: "") }
+                        }) { Text("Show full Vimshottari Dasha table") }
+                        Button(enabled = chartResult.isNotBlank() && (referenceMoon.toDoubleOrNull() != null || referenceAsc.toDoubleOrNull() != null),
+                            modifier = Modifier.fillMaxWidth(), onClick = {
+                                try {
+                                    val chart = JSONObject(chartResult)
+                                    val moon = chart.getJSONObject("planets").getJSONObject("Moon").getDouble("longitude")
+                                    val asc = chart.getJSONObject("ascendant").getDouble("longitude")
+                                    val moonDelta = referenceMoon.toDoubleOrNull()?.let { kotlin.math.abs(moon - it).let { d -> minOf(d, 360.0 - d) } }
+                                    val ascDelta = referenceAsc.toDoubleOrNull()?.let { kotlin.math.abs(asc - it).let { d -> minOf(d, 360.0 - d) } }
+                                    crossCheckResult = "ARYA vs reference software\nMoon difference: " + (moonDelta?.let { "%.6f°".format(it) } ?: "not supplied") + "\nAscendant difference: " + (ascDelta?.let { "%.6f°".format(it) } ?: "not supplied") + "\n\nManual comparison only. Match ayanamsha, node mode, time zone and house settings first."
+                                } catch (e: Exception) { crossCheckResult = "Cross-check unavailable: " + (e.message ?: "") }
+                            }) { Text("Compare with reference chart") }
+                    }
                     F("Client's main question", question) { question = it }
                     F("Practitioner notes (avoid sensitive identifiers)", notes) { notes = it }
                     Button(
@@ -229,6 +315,11 @@ private fun PracticeDesk() {
                     Text("Calculation uses Swiss Ephemeris. Confirm birthplace coordinates, historical time-zone offset and ayanamsha before relying on the chart.", color = Color.LightGray, fontSize = 11.sp)
                 }
             }
+
+            if (dashaResult.isNotBlank()) item { BoxCard { Text("Vimshottari Dasha", color = Color(0xFFE5C98E), fontWeight = FontWeight.Bold); Text(dashaResult, color = Color.White, fontSize = 11.sp) } }
+            if (analysisError.isNotBlank()) item { Text(analysisError, color = MaterialTheme.colorScheme.error) }
+            if (analysisResult.isNotBlank()) item { BoxCard { Text("KP Life Promise · Dasha · Transit report", color = Color(0xFFE5C98E), fontWeight = FontWeight.Bold); Text(analysisResult, color = Color.White, fontSize = 10.sp) } }
+            if (crossCheckResult.isNotBlank()) item { BoxCard { Text("Independent reference comparison", color = Color(0xFFE5C98E), fontWeight = FontWeight.Bold); Text(crossCheckResult, color = Color.White, fontSize = 11.sp) } }
             if (error.isNotBlank()) item { Text(error, color = MaterialTheme.colorScheme.error) }
             if (answer.isNotBlank()) item {
                 BoxCard {
