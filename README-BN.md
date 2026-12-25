@@ -1,6 +1,6 @@
-# ARYA AI — Android source project (v0.3.0 MVP)
+# RUDRAJA — Android source project (v0.3.0 MVP)
 
-This is the Android Studio source project for the first ARYA client/finance prototype. It is **not a prebuilt APK**.
+This is the Android Studio source project for the first RUDRAJA client/finance prototype. It is **not a prebuilt APK**.
 
 ## Current functions in this source
 - Client records: name, phone, date/time/place of birth, first-seen date and notes.
@@ -14,7 +14,7 @@ The included `backend/` folder is an initial private OpenAI-backed chat service 
 ## Build an APK on a computer
 1. Install Android Studio on a Windows, macOS or Linux computer.
 2. Install Android SDK Platform 35 and JDK 17 from Android Studio's SDK Manager.
-3. Extract this ZIP. In Android Studio choose **Open** and select the `arya-ai-android` folder (the folder containing `settings.gradle.kts`).
+3. Extract this ZIP. In Android Studio choose **Open** and select the `rudraja-android` folder (the folder containing `settings.gradle.kts`).
 4. Wait for Gradle Sync. If Android Studio asks to install missing SDK components, accept.
 5. Select **Build → Build Bundle(s) / APK(s) → Build APK(s)**.
 6. Android Studio will show the generated APK location, normally `app/build/outputs/apk/debug/app-debug.apk`.
@@ -42,9 +42,9 @@ This repository includes `.github/workflows/build-apk.yml`.
 
 1. Create a private GitHub repository.
 2. Upload/push the contents of this project to the repository (the folder containing `app/`, `build.gradle.kts`, and `settings.gradle.kts`).
-3. Open the repository's **Actions** tab and select **Build ARYA AI APK**.
+3. Open the repository's **Actions** tab and select **Build RUDRAJA APK**.
 4. Choose **Run workflow**. A push to `main` that changes app/build files also starts a build.
-5. When the run is green, open the run, scroll to **Artifacts**, and download `ARYA-AI-debug-apk`.
+5. When the run is green, open the run, scroll to **Artifacts**, and download `RUDRAJA-AI-debug-apk`.
 6. Extract the ZIP artifact and install `app-debug.apk` on your Android tablet. Android may ask you to allow installation from that browser/file manager.
 
 This workflow creates a **debug-signed APK for testing**, not a Play Store release. It does not require an API key to compile. The app's AI service still needs a deployed HTTPS backend and its server-side API credentials before cloud AI chat can work. Do not put an OpenAI API key in the Android app or commit it to GitHub.
