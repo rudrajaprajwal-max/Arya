@@ -4,7 +4,7 @@ const PYTHAGOREAN = Object.freeze({
 const CHALDEAN = Object.freeze({
   a:1,i:1,j:1,q:1,y:1,b:2,k:2,r:2,c:3,g:3,l:3,s:3,d:4,m:4,t:4,e:5,h:5,n:5,x:5,u:6,v:6,w:6,o:7,z:7,f:8,p:8
 });
-function reduceNumber(value, keepMasterNumbers = true) {
+export function reduceNumber(value, keepMasterNumbers = true) {
   let n = Math.abs(Math.trunc(Number(value)));
   while (n > 9 && !(keepMasterNumbers && (n === 11 || n === 22 || n === 33))) {
     n = String(n).split('').reduce((sum, digit) => sum + Number(digit), 0);
