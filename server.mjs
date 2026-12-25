@@ -91,6 +91,61 @@ app.post('/astro/vimshottari/predict', (req, res) => {
   try { res.json(predictVimshottari(req.body || {})); }
   catch (error) { res.status(400).json({ error: error.message || 'Invalid Dasha prediction input.' }); }
 });
+
+app.post('/astro/kp/analyze-chart', (req, res) => {
+  try {
+    const input = req.body || {};
+    const chart = calculateBirthChart({ ...input, system: 'KP', ayanamsha: input.ayanamsha || 'krishnamurti', houseSystem: 'placidus' });
+    const cuspNumber = Number(input.cuspNumber || 10);
+    const cusp = chart.kp.cusps[String(cuspNumber)];
+    if (!cusp) throw new Error('Requested KP cusp is missing from calculated chart.');
+    const planetMap = {};
+    for (const [name, position] of Object.entries(chart.kp.planets)) {
+      const house = chart.planetHouse[name];
+      if (!Number.isInteger(house)) continue;
+      const ownedHouses = Object.entries(chart.kp.cusps)
+        .filter(([, value]) => value.signLord === name)
+        .map(([number]) => Number(number));
+      planetMap[name] = { house, ownedHouses, starLord: position.starLord };
+    }
+    const raw = deriveKPSignificators({ planets: planetMap });
+    const significators = Object.fromEntries(Object.entries(raw.planets).map(([name, value]) => [name, { houses: value.houses, evidence: value.evidence }]));
+    const lifePromise = evaluateKPLifePromise({
+      topic: input.topic || 'career', cuspNumber,
+      cusp: { starLord: cusp.starLord, subLord: cusp.subLord, subSubLord: cusp.subSubLord },
+      significators
+    });
+    const atDateTime = input.atDateTime || chart.birthUtc;
+    const activeDasha = getActiveVimshottari(chart.dasha, atDateTime);
+    const dashaPrediction = predictVimshottari({
+      dasha: chart.dasha, significators, atDateTime,
+      topic: { label: lifePromise.topicLabel, supportiveHouses: lifePromise.supportiveHouses, cautionHouses: lifePromise.challengingHouses }
+    });
+    let transit = { status: 'NOT_REQUESTED' };
+    if (input.transitDate && input.transitTime) {
+      const transitChart = calculateBirthChart({
+        ...input, date: input.transitDate, time: input.transitTime,
+        system: 'KP', ayanamsha: input.ayanamsha || 'krishnamurti', houseSystem: 'placidus'
+      });
+      transit = {
+        status: 'POSITIONS_CALCULATED_REQUIRES_PRACTITIONER_CONFIRMATION',
+        date: transitChart.birthLocal, planets: transitChart.planets,
+        ascendant: transitChart.ascendant, midheaven: transitChart.midheaven,
+        note: 'Transit positions are calculated for the supplied location/time. This endpoint does not yet implement a complete KP transit-to-natal judgement rule.'
+      };
+    }
+    res.json({
+      calculationStatus: 'CALCULATED_WITH_RULE_PROFILE',
+      chart: { birthLocal: chart.birthLocal, birthUtc: chart.birthUtc, ayanamsha: chart.ayanamsha, houseSystem: chart.houseSystem, ascendant: chart.ascendant, planets: chart.planets, cusps: chart.kp.cusps, dasha: chart.dasha },
+      lifePromise, activeDasha, dashaPrediction, transit,
+      significators,
+      remedies: lifePromise.remedies,
+      crossCheck: { status: 'PRACTITIONER_REFERENCE_COMPARISON_REQUIRED', compare: ['Moon sidereal longitude', 'Ascendant longitude', 'all 12 Placidus cusps', 'KP ayanamsha and node mode'], note: 'No independent reference software is connected. Do not label this result independently validated.' }
+    });
+  } catch (error) {
+    res.status(400).json({ error: error.message || 'KP chart analysis failed.' });
+  }
+});
 app.post('/astro/birth-chart', (req, res) => {
   try {
     const chart = calculateBirthChart(req.body || {});
