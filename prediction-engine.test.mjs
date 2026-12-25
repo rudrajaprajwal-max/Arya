@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {deriveKPSignificators,evaluateKPPrediction} from './prediction-engine.mjs';
+import {deriveKPSignificators,evaluateKPPrediction,evaluateKPLifePromise} from './prediction-engine.mjs';
 const planets={
   Moon:{house:2,ownedHouses:[1],starLord:"Venus"},
   Venus:{house:7,ownedHouses:[2,9],starLord:"Moon"},
