@@ -64,10 +64,8 @@ private class RecordsDb(ctx: Context): SQLiteOpenHelper(ctx,"arya_records.db",nu
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)){
   Heading("নমস্কার! ARYA প্রস্তুত","তোমার কাজ ও Rudraja business এক জায়গায়")
   Text("আজকের সংক্ষিপ্ত চিত্র",color=Color.LightGray,fontSize=13.sp)
-  Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()){
-   BoxCard{Text("Clients",color=Color.LightGray,fontSize=12.sp);Text("${clients.size}",color=Color(0xFFE5C98E),fontSize=25.sp,fontWeight=FontWeight.Bold)}
-   BoxCard{Text("Appointments",color=Color.LightGray,fontSize=12.sp);Text("${ap.size}",color=Color(0xFFE5C98E),fontSize=25.sp,fontWeight=FontWeight.Bold)}
-  }
+  BoxCard{Text("Clients",color=Color.LightGray,fontSize=12.sp);Text("${clients.size}",color=Color(0xFFE5C98E),fontSize=25.sp,fontWeight=FontWeight.Bold)}
+  BoxCard{Text("Appointments",color=Color.LightGray,fontSize=12.sp);Text("${ap.size}",color=Color(0xFFE5C98E),fontSize=25.sp,fontWeight=FontWeight.Bold)}
   BoxCard{
    Text("Cash flow",color=Color(0xFFE5C98E),fontWeight=FontWeight.Bold)
    Text("Income  ₹%.2f".format(inc),color=Color(0xFF83CFC0))
