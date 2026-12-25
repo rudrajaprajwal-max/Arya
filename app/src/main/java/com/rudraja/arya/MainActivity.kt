@@ -217,6 +217,7 @@ private fun PracticeDesk() {
                         F("Transit local time (HH:MM)", transitTime) { transitTime = it }
                         F("Reference Moon sidereal longitude", referenceMoon) { referenceMoon = it }
                         F("Reference Ascendant longitude", referenceAsc) { referenceAsc = it }
+                        if (mode == "KP Astrology") {
                         Button(enabled = dob.isNotBlank() && birthTime.isNotBlank() && !analysisBusy,
                             modifier = Modifier.fillMaxWidth(), onClick = {
                                 analysisBusy = true; analysisError = ""; analysisResult = ""
@@ -235,6 +236,7 @@ private fun PracticeDesk() {
                                     finally { analysisBusy = false }
                                 }
                             }) { Text(if (analysisBusy) "Preparing Life Promise + timing…" else "Calculate KP Life Promise & timing") }
+                        }
                         Button(enabled = chartResult.isNotBlank(), modifier = Modifier.fillMaxWidth(), onClick = {
                             try {
                                 val dasha = JSONObject(chartResult).optJSONObject("dasha")
