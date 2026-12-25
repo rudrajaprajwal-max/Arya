@@ -93,4 +93,41 @@ export function evaluateKPPrediction(input) {
     remedies:{type:"practical + optional traditional reflection",items:REMEDIES[input.topic],restrictions:["No guaranteed result.","No gemstone, expensive ritual, fasting or medical remedy is prescribed by this engine.","Practitioner must review suitability, consent, culture and affordability."]}
   };
 }
-export const predictionTopics=Object.keys(EVENT_PROFILES);
+
+export function evaluateKPLifePromise(input) {
+ const profile=EVENT_PROFILES[input?.topic];
+ if(!profile)throw new Error("Unsupported topic. Choose: "+Object.keys(EVENT_PROFILES).join(", "));
+ const cuspNumber=input.cuspNumber??profile.cusp;
+ if(!Number.isInteger(cuspNumber)||cuspNumber<1||cuspNumber>12)throw new Error("cuspNumber must be 1-12");
+ const cusp=input.cusp;
+ if(!cusp||typeof cusp.starLord!=="string"||typeof cusp.subLord!=="string")throw new Error("cusp.starLord and cusp.subLord are required");
+ const significators=input.significators;
+ if(!significators||typeof significators!=="object"||Array.isArray(significators))throw new Error("significators map is required");
+ const supportive=validateHouseList(input.supportiveHouses||profile.houses,"supportiveHouses");
+ const caution=validateHouseList(input.cautionHouses||profile.caution,"cautionHouses");
+ const chain=[{role:"cusp star lord",planet:cusp.starLord},{role:"cusp sub lord",planet:cusp.subLord}];
+ if(cusp.subSubLord)chain.push({role:"cusp sub-sub lord",planet:cusp.subSubLord});
+ const layers=chain.map(item=>{
+   const houses=significators[item.planet]?.houses;
+   if(!Array.isArray(houses))throw new Error("Missing significator houses for "+item.planet);
+   return {...item,houses:uniq(houses),supportive:uniq(houses).filter(h=>supportive.includes(h)),challenging:uniq(houses).filter(h=>caution.includes(h))};
+ });
+ const sub=layers.find(x=>x.role==="cusp sub lord");
+ const support=sub.supportive.length>0, denial=sub.challenging.length>0;
+ let promise="MIXED_OR_UNCLEAR";
+ if(support&&!denial)promise="SUPPORTIVE_PROMISE_INDICATION";
+ else if(denial&&!support)promise="CHALLENGING_OR_DENIAL_INDICATION";
+ else if(support&&denial)promise="MIXED_PROMISE_INDICATION";
+ const corroborating=layers.slice(0,1).some(x=>x.supportive.length>0);
+ const conflicting=layers.some(x=>x.challenging.length>0);
+ return {
+  system:"KP",analysisType:"LIFE_PROMISE",topic:input.topic,topicLabel:profile.label,cuspNumber,
+  promise,primaryJudge:"Cusp sub-lord",supportiveHouses:supportive,challengingHouses:caution,
+  evidence:{cuspChain:layers,cuspSubLordSupports:support,cuspSubLordHasChallengingLinks:denial,starLordCorroborates:corroborating,anyConflictingTestimony:conflicting},
+  interpretation:promise==="SUPPORTIVE_PROMISE_INDICATION"?"The supplied cusp sub-lord significations connect with the selected event houses and show a supportive traditional KP promise indication.":promise==="CHALLENGING_OR_DENIAL_INDICATION"?"The supplied cusp sub-lord significations connect with the selected caution houses and show a challenging traditional KP indication.":"The supplied cusp chain contains mixed or insufficient testimony; do not force a yes/no conclusion.",
+  timing:{status:"NOT_ASSESSED",required:["Full Vimshottari MD-AD-PD-Sookshma-Prana activation","Transit confirmation","Birth-time and cusp accuracy review"]},
+  remedies:{type:"practical + optional traditional reflection",items:REMEDIES[input.topic],restrictions:["Remedies do not change or prove the natal promise.","No guaranteed outcome or mandatory purchase.","Practitioner review and client consent required."]},
+  caveat:"This is an auditable rule-profile implementation, not a complete universal KP judgement. House mappings and significator hierarchy can vary by practitioner/school. Supply validated chart-derived significators and document the chosen KP convention."
+};
+}
+\nexport const predictionTopics=Object.keys(EVENT_PROFILES);
