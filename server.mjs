@@ -23,7 +23,13 @@ app.post('/chat', async (req, res) => {
     });
     res.json({ reply: response.output_text || 'এই মুহূর্তে উত্তর তৈরি করা যায়নি।' });
   } catch (error) {
-    console.error('ARYA request failed:', error?.message || error);
+    console.error('ARYA request failed:', {
+  name: error?.name,
+  message: error?.message,
+  status: error?.status,
+  code: error?.code,
+  cause: error?.cause?.message || error?.cause?.code || null
+});
     res.status(502).json({ error: 'AI service request failed.' });
   }
 });
