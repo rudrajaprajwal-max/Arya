@@ -49,7 +49,7 @@ function vedicVargas(longitude) {
   const lon = norm(longitude), signIndex = Math.floor(lon / 30), within = lon % 30;
   const navPart = Math.min(8, Math.floor(within / (30 / 9)));
   // Navamsha sequence starts from movable sign itself, fixed sign 9th from it, dual sign 5th from it.
-  const modalityStart = [0, 8, 4][signIndex % 3];
+  const modalityStart = signIndex % 3 === 0 ? signIndex : signIndex % 3 === 1 ? (signIndex + 8) % 12 : (signIndex + 4) % 12;
   const d9Index = (modalityStart + navPart) % 12;
   // Dashamsha: odd signs start from same sign; even signs from ninth sign.
   const decan = Math.min(9, Math.floor(within / 3));
