@@ -265,3 +265,22 @@ The user may ask for traditional remedies. ARYA may present relevant, source-att
 No astrological or remedy output may guarantee employment, income, interview success or a specific joining date. The engine must not exploit a user's financial stress by promoting expensive gemstones, rituals or paid services. If a user indicates acute financial distress, keep remedies low-cost and voluntary and prioritise practical support. Do not provide investment or financial product recommendations through this remedy module.
 
 **Implementation status:** Career-question routing and the remedy catalogue are specification requirements only until their rules, sources, safety checks, UI and tests are implemented and verified.
+
+
+---
+
+## ARYA Autonomous Astrology Research & Self-Development Governance
+
+The ARYA research layer also applies to astrology. Research agents may discover and compare sources for KP, Parashari, Jaimini, Western, Horary/Prashna, Hora D2, Lal Kitab and additional schools only when their source base and calculation rules are identifiable.
+
+- Keep each school, lineage, calculation profile, ayanamsha, house system, dasha convention and rule set separately versioned.
+- Store author, title, edition, translator, page/section, rule ID, source type, licensing state, reviewer, validation state and access date for each rule.
+- Distinguish calculated chart facts, traditional interpretations, practitioner opinion, empirical research and AI explanation.
+- Never publish an AI-generated rule without source verification; never fabricate positions, cusps, dashas, sub-lords, transits, yogas, quotations or timing windows.
+- Show agent disagreement; do not blend incompatible schools into synthetic certainty.
+- Agents may propose engine improvements and tests, but cannot modify or activate calculation code without owner approval and reproducible test results.
+- Medical astrology remains traditional symbolic reflection only; it cannot diagnose or predict disease, injury, death, amputation, surgery or clinical outcomes.
+- New findings follow DISCOVERED → SOURCE_CHECKED → EXTRACTED → CROSS_CHECKED → PRACTITIONER_REVIEW → OWNER_APPROVAL → PUBLISHED.
+- A source update triggers a review proposal, not automatic replacement of approved rules.
+- Client birth data and private reports are excluded from public research-agent training and external research by default.
+- Changes to agents, prompts, source registries, calculation rules, code and module activation require versioning, audit and explicit owner approval.
