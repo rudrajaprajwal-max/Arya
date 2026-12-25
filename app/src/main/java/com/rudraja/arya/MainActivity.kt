@@ -32,14 +32,17 @@ import androidx.compose.ui.text.font.FontWeight
 
 class MainActivity : ComponentActivity() { override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { PinGate { AryaRecordsApp() } } } }
 
-private class RecordsDb(ctx: Context): SQLiteOpenHelper(ctx,"arya_records.db",null,1) {
+private class RecordsDb(ctx: Context): SQLiteOpenHelper(ctx,"arya_records.db",null,2) {
  override fun onCreate(db:SQLiteDatabase) {
   db.execSQL("CREATE TABLE clients(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,phone TEXT,birth_date TEXT,birth_time TEXT,birth_place TEXT,first_seen TEXT,notes TEXT)")
   db.execSQL("CREATE TABLE appointments(id INTEGER PRIMARY KEY AUTOINCREMENT,client TEXT,date TEXT,time TEXT,fee REAL,remedies TEXT,next_date TEXT,next_time TEXT,notes TEXT)")
   db.execSQL("CREATE TABLE loans(id INTEGER PRIMARY KEY AUTOINCREMENT,person TEXT,principal REAL,profit REAL,due_date TEXT,paid REAL,notes TEXT)")
   db.execSQL("CREATE TABLE transactions(id INTEGER PRIMARY KEY AUTOINCREMENT,kind TEXT,category TEXT,amount REAL,date TEXT,notes TEXT)")
+  db.execSQL("CREATE TABLE journey_sessions(id INTEGER PRIMARY KEY AUTOINCREMENT,client TEXT NOT NULL,journey_id TEXT,category TEXT NOT NULL,service TEXT NOT NULL,practitioner TEXT,date TEXT,time TEXT,timezone TEXT,duration_minutes INTEGER,mode TEXT,fee REAL,status TEXT,booking_ack INTEGER,objective TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
  }
- override fun onUpgrade(db:SQLiteDatabase,o:Int,n:Int) {}
+ override fun onUpgrade(db:SQLiteDatabase,o:Int,n:Int) {
+  if(o<2) db.execSQL("CREATE TABLE IF NOT EXISTS journey_sessions(id INTEGER PRIMARY KEY AUTOINCREMENT,client TEXT NOT NULL,journey_id TEXT,category TEXT NOT NULL,service TEXT NOT NULL,practitioner TEXT,date TEXT,time TEXT,timezone TEXT,duration_minutes INTEGER,mode TEXT,fee REAL,status TEXT,booking_ack INTEGER,objective TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
+ }
  fun add(table:String,v:ContentValues)=writableDatabase.insert(table,null,v)
  fun rows(table:String):List<List<String>> { val c=readableDatabase.rawQuery("SELECT * FROM $table ORDER BY id DESC",null);val a=mutableListOf<List<String>>();c.use { while(it.moveToNext()) a.add((1 until it.columnCount).map { i->it.getString(i)?:"" }) };return a }
  fun sum(kind:String):Double {val c=readableDatabase.rawQuery("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE kind=?",arrayOf(kind));c.use{it.moveToFirst();return it.getDouble(0)}}
@@ -51,7 +54,7 @@ private class RecordsDb(ctx: Context): SQLiteOpenHelper(ctx,"arya_records.db",nu
  val db=remember{RecordsDb(ctx)}
  var tab by remember{mutableStateOf("Command Nexus")}
  var refresh by remember{mutableIntStateOf(0)}
- val nav=listOf("Command Nexus","Human Map","Healing Matrix","Session Sphere","Wealth Engine","Future Simulator","Knowledge Nexus","Security Shield")
+ val nav=listOf("Command Nexus","Human Map","Journey Nexus","Session Sphere","Healing Matrix","Wealth Engine","Future Simulator","Knowledge Nexus","Security Shield")
  MaterialTheme(colorScheme=darkColorScheme(primary=Color(0xFFFFC86B),secondary=Color(0xFF56D9F0),background=Color(0xFF050B18),surface=Color(0xFF101C31))) {
   Scaffold(containerColor=Color(0xFF050B18),topBar={
    TopAppBar(title={Column{Text("✧ ARYA",color=Color(0xFFFFC86B),fontWeight=FontWeight.ExtraBold,fontSize=23.sp);Text("UNIFIED CONSCIOUS INTELLIGENCE",color=Color(0xFF8EA9C8),fontSize=9.sp,letterSpacing=2.sp)}},
@@ -70,6 +73,7 @@ private class RecordsDb(ctx: Context): SQLiteOpenHelper(ctx,"arya_records.db",nu
       when(tab) {
        "Command Nexus" -> CosmicCommandCentre(db,refresh,{tab="Human Map"},{tab="Session Sphere"},{tab="Wealth Engine"})
        "Human Map" -> ClientPage(db){refresh++}
+       "Journey Nexus" -> LifeJourneyDesk(db){refresh++}
        "Session Sphere" -> AppointmentPage(db){refresh++}
        "Wealth Engine" -> FinancePage(db){refresh++}
        "Healing Matrix" -> CosmicModulePage("Healing Matrix","Human wellbeing workspace","Practitioner-led sessions · Client-approved journey notes · Consent-first reports",listOf("Session preparation","Journey milestones","Shared healing reports"))
@@ -688,4 +692,103 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
     } finally {
         spec.clearPassword()
     }
+}
+
+
+@Composable private fun LifeJourneyDesk(db:RecordsDb,changed:()->Unit) {
+ val categories=listOf("Astrology","Energy Healing","Psychology & Wellbeing","Physical Wellness","Karmic Exploration","Akashic Records","Past Life Regression","Meditation","Tarot & Oracle","Numerology","Vastu","Crystal & Gemstone","Spiritual Mentorship","Integrated Consultation","Other")
+ val serviceMap=mapOf(
+ "Astrology" to listOf("Vedic Astrology","KP Astrology","Jaimini Astrology","Western Astrology","Birth Chart Consultation","Dasha & Transit","Muhurta","Relationship Compatibility"),
+ "Energy Healing" to listOf("Chakra-oriented Session","Pranic Healing","Aura-oriented Practice","Spiritual Cleansing"),
+ "Psychology & Wellbeing" to listOf("Mindfulness","Emotional Reflection","Stress-management Education","Qualified Psychology Consultation"),
+ "Physical Wellness" to listOf("Guided Relaxation","Movement & Mobility","Breathwork","Physical Wellness Consultation"),
+ "Karmic Exploration" to listOf("Karmic Pattern Reflection","Relationship Pattern Exploration"),
+ "Akashic Records" to listOf("Akashic-style Reading","Spiritual Reflection Session"),
+ "Past Life Regression" to listOf("Regression-style Guided Exploration","Preparation & Integration"),
+ "Meditation" to listOf("Guided Meditation","Silent Meditation","Concentration Practice","Retreat Session"),
+ "Tarot & Oracle" to listOf("Tarot Reading","Oracle Reading"),
+ "Numerology" to listOf("Name Analysis","Numerology Consultation"),
+ "Vastu" to listOf("Space Consultation","Vastu Review"),
+ "Crystal & Gemstone" to listOf("Crystal Consultation","Gemstone Guidance"),
+ "Spiritual Mentorship" to listOf("Sadhana Mentorship","Spiritual Guidance"),
+ "Integrated Consultation" to listOf("Multi-service Consultation"),
+ "Other" to listOf("Custom Service")
+ )
+ var category by remember{mutableStateOf(categories.first())}
+ var service by remember{mutableStateOf("Vedic Astrology")}
+ var client by remember{mutableStateOf("")}
+ var journeyId by remember{mutableStateOf("")}
+ var practitioner by remember{mutableStateOf("")}
+ var date by remember{mutableStateOf("")}
+ var time by remember{mutableStateOf("")}
+ var timezone by remember{mutableStateOf("Asia/Kolkata")}
+ var duration by remember{mutableStateOf("60")}
+ var mode by remember{mutableStateOf("Online")}
+ var fee by remember{mutableStateOf("")}
+ var objective by remember{mutableStateOf("")}
+ var acknowledged by remember{mutableStateOf(false)}
+ var showServices by remember{mutableStateOf(false)}
+ var refresh by remember{mutableIntStateOf(0)}
+ val sessions=remember(refresh){db.rows("journey_sessions")}
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+  Text("LIFE JOURNEY NEXUS",color=Color(0xFFFFC86B),fontSize=23.sp,fontWeight=FontWeight.ExtraBold)
+  Text("One client identity · Multiple disciplines · One consent-governed journey",color=Color(0xFF9CB1C9),fontSize=11.sp)
+  CosmicPanel("01 · CLIENT & JOURNEY","একজন client-এর একাধিক service journey-কে যুক্ত করো") {
+   F("Client name / ID *",client){client=it}
+   F("Journey reference (optional)",journeyId){journeyId=it}
+   F("Client-stated intention / session objective",objective){objective=it}
+  }
+  CosmicPanel("02 · MULTI-DISCIPLINARY SERVICE","প্রতিটি service-এর আলাদা practitioner, consent ও session record থাকবে") {
+   Text("SERVICE DOMAIN",color=Color(0xFF8FA8C2),fontSize=10.sp,fontWeight=FontWeight.Bold)
+   Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
+    categories.chunked(2).forEach { pair -> Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+     pair.forEach { c -> FilterChip(selected=category==c,onClick={category=c;service=serviceMap[c]?.firstOrNull()?: "Custom Service"},label={Text(c,fontSize=10.sp)}) }
+    } }
+   }
+   OutlinedButton(onClick={showServices=!showServices},modifier=Modifier.fillMaxWidth()) { Text("Selected: $service  ▾") }
+   DropdownMenu(expanded=showServices,onDismissRequest={showServices=false}) {
+    (serviceMap[category]?:listOf("Custom Service")).forEach { item -> DropdownMenuItem(text={Text(item)},onClick={service=item;showServices=false}) }
+   }
+   F("Practitioner / specialist",practitioner){practitioner=it}
+   Text("Practitioner scope and credentials must be verified before production booking.",color=Color(0xFFFFC86B),fontSize=10.sp)
+  }
+  CosmicPanel("03 · TEMPORAL & DELIVERY MATRIX","Timezone-aware booking with preparation and recovery planning") {
+   F("Date (YYYY-MM-DD)",date){date=it}
+   F("Local time (HH:MM)",time){time=it}
+   F("Timezone (e.g. Asia/Kolkata)",timezone){timezone=it}
+   F("Duration in minutes",duration){duration=it}
+   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+    FilterChip(selected=mode=="Online",onClick={mode="Online"},label={Text("Online")})
+    FilterChip(selected=mode=="In-person",onClick={mode="In-person"},label={Text("In-person")})
+   }
+   F("Fee (₹)",fee){fee=it}
+  }
+  CosmicPanel("04 · CONSENT & BOUNDARIES","প্রতিটি service-এর জন্য পৃথক পূর্ণাঙ্গ consent form production-এ বাধ্যতামূলক হবে") {
+   Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
+    Checkbox(checked=acknowledged,onCheckedChange={acknowledged=it})
+    Text("Client has acknowledged this booking request and the service-specific consent process.",color=Color.White,fontSize=11.sp)
+   }
+   Text("এটি শুধু booking acknowledgement। এটি psychology, physical wellness, recording বা অন্য কোনো service-এর informed consent-এর বিকল্প নয়।",color=Color(0xFFFFC86B),fontSize=10.sp)
+   Button(enabled=client.isNotBlank()&&date.isNotBlank()&&time.isNotBlank()&&duration.toIntOrNull()!=null&&duration.toInt()>0&&acknowledged,onClick={
+    db.add("journey_sessions",ContentValues().apply{
+     put("client",client.trim());put("journey_id",journeyId.trim());put("category",category);put("service",service);put("practitioner",practitioner.trim());put("date",date.trim());put("time",time.trim());put("timezone",timezone.trim());put("duration_minutes",duration.toInt());put("mode",mode);put("fee",fee.toDoubleOrNull()?:0.0);put("status","REQUESTED");put("booking_ack",1);put("objective",objective.trim())
+    })
+    client="";journeyId="";practitioner="";date="";time="";fee="";objective="";acknowledged=false;refresh++;changed()
+   },modifier=Modifier.fillMaxWidth()){Text("＋ CREATE JOURNEY SESSION REQUEST")}
+  }
+  CosmicPanel("05 · JOURNEY ACTIVITY","Local prototype records · not yet synced to a secure server") {
+   Text("Saved session requests: ${sessions.size}",color=Color(0xFF65DDF1),fontWeight=FontWeight.Bold)
+   sessions.forEach { row ->
+    Column(Modifier.fillMaxWidth().padding(vertical=5.dp),verticalArrangement=Arrangement.spacedBy(3.dp)) {
+     Text(row.getOrElse(0){""}+" · "+row.getOrElse(3){""},color=Color.White,fontWeight=FontWeight.Bold)
+     Text(row.getOrElse(4){""}+" · "+row.getOrElse(7){""}+" "+row.getOrElse(8){""}+" · "+row.getOrElse(9){""}+" min",color=Color(0xFF9CB1C9),fontSize=10.sp)
+     Text("Status: "+row.getOrElse(12){"REQUESTED"}+" · "+row.getOrElse(10){""},color=Color(0xFFFFC86B),fontSize=10.sp)
+     HorizontalDivider(color=Color(0xFF28425D))
+    }
+   }
+  }
+  CosmicPanel("NEXT INTELLIGENCE LAYERS","Planned — not active in this local increment") {
+   listOf("Multi-service package and linked appointment orchestration","Practitioner availability and double-booking resolver","Waitlist and timezone-aware reminders","Consent Vault and private/shared note separation","Client Universe portal and secure report sharing","AI journey suggestions with approval queue").forEach{Text("✧  "+it,color=Color(0xFFB9CBE0),fontSize=11.sp)}
+  }
+ }
 }
