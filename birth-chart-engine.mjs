@@ -4,6 +4,7 @@ import {
   CalculationFlag
 } from '@swisseph/node';
 import { deriveKP, deriveVedic } from './astrology-engine.mjs';
+import { calculateVimshottari } from './vimshottari-engine.mjs';
 
 const PLANETS = [
   ['Sun', Planet.Sun], ['Moon', Planet.Moon], ['Mercury', Planet.Mercury],
@@ -125,7 +126,7 @@ export function calculateBirthChart(input) {
   };
   if (system === 'KP') {
     const kp = deriveKP({ planets: Object.fromEntries(Object.entries(planets).map(([k,v])=>[k,v.longitude])), cusps });
-    return { ...base, kp: { ...kp, cuspLordTable: kp.cusps }, dashaAtBirth: vimshottariBirthBalance(planets.Moon.longitude, utc) };
+    return { ...base, kp: { ...kp, cuspLordTable: kp.cusps }, dasha: calculateVimshottari({ moonLongitude: planets.Moon.longitude, birthDateTime: utc, levels: 5, untilYears: 120 }) };
   }
   const vedic = deriveVedic({ planets: Object.fromEntries(Object.entries(planets).map(([k,v])=>[k,v.longitude])) });
   return { ...base, vedic: { ...vedic, ascendantVarga: deriveVedic({ planets: { Ascendant: asc } }).planets.Ascendant }, dashaAtBirth: vimshottariBirthBalance(planets.Moon.longitude, utc) };
