@@ -4,6 +4,7 @@ import rateLimit from 'express-rate-limit';
 import OpenAI from 'openai';
 import { deriveKP, deriveVedic } from './astrology-engine.mjs';
 import { calculateBirthChart } from './birth-chart-engine.mjs';
+import { deriveKPSignificators, evaluateKPPrediction } from './prediction-engine.mjs';
 
 const app = express();
 app.use(helmet());
@@ -65,7 +66,7 @@ app.post('/astro/vedic/derive', (req, res) => {
   try { res.json(deriveVedic(req.body || {})); }
   catch (error) { res.status(400).json({ error: error.message || 'Invalid Vedic input.' }); }
 });
-app.post('/astro/birth-chart', (req, res) => {
+app.post('/astro/kp/significators', (req, res) => {\n  try { res.json(deriveKPSignificators(req.body || {})); }\n  catch (error) { res.status(400).json({ error: error.message || 'Invalid KP significator input.' }); }\n});\napp.post('/astro/kp/predict', (req, res) => {\n  try { res.json(evaluateKPPrediction(req.body || {})); }\n  catch (error) { res.status(400).json({ error: error.message || 'Invalid KP prediction input.' }); }\n});\napp.post('/astro/birth-chart', (req, res) => {
   try {
     const chart = calculateBirthChart(req.body || {});
     res.json(chart);
