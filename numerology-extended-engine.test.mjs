@@ -12,7 +12,7 @@ test('Indian Ank Jyotish profile declares Mulank, Bhagyank and chosen name mappi
 test('Lo Shu grid uses the traditional arrangement and counts date digits', () => {
   const result = calculateLoShu({dateOfBirth:'1982-06-22'});
   assert.deepEqual(result.grid.map(row=>row.map(cell=>cell.number)),[[4,9,2],[3,5,7],[8,1,6]]);
-  assert.equal(result.counts['2'],2);
+  assert.equal(result.counts['2'],3);
   assert.equal(result.counts['0'],undefined);
 });
 test('Hebrew standard gematria sums Hebrew letter values', () => {
