@@ -416,3 +416,197 @@ Acceptance tests:
 - No recommendation requires purchase; user can decline.
 - Client cannot see private practitioner notes or another client's data.
 - Every recommendation is reproducible from versioned agent prompts, source set and safety rules.
+
+
+---
+
+# 15. World Crystal & Mineral Knowledge Programme — Global A–Z coverage
+
+**Status: DESIGN_ONLY / RESEARCH_BACKLOG.** This programme defines how ARYA will build a broad, maintained world catalogue. It is not a claim that every mineral has a crystal-therapy use, nor that all entries have already been researched or verified.
+
+## 15.1 Scope: what “all crystals in the world” means
+
+The catalogue must distinguish these classes rather than treating every name as a healing crystal:
+1. IMA-approved mineral species.
+2. Grandfathered/legacy mineral species and species with disputed or pending status.
+3. Mineral varieties (e.g. amethyst, citrine, rose quartz as quartz varieties).
+4. Gem materials and gem varieties (including materials that are not single mineral species).
+5. Rocks and aggregates (e.g. lapis lazuli, which is a rock composed of multiple minerals).
+6. Mineraloids and organic gem materials (e.g. opal, amber, jet, pearl).
+7. Synthetic, laboratory-grown, imitation, reconstructed, dyed, coated, heat-treated, irradiated or otherwise treated materials.
+8. Trade names, regional names, historical names, synonyms and misleading commercial labels.
+9. Meteorite and extraterrestrial materials where relevant, clearly classified separately.
+
+The current Mindat mineral species index reports 6,261 IMA-approved species at the time of research; the count changes as the IMA list is updated. Mindat's mineral-page documentation describes fields including formula, physical/optical/chemical properties, crystallography, relationships, health risks and references. These are mineralogical records, not crystal-healing evidence. Recheck the live count on each catalogue release rather than hard-coding it.
+
+## 15.2 Global A–Z catalogue goals
+
+- Import or reference the complete current IMA-approved species list and preserve IMA status, canonical name and stable identifiers.
+- Build a broad A–Z index for all valid species, synonyms, varieties, gem materials, rocks, mineraloids and trade names.
+- Prioritise enriched detailed profiles for all commonly traded, collected, worn or used-in-practice stones; then progressively enrich the long tail of rare mineral species.
+- A mineral may have a full mineralogical profile and still have **NO VERIFIED CRYSTAL-PRACTICE ASSOCIATION**.
+- Never manufacture a spiritual use merely to fill a catalogue field.
+- Track coverage metrics separately: species indexed, mineral profiles enriched, gem materials reviewed, traditions sourced, safety profiles reviewed, and practitioner-approved practice records.
+
+## 15.3 Required profile for each catalogue entry
+
+**Identity and naming**
+- Canonical name, IMA status, identifier, synonyms, aliases, historical/trade/region/language names.
+- Entry class (mineral species / variety / rock / mineraloid / organic / synthetic / treated / imitation / meteorite).
+- Parent mineral species or group; composition and formula; known substitutions and specimen variability.
+- Identity confidence and what tests are needed to distinguish lookalikes.
+
+**Mineralogy and crystallography**
+- Chemical formula and constituent elements.
+- Crystal system, space group and crystal habit where known.
+- Mohs hardness, cleavage, fracture, tenacity, specific gravity/density, lustre, transparency, streak and colour range.
+- Optical properties and diagnostic features where available.
+- Formation/geological setting, associated minerals, locality distribution and provenance.
+- Fluorescence, magnetism, radioactivity or other relevant special properties.
+- Common inclusions, treatments, enhancements, synthetic analogues and imitations.
+
+**Gem and practical information**
+- Jewellery suitability, durability, brittleness, heat/light/water sensitivity.
+- Cleaning and storage only when material-specific sources support the instruction.
+- Ethical sourcing, provenance limitations, environmental and labour concerns where documented.
+- Market/trade names and common misrepresentation warnings; no unverified price or rarity claims.
+
+**Crystal-practice knowledge (separate from mineral facts)**
+- Named tradition, lineage, region, period and practitioner/source.
+- Symbolic themes and intended reflective/spiritual uses in that tradition.
+- Chakra/colour/element/planet correspondences only when a named source documents them.
+- Suggested optional formats: carrying, display, meditation focus, journaling, altar, grid, jewellery or practitioner-led placement.
+- Source quotation/paraphrase location, edition/page/section, reviewer and licence.
+- Evidence classification: cultural/historical documentation, practitioner belief, anecdotal report, empirical study, clinical evidence.
+- Conflicting traditions and negative/absent evidence.
+- Explicit statement when no reliable tradition-specific source is available.
+
+**Safety**
+- Hazards by exposure route: ordinary intact handling, skin contact, cutting/grinding, dust/inhalation, ingestion, water contact, heat/light, radioactivity.
+- Composition-based hazard notes (e.g. lead, arsenic, mercury, copper, nickel, barium, uranium/thorium, asbestos-form minerals, silica dust).
+- Water solubility/reactivity, acid reactivity and specimen-specific unknowns.
+- Child/pet choking, sharp edge, breakage, jewellery metal allergy and hygiene concerns.
+- Conservative controls, reviewer, reference and last-reviewed date.
+- A “no known hazard” label must never be interpreted as “safe to ingest” or “safe in drinking water”.
+
+## 15.4 Tradition research matrix
+
+The research team may investigate and separately document, where credible traceable sources exist:
+- Modern Western crystal healing / contemporary crystal therapy authors and lineages.
+- Historical lapidary, gem lore, folklore and talismanic traditions.
+- Indian traditions and regional practices where primary texts or credible scholarly sources document a specific gem/mineral association.
+- Tibetan, Chinese, Japanese, Greco-Roman, Egyptian, Islamic-world and other cultural histories only with careful historical context and qualified sources.
+- Modern chakra-based crystal correspondences, keeping author/system variants separate.
+- Practitioner-specific protocols, only with explicit attribution and permission where required.
+
+Do not imply that modern commercial crystal correspondences are ancient universal teachings. Do not invent correspondences from colour, chemical composition, zodiac sign or intuition. Distinguish primary historical sources, later interpretations, contemporary practitioner systems and retail marketing copy.
+
+## 15.5 Remedy and intention mapping — non-clinical use only
+
+Build a searchable intention taxonomy such as:
+- calm reflection / meditation focus
+- grounding / steadiness
+- self-compassion / kindness
+- confidence / courage
+- communication / expression
+- study / concentration / learning
+- creativity / inspiration
+- transition / change / grief reflection
+- relationship intention / boundary reflection
+- abundance / work-goal motivation
+- spiritual reflection / ritual focus
+
+For each proposed match, store:
+- client-selected intention (not inferred diagnosis);
+- exact crystal identity and specimen certainty;
+- tradition and source that documents the association;
+- why the association matches the stated intention;
+- alternative crystals and no-crystal alternatives;
+- safe optional practice format;
+- cautions and disallowed methods;
+- evidence limitations and reviewer status.
+
+Do not map crystals to diseases, body organs, psychiatric diagnoses, trauma labels, fertility, pregnancy outcomes, pain treatment, medication changes, or medical prognoses. Medical astrology, chakra concepts and crystal traditions must not be used to create a clinical recommendation.
+
+## 15.6 Source and data acquisition policy
+
+Preferred source hierarchy:
+1. IMA-CNMNC official species lists and nomenclature updates.
+2. Mindat mineral pages and locality/reference records; record retrieval date and licence/terms.
+3. RRUFF Project, Handbook of Mineralogy, American Mineralogist Crystal Structure Database and peer-reviewed mineralogical literature.
+4. Smithsonian, national geological surveys, university museums and recognised mineralogical institutions.
+5. International Gem Society and qualified gemological/mineral safety references for handling and treatment cautions, cross-checked by a reviewer.
+6. Scholarly history/anthropology sources and primary texts for cultural/traditional uses.
+7. Named practitioner publications for contemporary spiritual associations, labelled practitioner tradition and independently reviewed.
+8. Retailer blogs/social media only as discovery leads, never as sole evidence for safety, mineral identity or health effects.
+
+Every source record must include author/organisation, title, edition/version, publication/update date, URL/DOI, access date, page/section, licence/permission, source type, exact claim supported, reviewer and verification state. Respect copyright and database terms; do not scrape restricted data or reproduce full books/course materials. Prefer API/download/licensed data or link-out references. If reuse rights are unclear, store a citation and minimal factual metadata rather than copying the source.
+
+## 15.7 Agent workflow for global research
+
+- Catalogue Ingestion Agent: imports names/IDs/status from permitted mineral datasets and flags duplicates.
+- Nomenclature Agent: reconciles synonyms, varieties, trade names and discredited names without erasing history.
+- Mineral Fact Agent: enriches physical, chemical, optical and crystallographic facts.
+- Gemology Agent: covers gem identity, treatments, imitations, durability and market terminology.
+- Cultural History Agent: researches attributed historical/lapidary uses with primary-source checks.
+- Crystal Tradition Agents: one agent per named contemporary tradition/lineage; no cross-tradition blending.
+- Practice Mapping Agent: maps documented associations to optional intention-led formats.
+- Toxicology & Safety Agent: checks all exposure routes and may veto a proposed use.
+- Evidence Review Agent: separates empirical evidence from metaphysical claims.
+- Copyright & Provenance Agent: verifies source access rights, attribution and traceability.
+- Independent Reviewer Agent: samples outputs, challenges claims and records disagreements.
+- Release Curator Agent: approves only records meeting the release threshold.
+
+Agent output is a research draft, never self-approval. Safety vetoes cannot be overruled by the intention or report agent.
+
+## 15.8 Record states and completeness
+
+- INDEXED — name and canonical identity recorded only.
+- MINERAL_PROFILE_PARTIAL — some mineralogical fields supported.
+- MINERAL_PROFILE_VERIFIED — mineralogical profile checked against suitable sources.
+- GEMOLOGY_REVIEW_REQUIRED — trade/treatment/identity questions remain.
+- TRADITION_SOURCE_PENDING — no adequate source for spiritual association.
+- TRADITION_SOURCE_VERIFIED — exact attributed tradition and source checked.
+- SAFETY_REVIEW_REQUIRED — exposure profile incomplete.
+- SAFETY_REVIEWED — material-specific safety reviewed.
+- PRACTITIONER_REVIEW_REQUIRED — practice suggestion awaits human review.
+- APPROVED_FOR_OPTIONAL_PRACTICE — optional non-clinical practice cleared within scope.
+- BLOCKED — hazardous, unidentified, unsupported or disallowed use.
+- RETIRED — superseded or invalid record.
+
+A record can be mineralogically verified while its spiritual association remains SOURCE_PENDING. Never collapse these states into one generic “verified” badge.
+
+## 15.9 Release plan and acceptance criteria
+
+Release 1 — Data architecture and A–Z index from permitted current mineral species source; aliases and entry classes; no healing claims.
+Release 2 — Enriched profiles for high-interest gemstones and commonly used crystal-practice materials.
+Release 3 — Safety coverage and treatment/identity warnings for the high-interest catalogue; block unsafe use cases.
+Release 4 — Tradition-by-tradition research, with source attribution and practitioner review.
+Release 5 — Intention matching, remedies and session workflows only for records with verified source and safety states.
+Release 6 — Progressive long-tail enrichment across all indexed species and annual IMA update cycle.
+
+Acceptance tests:
+- Every entry has a clear material class; a rock or trade name is not falsely labelled an IMA mineral species.
+- Synonyms resolve to canonical records without deleting the original user-facing term.
+- No spiritual association appears without named tradition and source.
+- No medical treatment, cure, diagnosis or disease-prevention claim is generated.
+- No ingestion, gem-water or unsafe exposure instructions are produced.
+- Unknown identity or incomplete safety data triggers a restriction, not a guess.
+- Each source claim can be traced to its exact reference and review date.
+- Conflicting sources remain visible.
+- Data reuse respects source licensing and copyright.
+- UI clearly differentiates indexed, partially enriched, verified, pending and blocked records.
+
+## 15.10 Initial external research references
+
+- Mindat, Mineral Species index: https://www.mindat.org/minerals.php — current IMA-approved species index; count is time-sensitive.
+- Mindat, Mineral Pages documentation: https://www.mindat.org/a/mineralpages — fields and distinction between mineral species, synonyms, varieties, rocks and other geomaterials.
+- IMA-CNMNC current mineral list: use the current official master list linked from the IMA-CNMNC site; revalidate at each release.
+- RRUFF Project: https://rruff.info/ — mineral species, chemistry, crystallography, Raman and reference resources; check dataset terms before reuse.
+- Smithsonian National Museum of Natural History, All Sorts of Quartz: https://naturalhistory.si.edu/education/teaching-resources/featured-collections/all-sorts-quartz — accessible mineralogical explanation and quartz varieties.
+- International Gem Society, Gemstone Toxicity Table: https://www.gemsociety.org/article/gemstone-toxicity-table/ — 280+ gem materials and exposure-route cautions; independent review required.
+- International Gem Society, Toxic and Radioactive Gems: https://www.gemsociety.org/article/toxic-and-radioactive-gems-safety-tips/ — chemical, radioactive and physical hazard routes.
+- WebMD, Crystal Therapy: https://www.webmd.com/vitamins/ai/ingredientmono-1228/crystal-therapy — states there is no good scientific evidence supporting therapeutic claims.
+- ASA/CAP, Health: Crystal Therapy (12 Oct 2022): https://www.asa.org.uk/advice-online/health-crystal-therapy.html — medical treatment claims require robust clinical trial evidence.
+
+**Evidence boundary:** WebMD and ASA/CAP do not establish that crystal therapy treats medical conditions; ARYA must not market it as such. Traditional symbolic use may be documented as belief, culture or reflective practice, not clinical efficacy.
