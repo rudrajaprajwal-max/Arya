@@ -1,0 +1,27 @@
+name: Astrology engine tests
+on:
+  pull_request:
+    paths:
+      - 'astrology-engine.mjs'
+      - 'astrology-engine.test.mjs'
+      - 'server.mjs'
+      - 'package.json'
+      - '.github/workflows/astrology-engine.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'astrology-engine.mjs'
+      - 'astrology-engine.test.mjs'
+      - 'server.mjs'
+      - 'package.json'
+      - '.github/workflows/astrology-engine.yml'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npm test
