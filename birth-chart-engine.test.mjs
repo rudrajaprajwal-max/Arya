@@ -34,6 +34,6 @@ test('rejects missing coordinates and invalid local date', () => {
   assert.throws(() => calculateBirthChart({ ...birth, date: '1982-02-30', system: 'KP' }), /Invalid calendar/);
 });
 
-test('KP mode refuses a non-Placidus house system', () => {
+test('KP mode refuses a non-Placidus house system (explicit profile validation)', () => {
   assert.throws(() => calculateBirthChart({ ...birth, system: 'KP', houseSystem: 'whole_sign' }), /requires Placidus/);
 });
