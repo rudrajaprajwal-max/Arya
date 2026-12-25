@@ -10,6 +10,7 @@ import { BRAIN_INSTRUCTIONS, BRAIN_MODULES, validateBrainRequest } from './arya-
 import { calculateNumerology } from './numerology-engine.mjs';
 import { getNumerologyProfiles } from './numerology-profiles.mjs';
 import { calculateIndianAnkJyotish, calculateLoShu, calculateHebrewGematria } from './numerology-extended-engine.mjs';
+import { deriveParashariGrahaDrishti, deriveJaiminiRashiDrishti, deriveJaiminiCharaKarakas } from './parashari-jaimini-engine.mjs';
 
 const app = express();
 app.use(helmet());
@@ -24,6 +25,9 @@ app.get('/v1/numerology/profiles', (_req, res) => res.json({ profiles: getNumero
 app.post('/v1/numerology/indian-ank-jyotish', (req, res) => { try { res.json(calculateIndianAnkJyotish(req.body || {})); } catch (error) { res.status(400).json({ error: error.message }); } });
 app.post('/v1/numerology/lo-shu', (req, res) => { try { res.json(calculateLoShu(req.body || {})); } catch (error) { res.status(400).json({ error: error.message }); } });
 app.post('/v1/numerology/gematria', (req, res) => { try { res.json(calculateHebrewGematria(req.body || {})); } catch (error) { res.status(400).json({ error: error.message }); } });
+app.post('/v1/astrology/parashari/graha-drishti', (req, res) => { try { res.json(deriveParashariGrahaDrishti(req.body || {})); } catch (error) { res.status(400).json({ error: error.message }); } });
+app.post('/v1/astrology/jaimini/rashi-drishti', (req, res) => { try { res.json(deriveJaiminiRashiDrishti(req.body || {})); } catch (error) { res.status(400).json({ error: error.message }); } });
+app.post('/v1/astrology/jaimini/chara-karakas', (req, res) => { try { res.json(deriveJaiminiCharaKarakas(req.body || {})); } catch (error) { res.status(400).json({ error: error.message }); } });
 app.post('/v1/brain/chat', async (req, res) => {
   const validated = validateBrainRequest(req.body || {});
   if (!validated.ok) return res.status(400).json({ error: validated.error });
