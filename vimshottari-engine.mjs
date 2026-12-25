@@ -40,9 +40,15 @@ function activeAt(nodes,instant) {
  for(const n of nodes) if(instant>=new Date(n.startUtc)&&instant<new Date(n.endUtc)) return n;
  return null;
 }
-function activePath(nodes,instant,result=[]) {
- const n=activeAt(nodes,instant); if(!n)return result;
- const {children,...item}=n;result.push(item);if(children)activePath(children,instant,result);return result;
+function resolveActivePath(nodes,instant,maxDepth) {
+ const result=[]; let candidates=nodes;
+ while(result.length<maxDepth) {
+  const n=activeAt(candidates,instant); if(!n)break;
+  const {children,...item}=n; result.push(item);
+  if(children) candidates=children;
+  else if(result.length<maxDepth) candidates=periodTree(new Date(n.startUtc),n.durationDays,n.lord,n.level+1,maxDepth,n.path);
+ }
+ return result;
 }
 export function calculateVimshottari({moonLongitude,birthDateTime,yearDays=DEFAULT_YEAR_DAYS,levels=5,untilYears=120}) {
  if(!Number.isFinite(moonLongitude)||moonLongitude<0||moonLongitude>=360) throw new Error("moonLongitude must be sidereal degrees in [0,360)");
