@@ -6,6 +6,7 @@ import { deriveKP, deriveVedic } from './astrology-engine.mjs';
 import { calculateBirthChart } from './birth-chart-engine.mjs';
 import { deriveKPSignificators, evaluateKPPrediction, evaluateKPLifePromise } from './prediction-engine.mjs';
 import { calculateVimshottari, getActiveVimshottari, predictVimshottari } from './vimshottari-engine.mjs';
+import { BRAIN_INSTRUCTIONS, BRAIN_MODULES, validateBrainRequest } from './arya-brain.mjs';
 
 const app = express();
 app.use(helmet());
@@ -15,6 +16,23 @@ const port = Number(process.env.PORT || 3000);
 const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 app.get('/health', (_req, res) => res.json({ ok: true, service: 'ARYA AI backend' }));
+app.get('/v1/modules', (_req, res) => res.json({ modules: BRAIN_MODULES }));
+app.post('/v1/brain/chat', async (req, res) => {
+  const validated = validateBrainRequest(req.body || {});
+  if (!validated.ok) return res.status(400).json({ error: validated.error });
+  try {
+    const response = await client.responses.create({
+      model: process.env.OPENAI_MODEL || 'gpt-4.1-mini',
+      instructions: BRAIN_INSTRUCTIONS + (validated.language === 'bn' ? '\\nReply in Bengali unless the user requests another language.' : validated.language === 'en' ? '\\nReply in English unless the user requests another language.' : ''),
+      input: validated.messages,
+      max_output_tokens: 1200
+    });
+    res.json({ reply: response.output_text || 'এই মুহূর্তে উত্তর তৈরি করা যায়নি।', model: process.env.OPENAI_MODEL || 'gpt-4.1-mini' });
+  } catch (error) {
+    console.error('ARYA brain request failed:', { name: error?.name, status: error?.status, code: error?.code });
+    res.status(502).json({ error: 'AI service request failed.' });
+  }
+});
 app.post('/chat', async (req, res) => {
   try {
     const message = String(req.body?.message || '').trim();
