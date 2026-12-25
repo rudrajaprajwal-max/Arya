@@ -6,6 +6,12 @@ import { deriveKP, deriveVedic } from './astrology-engine.mjs';
 import { calculateBirthChart } from './birth-chart-engine.mjs';
 import { deriveKPSignificators, evaluateKPPrediction, evaluateKPLifePromise } from './prediction-engine.mjs';
 import { calculateVimshottari, getActiveVimshottari, predictVimshottari } from './vimshottari-engine.mjs';
+import { BRAIN_INSTRUCTIONS, BRAIN_MODULES, validateBrainRequest } from './arya-brain.mjs';
+import { calculateNumerology } from './numerology-engine.mjs';
+import { getNumerologyProfiles } from './numerology-profiles.mjs';
+import { calculateIndianAnkJyotish, calculateLoShu, calculateHebrewGematria } from './numerology-extended-engine.mjs';
+import { deriveParashariGrahaDrishti, deriveJaiminiRashiDrishti, deriveJaiminiCharaKarakas } from './parashari-jaimini-engine.mjs';
+import { getIndianReportLanguages, resolveIndianReportLanguage } from './report-languages.mjs';
 
 const app = express();
 app.use(helmet());
@@ -15,6 +21,32 @@ const port = Number(process.env.PORT || 3000);
 const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 app.get('/health', (_req, res) => res.json({ ok: true, service: 'ARYA AI backend' }));
+app.get('/v1/modules', (_req, res) => res.json({ modules: BRAIN_MODULES }));
+app.get('/v1/reports/languages', (_req, res) => res.json({ languages: getIndianReportLanguages(), count: getIndianReportLanguages().length }));
+app.post('/v1/reports/language/resolve', (req, res) => { try { res.json({ language: resolveIndianReportLanguage(req.body?.language) }); } catch (error) { res.status(400).json({ error: error.message }); } });
+app.get('/v1/numerology/profiles', (_req, res) => res.json({ profiles: getNumerologyProfiles() }));
+app.post('/v1/numerology/indian-ank-jyotish', (req, res) => { try { res.json(calculateIndianAnkJyotish(req.body || {})); } catch (error) { res.status(400).json({ error: error.message }); } });
+app.post('/v1/numerology/lo-shu', (req, res) => { try { res.json(calculateLoShu(req.body || {})); } catch (error) { res.status(400).json({ error: error.message }); } });
+app.post('/v1/numerology/gematria', (req, res) => { try { res.json(calculateHebrewGematria(req.body || {})); } catch (error) { res.status(400).json({ error: error.message }); } });
+app.post('/v1/astrology/parashari/graha-drishti', (req, res) => { try { res.json(deriveParashariGrahaDrishti(req.body || {})); } catch (error) { res.status(400).json({ error: error.message }); } });
+app.post('/v1/astrology/jaimini/rashi-drishti', (req, res) => { try { res.json(deriveJaiminiRashiDrishti(req.body || {})); } catch (error) { res.status(400).json({ error: error.message }); } });
+app.post('/v1/astrology/jaimini/chara-karakas', (req, res) => { try { res.json(deriveJaiminiCharaKarakas(req.body || {})); } catch (error) { res.status(400).json({ error: error.message }); } });
+app.post('/v1/brain/chat', async (req, res) => {
+  const validated = validateBrainRequest(req.body || {});
+  if (!validated.ok) return res.status(400).json({ error: validated.error });
+  try {
+    const response = await client.responses.create({
+      model: process.env.OPENAI_MODEL || 'gpt-4.1-mini',
+      instructions: BRAIN_INSTRUCTIONS + (validated.language === 'bn' ? '\\nReply in Bengali unless the user requests another language.' : validated.language === 'en' ? '\\nReply in English unless the user requests another language.' : ''),
+      input: validated.messages,
+      max_output_tokens: 1200
+    });
+    res.json({ reply: response.output_text || 'এই মুহূর্তে উত্তর তৈরি করা যায়নি।', model: process.env.OPENAI_MODEL || 'gpt-4.1-mini' });
+  } catch (error) {
+    console.error('ARYA brain request failed:', { name: error?.name, status: error?.status, code: error?.code });
+    res.status(502).json({ error: 'AI service request failed.' });
+  }
+});
 app.post('/chat', async (req, res) => {
   try {
     const message = String(req.body?.message || '').trim();
@@ -59,6 +91,10 @@ PRACTICE AND BUSINESS:
 });
 // Deterministic astrology derivations from caller-supplied longitudes.
 // These routes do not calculate ephemeris positions or Placidus cusps.
+app.post('/v1/numerology/calculate', (req, res) => {
+  try { res.json(calculateNumerology(req.body || {})); }
+  catch (error) { res.status(400).json({ error: error.message || 'Invalid numerology input.' }); }
+});
 app.post('/astro/kp/derive', (req, res) => {
   try { res.json(deriveKP(req.body || {})); }
   catch (error) { res.status(400).json({ error: error.message || 'Invalid KP input.' }); }
