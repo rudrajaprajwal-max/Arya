@@ -111,6 +111,12 @@ private fun PracticeDesk() {
     var question by remember { mutableStateOf("") }
     var notes by remember { mutableStateOf("") }
     var answer by remember { mutableStateOf("") }
+    var latitude by remember { mutableStateOf("") }
+    var longitude by remember { mutableStateOf("") }
+    var tzOffset by remember { mutableStateOf("330") }
+    var chartResult by remember { mutableStateOf("") }
+    var chartBusy by remember { mutableStateOf(false) }
+    var chartError by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
@@ -131,6 +137,49 @@ private fun PracticeDesk() {
                         F("Date of birth (YYYY-MM-DD)", dob) { dob = it }
                         F("Birth time (HH:MM, exact/approx)", birthTime) { birthTime = it }
                         F("Birth place (city, country)", birthPlace) { birthPlace = it }
+                        F("Latitude (decimal; Kolkata 22.5726)", latitude) { latitude = it }
+                        F("Longitude (decimal; Kolkata 88.3639)", longitude) { longitude = it }
+                        F("Timezone offset minutes east of UTC (India 330)", tzOffset) { tzOffset = it }
+                        Button(
+                            enabled = dob.isNotBlank() && birthTime.isNotBlank() && latitude.toDoubleOrNull() != null && longitude.toDoubleOrNull() != null && !chartBusy,
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = {
+                                chartBusy = true; chartError = ""; chartResult = ""
+                                scope.launch {
+                                    try {
+                                        chartResult = withContext(Dispatchers.IO) {
+                                            val payload = JSONObject()
+                                                .put("system", if (mode == "KP Astrology") "KP" else "VEDIC")
+                                                .put("date", dob.trim())
+                                                .put("time", birthTime.trim())
+                                                .put("timezoneOffsetMinutes", tzOffset.toIntOrNull() ?: 330)
+                                                .put("latitude", latitude.toDouble())
+                                                .put("longitude", longitude.toDouble())
+                                                .put("placeLabel", birthPlace)
+                                                .put("ayanamsha", if (mode == "KP Astrology") "krishnamurti" else "lahiri")
+                                                .put("nodeMode", "mean")
+                                                .put("houseSystem", if (mode == "KP Astrology") "placidus" else "whole_sign")
+                                            val connection = URL("https://arya-3xjh.onrender.com/astro/birth-chart").openConnection() as HttpURLConnection
+                                            try {
+                                                connection.requestMethod = "POST"
+                                                connection.connectTimeout = 20000
+                                                connection.readTimeout = 90000
+                                                connection.doOutput = true
+                                                connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                                                connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+                                                val code = connection.responseCode
+                                                val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+                                                val body = stream.bufferedReader().use { it.readText() }
+                                                if (code !in 200..299) throw IllegalStateException(JSONObject(body).optString("error", "Calculation failed ($code)"))
+                                                JSONObject(body).toString(2)
+                                            } finally { connection.disconnect() }
+                                        }
+                                    } catch (e: Exception) {
+                                        chartError = "Chart calculation failed: ${e.message ?: "Please check birth data."}"
+                                    } finally { chartBusy = false }
+                                }
+                            }
+                        ) { Text(if (chartBusy) "Calculating birth chart…" else "Calculate full birth chart") }
                     }
                     F("Client's main question", question) { question = it }
                     F("Practitioner notes (avoid sensitive identifiers)", notes) { notes = it }
@@ -171,6 +220,14 @@ private fun PracticeDesk() {
                             }
                         }
                     ) { Text(if (busy) "ARYA is preparing…" else "Generate consultation support") }
+                }
+            }
+            if (chartError.isNotBlank()) item { Text(chartError, color = MaterialTheme.colorScheme.error) }
+            if (chartResult.isNotBlank()) item {
+                BoxCard {
+                    Text("Calculated birth chart", color = Color(0xFFE5C98E), fontWeight = FontWeight.Bold)
+                    Text(chartResult, color = Color.White, fontSize = 10.sp)
+                    Text("Calculation uses Swiss Ephemeris. Confirm birthplace coordinates, historical time-zone offset and ayanamsha before relying on the chart.", color = Color.LightGray, fontSize = 11.sp)
                 }
             }
             if (error.isNotBlank()) item { Text(error, color = MaterialTheme.colorScheme.error) }
