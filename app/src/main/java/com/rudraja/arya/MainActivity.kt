@@ -933,6 +933,10 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
  var longitude by remember { mutableStateOf("") }
  var accuracy by remember { mutableStateOf("Exact / documented") }
  var refresh by remember { mutableIntStateOf(0) }
+ var chartText by remember { mutableStateOf("") }
+ var chartError by remember { mutableStateOf("") }
+ var chartBusy by remember { mutableStateOf(false) }
+ val scope = rememberCoroutineScope()
  val profiles=remember(refresh){db.rows("birth_profiles")}
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
   Heading("ASTROLOGY INTELLIGENCE","Birth Profile Centre · জন্মতথ্য সংরক্ষণ")
@@ -970,8 +974,29 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
     }
    }
   }
-  CosmicPanel("CHART ENGINE STATUS","Calculation engine is not connected in this build") {
-   Text("Birth profiles can be saved locally. D1/D2/D9/D10, KP cusp/sub-lord, Nakshatra, Dasha and transit calculations are not yet implemented or verified. Do not treat this screen as a chart calculator.",color=Color(0xFFFFC86B),fontSize=11.sp)
+  CosmicPanel("BIRTH CHART CALCULATOR","Swiss Ephemeris · Vedic") {
+   Text("প্রথমে উপরের profile-এ Latitude ও Longitude যোগ করে Save করো। তারপর সংরক্ষিত তথ্য থেকে chart হিসাব করা যাবে।",color=Color(0xFFB9CBE0),fontSize=11.sp)
+   Button(enabled=profiles.isNotEmpty() && !chartBusy && profiles.firstOrNull()?.getOrNull(6)?.toDoubleOrNull()!=null && profiles.firstOrNull()?.getOrNull(7)?.toDoubleOrNull()!=null,onClick={
+    val p=profiles.first()
+    val date=p.getOrElse(1){""}; val time=p.getOrElse(2){""}; val tz=p.getOrElse(5){"Asia/Kolkata"}
+    val lat=p.getOrElse(6){""}.toDoubleOrNull(); val lon=p.getOrElse(7){""}.toDoubleOrNull()
+    if(lat==null || lon==null){chartError="এই profile-এ valid latitude/longitude নেই।";return@Button}
+    chartBusy=true;chartError="";chartText=""
+    scope.launch {
+     try {
+      chartText=withContext(Dispatchers.IO) {
+       val local=java.time.LocalDateTime.parse(date+"T"+time)
+       val offset=java.time.ZoneId.of(tz).rules.getOffset(local).totalSeconds/60
+       val payload=JSONObject().put("system","VEDIC").put("date",date).put("time",time).put("timezoneOffsetMinutes",offset).put("latitude",lat).put("longitude",lon).put("placeLabel",p.getOrElse(3){""}+", "+p.getOrElse(4){""}).put("ayanamsha","lahiri").put("nodeMode","mean").put("houseSystem","whole_sign")
+       postAryaJson("/astro/birth-chart",payload).toString(2)
+      }
+     } catch(e:Exception){chartError=e.message?:"Chart calculation failed."}
+     finally{chartBusy=false}
+    }
+   },modifier=Modifier.fillMaxWidth()){Text(if(chartBusy)"CALCULATING…" else "CALCULATE VEDIC BIRTH CHART")}
+   if(chartError.isNotBlank()) Text(chartError,color=MaterialTheme.colorScheme.error,fontSize=11.sp)
+   if(chartText.isNotBlank()) Text(chartText,color=Color.White,fontSize=10.sp)
+   Text("এই বাটন সর্বশেষ সংরক্ষিত profile-এর Vedic chart হিসাব করে। KP calculation-এর জন্য Practice Desk ব্যবহার করো। জন্মসময় ও timezone যাচাই করে ফলাফল ব্যবহার করবে।",color=Color(0xFFFFC86B),fontSize=10.sp)
   }
  }
 }
