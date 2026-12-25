@@ -16,6 +16,10 @@ import android.util.Base64
 import java.security.SecureRandom
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
+import javax.crypto.Cipher
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.SecretKeySpec
+import java.io.ByteArrayOutputStream
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -167,6 +171,56 @@ private class RecordsDb(ctx: Context): SQLiteOpenHelper(ctx,"arya_records.db",nu
   }
  }
 }
+@Composable private fun SecurityBackupCentre() {
+ val ctx=androidx.compose.ui.platform.LocalContext.current
+ var passphrase by remember { mutableStateOf("") }
+ var status by remember { mutableStateOf("No backup created yet.") }
+ var busy by remember { mutableStateOf(false) }
+ val scope=rememberCoroutineScope()
+ val picker=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+  if(uri==null){status="Backup cancelled.";busy=false}
+  else {
+   scope.launch {
+    try {
+     val message=withContext(Dispatchers.IO) {
+      val dbFile=ctx.getDatabasePath("arya_records.db")
+      require(dbFile.exists()) { "Local database file not found." }
+      val salt=ByteArray(16).also{SecureRandom().nextBytes(it)}
+      val iv=ByteArray(12).also{SecureRandom().nextBytes(it)}
+      val spec=PBEKeySpec(passphrase.toCharArray(),salt,210000,256)
+      val key=SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+      spec.clearPassword()
+      val cipher=Cipher.getInstance("AES/GCM/NoPadding")
+      cipher.init(Cipher.ENCRYPT_MODE,SecretKeySpec(key,"AES"),GCMParameterSpec(128,iv))
+      val encrypted=cipher.doFinal(dbFile.readBytes())
+      val output=ByteArrayOutputStream()
+      output.write("RUDRAJA-BACKUP-1".toByteArray(Charsets.US_ASCII))
+      output.write(salt);output.write(iv);output.write(encrypted)
+      ctx.contentResolver.openOutputStream(uri)?.use{it.write(output.toByteArray())} ?: error("Cannot open selected destination.")
+      "Encrypted backup created. Keep the passphrase safe; it cannot be recovered."
+     }
+     status=message;passphrase=""
+    } catch(e:Exception){status="Backup failed: "+(e.message?: "Unknown error")}
+    finally{busy=false}
+   }
+  }
+ }
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+  Heading("SECURITY COMMAND CENTRE","Local privacy · Encrypted export")
+  CosmicPanel("ENCRYPTED DATABASE BACKUP","AES-256-GCM · PBKDF2-HMAC-SHA256 · 210,000 iterations") {
+   Text("এটি বর্তমান SQLite database-এর encrypted export তৈরি করবে। Backup খুলতে একই passphrase লাগবে। Passphrase হারালে backup উদ্ধার করা যাবে না।",color=Color(0xFFB9CBE0),fontSize=11.sp)
+   OutlinedTextField(passphrase,{passphrase=it},modifier=Modifier.fillMaxWidth(),label={Text("Backup passphrase (minimum 12 characters)")},singleLine=true)
+   Button(enabled=passphrase.length>=12&&!busy,onClick={busy=true;picker.launch("RUDRAJA-encrypted-backup.rjb")},modifier=Modifier.fillMaxWidth()){Text(if(busy)"PREPARING…" else "CREATE ENCRYPTED BACKUP")}
+   Text(status,color=if(status.startsWith("Backup failed"))MaterialTheme.colorScheme.error else Color(0xFF65DDF1),fontSize=11.sp)
+  }
+  CosmicPanel("SECURITY STATUS","Important limitations") {
+   Text("• Export backup is encrypted; the live SQLite database on this device is not yet SQLCipher-encrypted.",color=Color(0xFFFFC86B),fontSize=11.sp)
+   Text("• Encrypted backup restore is not implemented in this version. Keep the original database and do not delete it.",color=Color(0xFFFFC86B),fontSize=11.sp)
+   Text("• Do not store real medical, psychology or highly sensitive client data until database encryption, restore testing and consent controls are complete.",color=Color(0xFFB9CBE0),fontSize=11.sp)
+  }
+ }
+}
+
 @Composable private fun MetricTile(label:String,value:String,tint:Color,modifier:Modifier=Modifier) {
  Card(modifier,shape=MaterialTheme.shapes.large,colors=CardDefaults.cardColors(containerColor=Color(0xFF12253A)),border=androidx.compose.foundation.BorderStroke(1.dp,tint.copy(alpha=.42f))) {
   Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) { Text(label,color=Color(0xFF8FA8C2),fontSize=8.sp,fontWeight=FontWeight.Bold);Text(value,color=tint,fontSize=18.sp,fontWeight=FontWeight.ExtraBold) }
