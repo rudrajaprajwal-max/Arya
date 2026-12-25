@@ -10,7 +10,7 @@ on:
       - 'package.json'
       - '.github/workflows/astrology-engine.yml'
   push:
-    branches: [main]
+    branches: [main, feature/arya-astrology-knowledge-base]
     paths:
       - 'astrology-engine.mjs'
       - 'astrology-engine.test.mjs'
