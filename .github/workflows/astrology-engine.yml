@@ -5,11 +5,11 @@ on:
       - 'astrology-engine.mjs'
       - 'birth-chart-engine.mjs'
       - 'birth-chart-engine.test.mjs'
-      - 'prediction-engine.mjs'
-      - 'prediction-engine.test.mjs'
       - 'astrology-engine.test.mjs'
       - 'prediction-engine.mjs'
       - 'prediction-engine.test.mjs'
+      - 'vimshottari-engine.mjs'
+      - 'vimshottari-engine.test.mjs'
       - 'server.mjs'
       - 'package.json'
       - '.github/workflows/astrology-engine.yml'
@@ -18,6 +18,12 @@ on:
     paths:
       - 'astrology-engine.mjs'
       - 'astrology-engine.test.mjs'
+      - 'prediction-engine.mjs'
+      - 'prediction-engine.test.mjs'
+      - 'vimshottari-engine.mjs'
+      - 'vimshottari-engine.test.mjs'
+      - 'birth-chart-engine.mjs'
+      - 'birth-chart-engine.test.mjs'
       - 'server.mjs'
       - 'package.json'
       - '.github/workflows/astrology-engine.yml'
@@ -30,4 +36,5 @@ jobs:
         with:
           node-version: 20
       - run: npm install
+      - run: node --check server.mjs
       - run: npm test
