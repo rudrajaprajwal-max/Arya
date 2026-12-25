@@ -130,4 +130,5 @@ export function evaluateKPLifePromise(input) {
   caveat:"This is an auditable rule-profile implementation, not a complete universal KP judgement. House mappings and significator hierarchy can vary by practitioner/school. Supply validated chart-derived significators and document the chosen KP convention."
 };
 }
-\nexport const predictionTopics=Object.keys(EVENT_PROFILES);
+
+export const predictionTopics=Object.keys(EVENT_PROFILES);
