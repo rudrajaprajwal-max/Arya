@@ -61,6 +61,16 @@ function vimshottariBirthBalance(moonLongitude, utcDate) {
 function housePositions(longitude, ascendant) {
   return Math.floor(norm(longitude - ascendant) / 30) + 1;
 }
+function houseByCusps(longitude, cusps) {
+  for (let i = 1; i <= 12; i++) {
+    const start = norm(cusps[i]);
+    const end = norm(cusps[i === 12 ? 1 : i + 1]);
+    const span = norm(end - start);
+    const offset = norm(longitude - start);
+    if (offset < span || (span === 0 && offset === 0)) return i;
+  }
+  return null;
+}
 
 export function calculateBirthChart(input) {
   const { utc, local, jd } = validateBirthInput(input);
@@ -110,7 +120,7 @@ export function calculateBirthChart(input) {
     julianDayUT: round(jd), ayanamsha: ayanamshaKey, ayanamshaDegrees: round(ayanamsha),
     nodeMode, houseSystem: houseKey, ascendant: ascData, midheaven: mcData,
     planets, houseCusps: cusps,
-    wholeSignHouseOfPlanet: Object.fromEntries(Object.entries(planets).map(([name,p])=>[name,housePositions(p.longitude,asc)])),
+    planetHouse: Object.fromEntries(Object.entries(planets).map(([name,p])=>[name, system === 'KP' ? houseByCusps(p.longitude, cusps) : housePositions(p.longitude,asc)])),
     notes: ['Longitude positions are geocentric apparent ecliptic positions from Swiss Ephemeris.', 'House cusps are calculated in the selected house system and shifted by the selected sidereal ayanamsha.', 'House placement labels use whole-sign counting from the sidereal Ascendant; KP house occupation must use the actual Placidus cusp intervals.']
   };
   if (system === 'KP') {
