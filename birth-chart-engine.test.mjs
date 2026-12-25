@@ -17,7 +17,7 @@ test('KP birth chart calculates planets, Placidus cusps and KP lords', () => {
   assert.ok(chart.kp.planets.Sun.starLord);
   assert.ok(chart.kp.planets.Sun.subLord);
   assert.ok(chart.kp.cusps[1].subLord);
-  assert.ok(chart.dashaAtBirth.birthMahadasha);
+  assert.ok(chart.dasha.birthMahadasha);\n  assert.equal(chart.dasha.activeAtBirth.length, 5);
 });
 
 test('Vedic birth chart calculates Lahiri positions and vargas', () => {
