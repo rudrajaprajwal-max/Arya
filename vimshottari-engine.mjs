@@ -58,7 +58,7 @@ export function calculateVimshottari({moonLongitude,birthDateTime,yearDays=DEFAU
  const elapsedYears=mdLord.years*fractionElapsed;
  const mdStart=addDays(birth,-elapsedYears*yearDays);
  const horizon=addDays(birth,untilYears*yearDays);
- const mdTree=periodTree(mdStart,mdLord.years*yearDays,mdLord.lord,1,levels);
+
  // Build successive MDs from birth-MD start until requested horizon, preserving exact sequence.
  const mahadashas=[];let cursor=mdStart;let idx=lordIndex(mdLord.lord);
  for(let guard=0;guard<30 && cursor<horizon;guard++){
@@ -66,7 +66,7 @@ export function calculateVimshottari({moonLongitude,birthDateTime,yearDays=DEFAU
    const clippedStart=cursor<birth?birth:cursor;
    if(end>birth) {
      const item={level:1,lord:entry.lord,startUtc:cursor.toISOString(),endUtc:end.toISOString(),durationDays:round(days),durationYears:entry.years,path:[entry.lord]};
-     if(levels>1)item.children=periodTree(cursor,days,entry.lord,2,levels,item.path);
+     if(levels>1)item.children=periodTree(cursor,days,entry.lord,2,Math.min(levels,2),item.path);
      mahadashas.push(item);
    }
    cursor=end;idx=(idx+1)%9;
