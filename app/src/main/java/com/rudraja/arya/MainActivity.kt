@@ -229,6 +229,7 @@ private class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appCo
    scope.launch {
     try {
      val message=withContext(Dispatchers.IO) {
+      db.writableDatabase.rawQuery("PRAGMA wal_checkpoint(FULL)",null).use { }
       val dbFile=ctx.getDatabasePath("arya_records.db")
       require(dbFile.exists()) { "Local database file not found." }
       val salt=ByteArray(16).also{SecureRandom().nextBytes(it)}
