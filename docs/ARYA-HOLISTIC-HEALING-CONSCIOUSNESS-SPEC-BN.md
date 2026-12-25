@@ -664,3 +664,164 @@ Client Space exposes only approved knowledge and practitioner-approved shared co
 
 ## Acceptance tests
 A new web page cannot become verified knowledge automatically; every published factual claim has traceable provenance; conflicting traditions remain separate; safety can block an unsafe remedy; client data is excluded from public research by default; every new agent/prompt/policy/dependency/code change requires owner approval; every improvement has evaluation, version, audit and rollback; research activity is never misrepresented as validated or deployed functionality.
+
+
+---
+
+# 17. ARYA Maximum Security Architecture — Owner Approval Required
+
+**Product decision:** Maximum Security profile selected. Every important change requires explicit Owner approval.
+**Status:** DESIGN_ONLY. This is a security architecture and implementation plan, not evidence that controls are already deployed or tested.
+
+## 17.1 Security principles and threat model
+
+- Zero Trust: authenticate and authorise every request; never trust a network, device, user, service or AI agent merely because it is inside the system.
+- Least privilege and deny-by-default access.
+- Separate identities, credentials, data scopes and execution environments for Owner, staff, practitioners, clients, services and AI agents.
+- Assume credential theft, malicious insiders, compromised devices, prompt injection, supply-chain compromise, data exfiltration, ransomware, API abuse and accidental disclosure are possible.
+- Minimise collected data; separate identity, health/psychology, astrology, healing, finance and operational records.
+- Security controls must be measurable, independently tested and recoverable.
+
+## 17.2 Identity, authentication and session control
+
+- Owner account: phishing-resistant passkey/WebAuthn where supported, plus recovery factors stored separately; MFA mandatory for privileged access.
+- Staff/practitioner accounts: individual identities, MFA, role and workspace assignment, least privilege, periodic access review and immediate revocation on departure.
+- Client accounts: passkey or secure authentication options; step-up verification for sensitive exports, profile changes and payment/refund requests.
+- Six-digit app PIN is only a local convenience unlock, not the sole account authenticator. Store a salted, memory-hard verifier (e.g. Argon2id) on the server where appropriate; protect local unlock secrets with Android Keystore-backed cryptographic operations. Enforce attempt throttling, exponential delay and secure recovery.
+- Biometrics unlock a Keystore-protected key; do not store biometric templates in ARYA.
+- Short-lived access tokens, rotating refresh tokens, secure token storage, session binding where practical, device/session inventory and owner ability to revoke any session.
+- Re-authentication/step-up MFA for privileged changes, exports, role grants, secret rotation, payment operations and recovery setting changes.
+- Recovery must not rely on easily guessed personal questions. Recovery events trigger notifications and audit records.
+
+## 17.3 Data classification and cryptography
+
+Classification:
+- Public: approved public knowledge and published content.
+- Internal: operational configuration and non-sensitive business information.
+- Confidential: client identity, appointment, practitioner and business records.
+- Restricted: medical/psychology records, private practitioner notes, birth data, session transcripts, payment/security secrets and authentication recovery material.
+
+Controls:
+- TLS 1.3 (or strongest supported secure transport) for network traffic; certificate validation and secure configuration.
+- Server-side envelope encryption using managed KMS/HSM-backed keys; separate keys by environment and data domain, with rotation and access audit.
+- Android Keystore-backed keys for device-local protected data; encrypted local database and encrypted files; no plaintext sensitive cache, logs, notifications or backups.
+- Field- or record-level encryption for the most sensitive fields where feasible; minimise metadata leakage.
+- Encrypted backups with separately controlled keys, immutable/offline recovery copy, retention policy and regularly tested restore.
+- Secrets never embedded in APK, web bundle, source code, logs, analytics or client-visible configuration. Use a managed server-side secrets manager and short-lived workload identity.
+- Never log passwords, tokens, raw health records, private notes, payment card data or secret values.
+
+## 17.4 Authorisation and tenant isolation
+
+- Server-side RBAC plus attribute-based checks (ABAC) on every API request; UI hiding is not security.
+- Workspace/tenant isolation enforced at service and database layers, with row-level controls where supported.
+- Explicitly separate Operator and Client APIs/DTOs. Client APIs use allow-listed response fields only.
+- Private practitioner notes, internal safety flags, other clients' records and unpublished agent findings are never included in Client responses.
+- Purpose-bound, versioned, revocable consent is checked before cross-domain access and AI context retrieval.
+- Service-to-service and agent-to-tool calls use scoped service identities and short-lived credentials.
+- Deny by default when identity, tenant, consent, purpose or permission cannot be established.
+- Export, bulk search, report sharing, role changes and cross-domain access require additional checks and audit.
+
+## 17.5 AI agent and autonomous research security
+
+- Each agent receives a distinct workload identity, narrowly scoped tools, read/write permissions, data classification ceiling, rate limits and execution budget.
+- Research agents use isolated workers/sandboxes, egress allow-lists, file-type validation, malware scanning and no access to client databases by default.
+- Retrieved web pages, PDFs, emails, repository text and user-provided documents are untrusted data, never system instructions. Defend against prompt injection, tool hijacking, data exfiltration and poisoned sources.
+- Separate retrieval indexes by domain, tenant and sensitivity; enforce permission filtering before content enters an AI prompt.
+- Redact secrets and personal data before external model calls; use synthetic/de-identified data for evaluation. Do not send restricted client data to public research agents.
+- Tool calls are schema-validated, allow-listed and policy checked. No arbitrary shell, SQL, network or file-system access for general research agents.
+- Agent outputs are drafts. They cannot grant permissions, change security policy, publish high-risk knowledge, modify production code, deploy, merge, issue refunds or move funds.
+- Agent/model/prompt/tool versions, source references, approvals and relevant security events are auditable.
+- A safety agent may block an action; no other agent can override the block.
+
+## 17.6 Owner approval and change governance
+
+Explicit Owner approval is required before:
+- creating or activating an agent or granting it new permissions;
+- changing authentication, authorisation, encryption, privacy, consent or retention policy;
+- adding a new external connector, data processor, model provider or outbound data route;
+- changing source trust tiers or publishing high-risk knowledge;
+- changing calculation engines, remedy protocols, clinical workflows or professional scope;
+- changing finance rules, payment gateway configuration, refunds, payouts or settlement operations;
+- merging to protected branches, releasing APK/web builds, changing production infrastructure or deploying;
+- changing backup/recovery policy or security monitoring rules.
+
+Approval flow: PROPOSED → RISK_CLASSIFIED → TESTED_IN_SANDBOX → INDEPENDENT_REVIEW → OWNER_APPROVAL → SIGNED_CHANGESET → STAGED_RELEASE → POST-DEPLOY_VALIDATION → ACTIVE.
+
+- Approval must be authenticated, explicit, scoped to a specific version/diff, time-stamped and recorded.
+- No pre-checked consent, blanket approval, silent activation or approval inferred from inactivity.
+- Emergency containment may automatically disable a compromised session, agent or integration under pre-approved policy; it must not silently weaken controls or activate a replacement.
+- Every approved change has a rollback plan and previous known-good version.
+
+## 17.7 Payment and finance controls
+
+- Payment provider secrets live only in server-side secret storage; test and live environments are fully separated.
+- Server creates orders; client never supplies authoritative amount, currency, status or settlement outcome.
+- Verify payment signatures and webhook signatures on the raw request body; deduplicate webhook event IDs; reconcile provider status before fulfilment.
+- Maker-checker approval for refunds, manual adjustments, payouts, bank-detail changes and high-value exceptions.
+- No AI agent can initiate or approve a money movement by itself.
+- Payment card data should remain with a compliant payment provider; ARYA must not store PAN/CVV.
+- Immutable financial audit trail and ledger reversals rather than destructive edits.
+
+## 17.8 Device, app and API hardening
+
+- Android: Keystore, encrypted local storage, exported-component minimisation, intent validation, network security config, certificate validation, secure WebView policy, backup exclusions and release signing.
+- Web: secure, HttpOnly, SameSite cookies where applicable; CSRF protection; strict CSP; XSS-safe rendering; secure CORS allow-list; dependency and build integrity checks.
+- APIs: schema validation, object-level authorisation, rate limits, abuse detection, idempotency, request size limits, safe error messages and versioned contracts.
+- Do not rely solely on root/jailbreak detection or client-side checks; treat them as risk signals only.
+- Prevent sensitive content from appearing in screenshots/recents where supported and appropriate, without blocking accessibility unnecessarily.
+
+## 17.9 Monitoring, incident response and emergency lockdown
+
+- Centralised tamper-evident audit/security events with restricted access and retention.
+- Alert on brute force, impossible or anomalous sessions, bulk exports, permission escalation, unusual agent tool calls, data exfiltration indicators, secret access and payment anomalies.
+- Security operations playbook: detect → triage → contain → preserve evidence → eradicate → recover → notify as legally required → post-incident review.
+- Owner Emergency Lockdown can revoke sessions, disable selected agents/connectors, pause sensitive exports and freeze non-essential payment operations.
+- Keep essential recovery and notification channels available during lockdown.
+- Do not delete forensic evidence during incident response; preserve logs and chain of custody.
+
+## 17.10 Secure development and supply chain
+
+- Protected branches, mandatory review, signed commits/releases where feasible, no direct production pushes.
+- Secret scanning, SAST, dependency/SCA scanning, SBOM, licence checks, container/image scanning and build provenance.
+- Reproducible CI checks, automated unit/integration/security tests and separate staging.
+- No production secrets in GitHub Actions logs or repository variables accessible to untrusted workflows.
+- Review third-party SDKs, plugins, model providers and data processors before use; pin and update dependencies through tested changes.
+- Independent penetration testing and remediation before handling real restricted client records or production payments.
+
+## 17.11 Backup, recovery and resilience
+
+- Define business-approved RPO/RTO per data class and service.
+- Encrypted, access-separated backups; immutable/offline copy; key recovery procedures.
+- Scheduled restore drills, database integrity checks and disaster-recovery exercises.
+- Document data corruption, ransomware, lost-device, key compromise and cloud-provider outage procedures.
+- Recovery actions require strong authentication and audit; restore cannot bypass current access/consent policy.
+
+## 17.12 Privacy, retention and user rights
+
+- Collect minimum necessary information for a stated purpose.
+- Publish clear notices for data processing, AI use, external model processing, retention, sharing and deletion.
+- Consent is purpose-specific, versioned and revocable; withdrawal stops future use and triggers policy-governed handling of existing records.
+- Define lawful retention, deletion, legal hold, export and correction workflows; propagate eligible deletion to derived indexes and backups according to documented schedules.
+- Do not use client records to train general models by default.
+- Conduct privacy impact assessment and applicable India DPDP Act/rules and other jurisdictional reviews before production; obtain qualified legal advice rather than assuming compliance.
+
+## 17.13 Security validation gates
+
+Before real client restricted data:
+- threat model and architecture review;
+- independent code review and penetration test;
+- tenant isolation and object-level authorisation tests;
+- encryption/key-management and backup restore tests;
+- consent withdrawal and data lifecycle tests;
+- AI prompt-injection, tool-abuse and data-leakage red-team tests;
+- audit completeness and incident-response drill;
+- practitioner and privacy/legal review for health/psychology workflows.
+
+Before live payments:
+- gateway integration security review;
+- webhook/signature/replay/idempotency tests;
+- reconciliation and refund/payout maker-checker tests;
+- finance ledger and audit review;
+- explicit Owner production approval.
+
+Status labels remain DESIGN_ONLY, IMPLEMENTED_UNVERIFIED, TESTED, PILOT and PRODUCTION. Never mark a control TESTED without recorded passing tests; never call ARYA secure or production-ready merely because this document exists.
