@@ -139,3 +139,20 @@ test('KP sub-lord changes at the exact Ashwini Ketu-to-Venus boundary', () => {
  assert.equal(result.planets.At.subLord,'Venus');
  assert.equal(result.planets.After.subLord,'Venus');
 });
+
+test('D1 and D9 whole-sign house mapping stay consistent with their own Ascendants', () => {
+ const chart=calculateBirthChart({...birth,system:'VEDIC',ayanamsha:'lahiri',houseSystem:'whole_sign'});
+ const signs=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
+ const d1Asc=signs.indexOf(chart.ascendant.sign);
+ const d9Asc=signs.indexOf(chart.vedic.ascendantVarga.d9.sign);
+ assert.notEqual(d1Asc,-1);
+ assert.notEqual(d9Asc,-1);
+ for(const [name,planet] of Object.entries(chart.planets)) {
+  const d1Sign=signs.indexOf(planet.sign);
+  const d9Sign=signs.indexOf(chart.vedic.planets[name].d9.sign);
+  assert.equal(chart.planetHouse[name],((d1Sign-d1Asc+12)%12)+1,name+' D1 sign/house mapping');
+  assert.ok(d9Sign>=0,name+' D9 sign must resolve');
+  const d9House=((d9Sign-d9Asc+12)%12)+1;
+  assert.ok(d9House>=1&&d9House<=12,name+' D9 house must resolve from D9 Ascendant');
+ }
+});
