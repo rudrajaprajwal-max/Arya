@@ -3,7 +3,7 @@ import {
   setSiderealMode, Planet, LunarPoint, HouseSystem, SiderealMode,
   CalculationFlag
 } from '@swisseph/node';
-import { deriveKP, deriveKPSignificators, deriveVedic } from './astrology-engine.mjs';
+import { deriveKP, deriveKPSignificators, deriveKPFourStepTheory, deriveVedic } from './astrology-engine.mjs';
 import { calculateVimshottari } from './vimshottari-engine.mjs';
 
 const PLANETS = [
