@@ -139,5 +139,5 @@ PR #5–#8 draft অবস্থায়। Review, dependency order, tests ও ex
 - KP birth-chart response-এ এখন `kp.publishedFourStepTheory` নামে এই পৃথক ফলাফল প্রকাশ করার integration যোগ করা হয়েছে।
 - `astrology-engine.test.mjs`-এ chain, step order, principal/secondary classification, পৃথক method এবং invalid/missing input-এর test যোগ করা হয়েছে। `birth-chart-engine.test.mjs`-এ KP birth-chart integration test যোগ হয়েছে।
 - Rahu/Ketu representation, conjunction agent এবং aspect rules এখনও সক্রিয় নয়; output-এ policy `NOT_APPLIED` হিসেবে স্পষ্ট রাখা হয়েছে। Practitioner-selected policy ও review ছাড়া এগুলো অনুমান করে চালু হবে না।
-- Latest code commit: `226c58cd886c6991106a6e2235c7175712f035cf`। সংশ্লিষ্ট GitHub Actions run #141 (Astrology engine tests) এবং #145 (ARYA CI) তখন queued; সফল ফলাফল না আসা পর্যন্ত test pass বলা যাবে না।
+- Latest implementation/test-fixture commit: `b8f3024c06fdd418941a30def910a45cc8737ebc`। এর জন্য Astrology engine tests ও ARYA CI run চলছে; সফল ফলাফল না আসা পর্যন্ত test pass বলা যাবে না। Earlier CI failures থেকে syntax এবং incomplete test-fixture issue শনাক্ত করে সংশোধন করা হয়েছে; final run result এখনও pending।
 - এই implementation published theory-এর house-strength rules-এর software translation; এটি এখনও TARA/KP Workbench reference chart comparison বা practitioner-approved production prediction নয়।
