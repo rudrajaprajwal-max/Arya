@@ -12,18 +12,22 @@ data class DelegatedWorkItem(val agentId: String, val title: String, val instruc
 object AgentDelegationRules {
     fun immediateReports(agentId: String): List<String> = when {
         agentId.matches(Regex("MGR-[0-9]{2}")) -> {
-            val manager = agentId.substringAfter('-').toIntOrNull() ?: return emptyList()
+            val manager = agentId.substringAfter('-').toIntOrNull() ?: 0
+            if (manager !in 1..5) emptyList() else {
             val first = (manager - 1) * 4 + 1
-            (first..(first + 3)).map { "HOD-%02d".format(it) }.filter { it <= "HOD-20" }
+            (first..(first + 3)).map { "HOD-%02d".format(it) }.filter { it.toInt() <= 20 }
+            }
         }
         agentId.matches(Regex("HOD-[0-9]{2}")) -> {
-            val department = agentId.substringAfter('-').toIntOrNull() ?: return emptyList()
-            (1..75).filter { (it - 1) % 20 + 1 == department }.map { "TL-%02d".format(it) }
+            val department = agentId.substringAfter('-').toIntOrNull() ?: 0
+            if (department !in 1..20) emptyList() else (1..75).filter { (it - 1) % 20 + 1 == department }.map { "TL-%02d".format(it) }
         }
-        agentId.matches(Regex("TL-[0-9]{2}")) -> {
-            val team = agentId.substringAfter('-').toIntOrNull() ?: return emptyList()
-            val department = (team - 1) % 20 + 1
-            (1..400).filter { (it - 1) % 20 + 1 == department }.map { "SP-%03d".format(it) }
+        agentId.matches(Regex("TL-[0-9]{2,3}")) -> {
+            val team = agentId.substringAfter('-').toIntOrNull() ?: 0
+            if (team !in 1..75) emptyList() else {
+                val department = (team - 1) % 20 + 1
+                (1..400).filter { (it - 1) % 20 + 1 == department }.map { "SP-%03d".format(it) }
+            }
         }
         else -> emptyList()
     }
