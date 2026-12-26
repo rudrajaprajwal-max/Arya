@@ -423,7 +423,30 @@ private fun exportTextPdf(
 
     val topOfBody = margin + titleLayout.height + 38f
     val bodyHeightPerPage = pageHeight - topOfBody - margin
-    val pageCount = maxOf(1, kotlin.math.ceil(bodyLayout.height / bodyHeightPerPage).toInt())
+
+    // Split only at StaticLayout line boundaries so Bengali conjuncts and other
+    // shaped text runs are never cut by an arbitrary pixel-based page boundary.
+    val pageRanges = mutableListOf<Pair<Int, Int>>()
+    var firstLine = 0
+    while (firstLine < bodyLayout.lineCount) {
+        val startTop = bodyLayout.getLineTop(firstLine)
+        var nextLine = firstLine
+        while (nextLine < bodyLayout.lineCount &&
+            bodyLayout.getLineBottom(nextLine) - startTop <= bodyHeightPerPage
+        ) {
+            nextLine++
+        }
+        if (nextLine == firstLine) nextLine++
+        val endTop = if (nextLine >= bodyLayout.lineCount) {
+            bodyLayout.height
+        } else {
+            bodyLayout.getLineTop(nextLine)
+        }
+        pageRanges += startTop to endTop
+        firstLine = nextLine
+    }
+    if (pageRanges.isEmpty()) pageRanges += 0 to bodyLayout.height
+    val pageCount = pageRanges.size
 
     try {
         // Premium white-and-gold cover using the packaged original RUDRAJA artwork unchanged.
@@ -477,7 +500,7 @@ private fun exportTextPdf(
         coverCanvas.drawText("Prepared with RUDRAJA", margin, 770f, metaPaint)
         document.finishPage(cover)
 
-        for (pageNumber in 0 until pageCount) {
+        pageRanges.forEachIndexed { pageNumber, (startTop, endTop) ->
             val pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber + 2).create()
             val page = document.startPage(pageInfo)
             val canvas = page.canvas
@@ -488,8 +511,8 @@ private fun exportTextPdf(
             canvas.restore()
 
             canvas.save()
-            canvas.translate(margin, topOfBody)
-            canvas.clipRect(0f, pageNumber * bodyHeightPerPage, contentWidth.toFloat(), (pageNumber + 1) * bodyHeightPerPage)
+            canvas.translate(margin, topOfBody - startTop)
+            canvas.clipRect(0f, 0f, contentWidth.toFloat(), (endTop - startTop).toFloat())
             bodyLayout.draw(canvas)
             canvas.restore()
 
