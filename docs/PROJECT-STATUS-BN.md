@@ -121,3 +121,12 @@ PR #5–#8 draft অবস্থায়। Review, dependency order, tests ও ex
 - গুরুত্বপূর্ণ পার্থক্য: বর্তমান `deriveKPSignificators` house-based four-level method; published Four-Step Theory planet → star lord → sub lord → star lord of sub lord chain। এগুলো পৃথক method/profile হিসেবে রাখতে হবে।
 - TARA-র public page significator calculation করে না; তাই TARA-কে planetary longitude, 12 Placidus cusps এবং star/sub lord comparison-এ ব্যবহার করতে হবে। KP Workbench-এ তার advertised KP New ayanamsa আলাদাভাবে record করতে হবে।
 - পাঁচ-উৎস framework নথিভুক্ত হয়েছে; কোনো live reference chart comparison বা practitioner sign-off এখনও সম্পন্ন হয়নি। Final VERIFIED status PENDING।
+
+
+## ১০. Swiss Ephemeris / KP node profile audit — ২৬ ডিসেম্বর ২০২৬
+- `birth-chart-engine.mjs`-এ Swiss Ephemeris calculation path এবং KP Placidus cusp path source-audit করা হয়েছে।
+- TARA-এর ঘোষিত true-node chart profile-এর সঙ্গে তুলনার জন্য KP default node mode `true` করা হয়েছে; Vedic default `mean` অপরিবর্তিত এবং explicit `nodeMode` override সমর্থিত।
+- `birth-chart-engine.test.mjs`-এ KP true-node default, explicit mean-node override এবং Vedic mean-node default-এর test যোগ করা হয়েছে।
+- `.github/workflows/astrology-engine.yml`-এ active branch `feature/arya-life-journey-nexus-v1`-এ push trigger যোগ করা হয়েছে।
+- CI run #131–#133 queued; ফলাফল আসা পর্যন্ত এই পরিবর্তনগুলোকে CI-passed বলা যাবে না।
+- এই পরিবর্তন TARA-এর সঙ্গে পূর্ণ Golden Chart comparison নয়। Swiss Ephemeris version, ayanamsa, node mode, timezone/UTC, coordinates ও Placidus cusps-এর independent reference evidence এখনও সংগ্রহ ও তুলনা করতে হবে।
