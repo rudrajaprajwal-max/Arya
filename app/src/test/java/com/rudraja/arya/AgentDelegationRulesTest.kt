@@ -22,7 +22,7 @@ class AgentDelegationRulesTest {
         val specialists = AgentDelegationRules.immediateReports("TL-021")
         assertTrue(specialists.isNotEmpty())
         assertTrue(specialists.all { it.startsWith("SP-") })
-        assertTrue(specialists.all { it.substringAfter('-').toInt() in (1..400 step 20) })
+        assertTrue(specialists.all { it.substringAfter('-').toInt() in listOf(21,96,171,246,321,396) })
     }
 
     @Test(expected = IllegalArgumentException::class)
