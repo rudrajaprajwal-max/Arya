@@ -71,7 +71,7 @@ class MainActivity : ComponentActivity() { override fun onCreate(savedInstanceSt
  }
 }
 
-private class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appContext,"arya_records.db",null,6) {
+internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appContext,"arya_records.db",null,7) {
  fun restoreEncryptedBackup(bytes: ByteArray, passphrase: String) {
   val magic="RUDRAJA-BACKUP-1".toByteArray(Charsets.US_ASCII)
   require(bytes.size>magic.size+28 && bytes.copyOfRange(0,magic.size).contentEquals(magic)) { "Not a RUDRAJA encrypted backup." }
@@ -111,6 +111,7 @@ private class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appCo
   db.execSQL("CREATE TABLE healing_notes(id INTEGER PRIMARY KEY AUTOINCREMENT,client TEXT NOT NULL,session_date TEXT,focus TEXT NOT NULL,goal TEXT,consent INTEGER NOT NULL DEFAULT 0,notes TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
   db.execSQL("CREATE TABLE future_scenarios(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,monthly_revenue REAL NOT NULL,monthly_expenses REAL NOT NULL,monthly_growth REAL NOT NULL,months INTEGER NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
   db.execSQL("CREATE TABLE knowledge_entries(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,category TEXT NOT NULL,body TEXT NOT NULL,source TEXT,reviewed INTEGER NOT NULL DEFAULT 0,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
+  db.execSQL("CREATE TABLE leads(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,phone TEXT,source TEXT,status TEXT NOT NULL DEFAULT 'New',notes TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
  }
  override fun onUpgrade(db:SQLiteDatabase,o:Int,n:Int) {
   if(o<2) db.execSQL("CREATE TABLE IF NOT EXISTS journey_sessions(id INTEGER PRIMARY KEY AUTOINCREMENT,client TEXT NOT NULL,journey_id TEXT,category TEXT NOT NULL,service TEXT NOT NULL,practitioner TEXT,date TEXT,time TEXT,timezone TEXT,duration_minutes INTEGER,mode TEXT,fee REAL,status TEXT,booking_ack INTEGER,objective TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
@@ -118,6 +119,7 @@ private class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appCo
   if(o<4) db.execSQL("CREATE TABLE IF NOT EXISTS healing_notes(id INTEGER PRIMARY KEY AUTOINCREMENT,client TEXT NOT NULL,session_date TEXT,focus TEXT NOT NULL,goal TEXT,consent INTEGER NOT NULL DEFAULT 0,notes TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
   if(o<5) db.execSQL("CREATE TABLE IF NOT EXISTS future_scenarios(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,monthly_revenue REAL NOT NULL,monthly_expenses REAL NOT NULL,monthly_growth REAL NOT NULL,months INTEGER NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
   if(o<6) db.execSQL("CREATE TABLE IF NOT EXISTS knowledge_entries(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,category TEXT NOT NULL,body TEXT NOT NULL,source TEXT,reviewed INTEGER NOT NULL DEFAULT 0,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
+  if(o<7) db.execSQL("CREATE TABLE IF NOT EXISTS leads(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,phone TEXT,source TEXT,status TEXT NOT NULL DEFAULT 'New',notes TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
  }
  fun add(table:String,v:ContentValues)=writableDatabase.insert(table,null,v)
  fun rows(table:String):List<List<String>> { val c=readableDatabase.rawQuery("SELECT * FROM $table ORDER BY id DESC",null);val a=mutableListOf<List<String>>();c.use { while(it.moveToNext()) a.add((1 until it.columnCount).map { i->it.getString(i)?:"" }) };return a }
@@ -128,38 +130,75 @@ private class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appCo
 @Composable private fun AryaRecordsApp() {
  val ctx=androidx.compose.ui.platform.LocalContext.current
  val db=remember{RecordsDb(ctx)}
- var tab by remember{mutableStateOf("Command Nexus")}
+ var tab by remember{mutableStateOf("Command Centre")}
  var refresh by remember{mutableIntStateOf(0)}
- val nav=listOf("Command Nexus","AI Chat","Practice Desk","Human Map","Astrology","Journey Nexus","Session Sphere","Healing Matrix","Wealth Engine","Future Simulator","Knowledge Nexus","Health & Wellness","Security Shield")
- MaterialTheme(colorScheme=darkColorScheme(primary=Color(0xFFFFC86B),secondary=Color(0xFF56D9F0),background=Color(0xFF050B18),surface=Color(0xFF101C31))) {
-  Scaffold(containerColor=Color(0xFF050B18),topBar={
-   TopAppBar(title={Column{Text("✧ RUDRAJA",color=Color(0xFFFFC86B),fontWeight=FontWeight.ExtraBold,fontSize=23.sp);Text("SPIRITUAL HEALING MIRACLES",color=Color(0xFF8EA9C8),fontSize=9.sp,letterSpacing=2.sp)}},
-    colors=TopAppBarDefaults.topAppBarColors(containerColor=Color(0xFF071020)))
-  }) { p ->
-   BoxWithConstraints(Modifier.fillMaxSize().padding(p)) {
-    val wide=maxWidth>=760.dp
-    Row(Modifier.fillMaxSize()) {
-     if(wide) Column(Modifier.width(206.dp).fillMaxHeight().padding(10.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
-      nav.forEachIndexed { i,n -> NavigationRailItemLike(n,i,tab==n){tab=n} }
-     }
-     Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal=if(wide) 12.dp else 10.dp)) {
-      if(!wide) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-       nav.forEach { n -> FilterChip(selected=tab==n,onClick={tab=n},label={Text(n.substringBefore(" "),fontSize=10.sp)}) }
+ val nav=listOf("Command Centre","AI","Practice Desk","Client Intelligence","Leads","Astrology","Journey Nexus","Appointments","Session Studio","Finance","Simulation","Analytics","Automation Centre","Vault","Security Centre")
+ val isWide=androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp>=760
+ val drawerState=rememberDrawerState(initialValue=DrawerValue.Closed)
+ val scope=rememberCoroutineScope()
+ MaterialTheme(colorScheme=darkColorScheme(primary=Color(0xFFE9C47A),secondary=Color(0xFF55D6D0),background=Color(0xFF0B1220),surface=Color(0xFF111D30))) {
+  ModalNavigationDrawer(
+   drawerState=drawerState,
+   gesturesEnabled=!isWide,
+   drawerContent={
+    if(!isWide) ModalDrawerSheet(drawerContainerColor=Color(0xFF0B1220),drawerContentColor=Color.White) {
+     Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+      Text("✧ RUDRAJA",color=Color(0xFFE9C47A),fontSize=22.sp,fontWeight=FontWeight.ExtraBold)
+      Text("SPIRITUAL HEALING MIRACLES",color=Color(0xFF8EA9C8),fontSize=9.sp,letterSpacing=1.6.sp)
+      Divider(color=Color(0xFF29415B))
+      nav.forEach { item ->
+       NavigationDrawerItem(
+        label={Text(item,fontSize=13.sp)},
+        selected=tab==item,
+        onClick={tab=item;scope.launch{drawerState.close()}},
+        colors=NavigationDrawerItemDefaults.colors(
+         selectedContainerColor=Color(0xFF19334A),
+         selectedTextColor=Color(0xFFE9C47A),
+         unselectedTextColor=Color(0xFFB4C4D8)
+        )
+       )
       }
-      when(tab) {
-       "Command Nexus" -> CosmicCommandCentre(db,refresh,{tab="Human Map"},{tab="Session Sphere"},{tab="Wealth Engine"})
-       "AI Chat" -> ChatPage()
-       "Practice Desk" -> PracticeDesk()
-       "Human Map" -> ClientPage(db){refresh++}
-       "Astrology" -> AstrologyBirthProfiles(db){refresh++}
-       "Journey Nexus" -> LifeJourneyDesk(db){refresh++}
-       "Health & Wellness" -> ClientHealthWorkspace()
-       "Session Sphere" -> AppointmentPage(db){refresh++}
-       "Wealth Engine" -> FinancePage(db){refresh++}
-       "Healing Matrix" -> HealingMatrixPage(db){refresh++}
-       "Future Simulator" -> FutureSimulatorPage(db){refresh++}
-       "Knowledge Nexus" -> KnowledgeNexusPage(db){refresh++}
-       else -> SecurityBackupCentre(db)
+     }
+    }
+   }
+  ) {
+   Scaffold(containerColor=Color(0xFF0B1220),topBar={
+    TopAppBar(
+     navigationIcon={
+      if(!isWide) TextButton(onClick={scope.launch{drawerState.open()}}) { Text("☰",color=Color(0xFFE9C47A),fontSize=22.sp) }
+     },
+     title={Column{
+      Text("✧ RUDRAJA",color=Color(0xFFE9C47A),fontWeight=FontWeight.ExtraBold,fontSize=22.sp)
+      Text("SPIRITUAL HEALING MIRACLES",color=Color(0xFF8EA9C8),fontSize=9.sp,letterSpacing=1.8.sp)
+     }},
+     colors=TopAppBarDefaults.topAppBarColors(containerColor=Color(0xFF0D192A))
+    )
+   }) { p ->
+    BoxWithConstraints(Modifier.fillMaxSize().padding(p)) {
+     val wide=maxWidth>=760.dp
+     Row(Modifier.fillMaxSize()) {
+      if(wide) Column(Modifier.width(224.dp).fillMaxHeight().padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+       Text("WORKSPACE",Modifier.padding(start=10.dp,bottom=5.dp),color=Color(0xFF55D6D0),fontSize=9.sp,letterSpacing=1.8.sp,fontWeight=FontWeight.Bold)
+       nav.forEachIndexed { i,n -> NavigationRailItemLike(n,i,tab==n){tab=n} }
+      }
+      Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal=if(wide) 16.dp else 12.dp, vertical=10.dp)) {
+       when(tab) {
+        "Command Centre" -> CosmicCommandCentre(db,refresh,{tab="Client Intelligence"},{tab="Appointments"},{tab="Finance"})
+        "AI" -> ChatPage()
+        "Practice Desk" -> PracticeDesk()
+        "Client Intelligence" -> ClientPage(db){refresh++}
+        "Leads" -> LeadsWorkspace(db){refresh++}
+        "Astrology" -> AstrologyBirthProfiles(db){refresh++}
+        "Journey Nexus" -> LifeJourneyDesk(db){refresh++}
+        "Appointments" -> AppointmentPage(db){refresh++}
+        "Session Studio" -> HealingMatrixPage(db){refresh++}
+        "Finance" -> FinancePage(db){refresh++}
+        "Simulation" -> FutureSimulatorPage(db){refresh++}
+        "Analytics" -> AnalyticsWorkspace(db)
+        "Automation Centre" -> AutomationWorkspace()
+        "Vault" -> SecurityBackupCentre(db)
+        else -> SecurityBackupCentre(db)
+       }
       }
      }
     }
