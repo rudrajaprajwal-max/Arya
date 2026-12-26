@@ -253,7 +253,10 @@ export function deriveKPFourStepTheory({
     if (nodePolicy !== KP_FOUR_STEP_NODE_POLICIES.SIGN_LORD_AGENT) return [];
     if (agent !== "Rahu" && agent !== "Ketu") return [];
     const signLord = kpPlanets[agent].signLord;
-    return names.includes(signLord) && signLord !== agent ? [signLord] : [];
+    if (!names.includes(signLord)) {
+      throw new Error("nodePolicy requires supplied sign lord " + signLord + " for " + agent);
+    }
+    return signLord !== agent ? [signLord] : [];
   }
 
   const results = {};
