@@ -80,12 +80,8 @@ jobs:
             # Do not mistake the branded splash screen for the actual dashboard.
             # Wait for a dashboard-only accessibility label before capturing.
             dashboard_ready=false
-            for attempt in $(seq 1 45); do adb shell uiautomator dump /sdcard/rudraja-window.xml >/dev/null 2>&1 || true; adb pull /sdcard/rudraja-window.xml visual-output/window.xml >/dev/null 2>&1 || true; if grep -qE 'নমস্কার! RUDRAJA প্রস্তুত|Clients' visual-output/window.xml 2>/dev/null; then dashboard_ready=true; break; fi; sleep 2; done
-            if [ "$dashboard_ready" != "true" ]; then
-              echo "Dashboard did not become visible after launch; preserving UI hierarchy for diagnosis."
-              cat visual-output/window.xml || true
-              exit 1
-            fi
+            for attempt in $(seq 1 45); do adb shell uiautomator dump /sdcard/rudraja-window.xml >/dev/null 2>&1 || true; adb pull /sdcard/rudraja-window.xml visual-output/window.xml >/dev/null 2>&1 || true; if grep -qiE 'নমস্কার! RUDRAJA প্রস্তুত|Clients' visual-output/window.xml 2>/dev/null; then dashboard_ready=true; break; fi; sleep 2; done
+            if [ "$dashboard_ready" != "true" ]; then echo "Dashboard did not become visible after launch; preserving UI hierarchy for diagnosis."; cat visual-output/window.xml || true; exit 1; fi
             adb shell screencap -p /sdcard/rudraja-dashboard.png
             adb pull /sdcard/rudraja-dashboard.png visual-output/rudraja-dashboard.png
             test -s visual-output/rudraja-dashboard.png
