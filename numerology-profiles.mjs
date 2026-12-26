@@ -25,27 +25,30 @@ export const NUMEROLOGY_PROFILES = Object.freeze({
     ]
   },
   indian_vedic: {
-    id: 'indian_vedic', label: 'Indian / Vedic numerology', status: 'profile-defined-engine-pending',
-    calculation: ['birth number (day)', 'destiny number (full date)', 'name number (selected transliteration table)', 'planetary associations'],
-    conventions: ['must identify the specific Indian numerology lineage and reduction rules', 'name transliteration table must be explicitly selected', 'planetary associations must be source-tagged'],
-    verificationStatus: 'source-review-required',
+    id: 'indian_vedic', label: 'Indian / Vedic numerology', status: 'partially-implemented',
+    calculation: ['Mulank from birth day', 'Bhagyank from all DOB digits', 'optional Namank using explicitly selected Chaldean or Pythagorean Latin mapping'],
+    pending: ['lineage-specific planetary associations', 'non-Latin name transliteration', 'independent practitioner validation'],
+    conventions: ['this is a declared contemporary Ank Jyotish profile, not a universal Vedic standard', 'name mapping must be selected explicitly'],
+    verificationStatus: 'provisional-practitioner-review-required',
     sources: [],
-    warning: 'There is no single universally standardized Indian/Vedic numerology calculation profile. Do not calculate until a lineage and rule set are selected and documented.'
+    warning: 'Arithmetic functions are implemented for the declared Mulank/Bhagyank/Namank convention; interpretation and planetary associations remain pending.'
   },
   lo_shu: {
-    id: 'lo_shu', label: 'Lo Shu', status: 'profile-defined-engine-pending',
-    calculation: ['date digit grid', 'missing/repeated digits', 'grid pattern interpretation'],
-    conventions: ['3x3 Lo Shu arrangement: 4-9-2 / 3-5-7 / 8-1-6', 'zero handling and date format must be explicit', 'interpretive schools must be separately versioned'],
-    verificationStatus: 'source-reviewed-foundation-engine-pending',
+    id: 'lo_shu', label: 'Lo Shu', status: 'partially-implemented',
+    calculation: ['3x3 date digit grid', 'digit counts', 'missing and repeated digits'],
+    pending: ['lineage-specific pattern interpretation', 'independent practitioner validation'],
+    conventions: ['3x3 Lo Shu arrangement: 4-9-2 / 3-5-7 / 8-1-6', 'zero digits are excluded from the 1-9 grid'],
+    verificationStatus: 'arithmetic-verified-interpretation-school-dependent',
     sources: [
       { title: 'Luo Shu: Ancient Chinese Magic Square on Linear Algebra', url: 'https://journals.sagepub.com/doi/full/10.1177/2158244015585828', role: 'academic context for Luo Shu and the 3x3 magic square' }
     ]
   },
   kabbalah: {
-    id: 'kabbalah', label: 'Kabbalah / Hebrew Gematria', status: 'profile-defined-engine-pending',
-    calculation: ['Hebrew-letter gematria', 'standard values', 'optional milui / mispar katan / atbash as distinct methods'],
+    id: 'kabbalah', label: 'Kabbalah / Hebrew Gematria', status: 'partially-implemented',
+    calculation: ['standard Hebrew letter-value sum', 'final-letter forms use standard values'],
+    pending: ['milui', 'mispar katan', 'atbash', 'independent traditional/practitioner review'],
     conventions: ['Hebrew source spelling required by default', 'English transliteration must never be silently converted', 'each gematria method is a separate selectable method'],
-    verificationStatus: 'source-reviewed-foundation-engine-pending',
+    verificationStatus: 'standard-letter-values-checked-interpretation-pending',
     sources: [
       { title: 'Gematria FAQ', url: 'https://www.chabad.org/library/article_cdo/aid/6664656/jewish/Gematria-FAQ.htm', role: 'letter values and named calculation methods' },
       { title: 'What Is Gematria?', url: 'https://www.chabad.org/library/article_cdo/aid/5541252/jewish/What-Is-Gematria.htm', role: 'Hebrew letter values and method distinctions' }
