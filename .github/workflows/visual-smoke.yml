@@ -51,7 +51,7 @@ jobs:
           arch: x86_64
           profile: pixel_tablet
           emulator-boot-timeout: 900
-          disable-linux-hw-accel: auto
+          disable-linux-hw-accel: true
           disable-animations: true
           emulator-options: "-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2"
           script: |
