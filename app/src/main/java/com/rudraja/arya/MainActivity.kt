@@ -448,7 +448,75 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
   }
  }
 }
-@Composable private fun ClientPage(db:RecordsDb,changed:()->Unit){var name by remember{mutableStateOf("")};var phone by remember{mutableStateOf("")};var dob by remember{mutableStateOf("")};var birthTime by remember{mutableStateOf("")};var place by remember{mutableStateOf("")};var seen by remember{mutableStateOf("")};var notes by remember{mutableStateOf("")};val rows=remember{mutableStateListOf<List<String>>().apply{addAll(db.rows("clients"))}};Column{Heading("Client Database","জন্মতথ্য ও ক্লায়েন্টের ইতিহাস");LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)){item{BoxCard{F("Client name *",name){name=it};F("Phone",phone){phone=it};F("Birth date (YYYY-MM-DD)",dob){dob=it};F("Birth time (HH:MM)",birthTime){birthTime=it};F("Birth place",place){place=it};F("First seen date",seen){seen=it};F("Notes",notes){notes=it};Button(onClick={if(name.isNotBlank()){db.add("clients",ContentValues().apply{put("name",name);put("phone",phone);put("birth_date",dob);put("birth_time",birthTime);put("birth_place",place);put("first_seen",seen);put("notes",notes)});name="";phone="";dob="";birthTime="";place="";seen="";notes="";rows.clear();rows.addAll(db.rows("clients"));changed()}},Modifier.fillMaxWidth()){Text("Save client")}}};items(rows){x->BoxCard{Text(x.getOrElse(0){""},fontWeight=FontWeight.Bold);Text("Phone: ${x.getOrElse(1){""}} · DOB: ${x.getOrElse(2){""}} ${x.getOrElse(3){""}}");Text("Birth place: ${x.getOrElse(4){""}} · First seen: ${x.getOrElse(5){""}}");Text(x.getOrElse(6){""})}}}}}
+@Composable private fun ClientPage(db:RecordsDb,changed:()->Unit){
+ var name by remember{mutableStateOf("")}
+ var phone by remember{mutableStateOf("")}
+ var dob by remember{mutableStateOf("")}
+ var birthTime by remember{mutableStateOf("")}
+ var place by remember{mutableStateOf("")}
+ var seen by remember{mutableStateOf("")}
+ var notes by remember{mutableStateOf("")}
+ var expandedClient by remember{mutableStateOf("")}
+ var openedReport by remember{mutableStateOf<List<String>?>(null)}
+ val rows=remember{mutableStateListOf<List<String>>().apply{addAll(db.rows("clients"))}}
+ val reports=remember{mutableStateListOf<List<String>>().apply{addAll(db.savedReports())}}
+ Column{
+  Heading("Client Database","জন্মতথ্য, ক্লায়েন্টের ইতিহাস ও সংরক্ষিত রিপোর্ট")
+  LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)){
+   item{
+    BoxCard{
+     F("Client name *",name){name=it}
+     F("Phone",phone){phone=it}
+     F("Birth date (YYYY-MM-DD)",dob){dob=it}
+     F("Birth time (HH:MM)",birthTime){birthTime=it}
+     F("Birth place",place){place=it}
+     F("First seen date",seen){seen=it}
+     F("Notes",notes){notes=it}
+     Button(onClick={
+      if(name.isNotBlank()){
+       db.add("clients",ContentValues().apply{put("name",name);put("phone",phone);put("birth_date",dob);put("birth_time",birthTime);put("birth_place",place);put("first_seen",seen);put("notes",notes)})
+       name="";phone="";dob="";birthTime="";place="";seen="";notes=""
+       rows.clear();rows.addAll(db.rows("clients"));changed()
+      }
+     },Modifier.fillMaxWidth()){Text("Save client")}
+    }
+   }
+   items(rows){x->
+    val clientName=x.getOrElse(0){""}
+    val clientReports=reports.filter{it.getOrElse(2){""}.trim().equals(clientName.trim(),ignoreCase=true)}
+    BoxCard{
+     Text(clientName,fontWeight=FontWeight.Bold,color=Color(0xFFE9C47A))
+     Text("Phone: ${x.getOrElse(1){""}} · DOB: ${x.getOrElse(2){""}} ${x.getOrElse(3){""}}")
+     Text("Birth place: ${x.getOrElse(4){""}} · First seen: ${x.getOrElse(5){""}}")
+     Text(x.getOrElse(6){""})
+     OutlinedButton(onClick={expandedClient=if(expandedClient==clientName) "" else clientName},modifier=Modifier.fillMaxWidth()){
+      Text(if(expandedClient==clientName) "Hide saved reports" else "Saved reports (${clientReports.size})")
+     }
+     if(expandedClient==clientName){
+      if(clientReports.isEmpty()) Text("এই ক্লায়েন্টের নামে এখনও কোনো রিপোর্ট সংরক্ষিত নেই। Reports পেজে রিপোর্ট সংরক্ষণের সময় একই client name ব্যবহার করো।",color=Color(0xFF9CB1C9),fontSize=11.sp)
+      clientReports.forEach{report->
+       Surface(color=Color(0xFF172B43),shape=MaterialTheme.shapes.large,modifier=Modifier.fillMaxWidth()){
+        Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(5.dp)){
+         Text(report.getOrElse(1){""},color=Color.White,fontWeight=FontWeight.SemiBold)
+         Text("${report.getOrElse(4){""}} · ${report.getOrElse(3){""}} · ${report.getOrElse(6){""}}",color=Color(0xFF9CB1C9),fontSize=10.sp)
+         TextButton(onClick={openedReport=report}){Text("Open report")}
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+ openedReport?.let{report->
+  AlertDialog(
+   onDismissRequest={openedReport=null},
+   title={Text(report.getOrElse(1){""})},
+   text={Column(Modifier.heightIn(max=420.dp).verticalScroll(rememberScrollState())){Text(report.getOrElse(5){""},color=Color.White,fontSize=12.sp)}},
+   confirmButton={TextButton(onClick={openedReport=null}){Text("Close")}}
+  )
+ }
+}
 @Composable private fun AppointmentPage(db:RecordsDb,changed:()->Unit){var client by remember{mutableStateOf("")};var date by remember{mutableStateOf("")};var time by remember{mutableStateOf("")};var fee by remember{mutableStateOf("")};var remedy by remember{mutableStateOf("")};var nextDate by remember{mutableStateOf("")};var nextTime by remember{mutableStateOf("")};var notes by remember{mutableStateOf("")};val rows=remember{mutableStateListOf<List<String>>().apply{addAll(db.rows("appointments"))}};Column{Heading("Appointments","Visit · Fee · Remedies · Follow-up");LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)){item{BoxCard{F("Client name",client){client=it};F("Appointment date",date){date=it};F("Appointment time",time){time=it};F("Fee ₹",fee){fee=it};F("Remedies / advice given",remedy){remedy=it};F("Next appointment date",nextDate){nextDate=it};F("Next appointment time",nextTime){nextTime=it};F("Notes",notes){notes=it};Button(onClick={if(client.isNotBlank()){db.add("appointments",ContentValues().apply{put("client",client);put("date",date);put("time",time);put("fee",fee.toDoubleOrNull()?:0.0);put("remedies",remedy);put("next_date",nextDate);put("next_time",nextTime);put("notes",notes)});client="";date="";time="";fee="";remedy="";nextDate="";nextTime="";notes="";rows.clear();rows.addAll(db.rows("appointments"));changed()}},Modifier.fillMaxWidth()){Text("Save appointment")}}};items(rows){x->BoxCard{Text(x.getOrElse(1){""},fontWeight=FontWeight.Bold);Text("${x.getOrElse(2){""}} ${x.getOrElse(3){""}} · Fee ₹${x.getOrElse(4){""}}");Text("Remedies: ${x.getOrElse(5){""}}");Text("Next: ${x.getOrElse(6){""}} ${x.getOrElse(7){""}}")}}}}}
 @Composable private fun FinancePage(db:RecordsDb,changed:()->Unit){var kind by remember{mutableStateOf("INCOME")};var category by remember{mutableStateOf("")};var amount by remember{mutableStateOf("")};var date by remember{mutableStateOf("")};var person by remember{mutableStateOf("")};var principal by remember{mutableStateOf("")};var profit by remember{mutableStateOf("")};var due by remember{mutableStateOf("")};var paid by remember{mutableStateOf("0")};val tx=remember{mutableStateListOf<List<String>>().apply{addAll(db.rows("transactions"))}};val loans=remember{mutableStateListOf<List<String>>().apply{addAll(db.rows("loans"))}};Column{Heading("Finance Manager","Income · Expense · Loan repayment");LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)){item{BoxCard{Text("Income ₹%.2f  |  Expense ₹%.2f".format(db.sum("INCOME"),db.sum("EXPENSE")),color=Color(0xFF83CFC0));Row{FilterChip(kind=="INCOME",{kind="INCOME"},label={Text("Income")});Spacer(Modifier.width(8.dp));FilterChip(kind=="EXPENSE",{kind="EXPENSE"},label={Text("Expense")})};F("Category",category){category=it};F("Amount ₹",amount){amount=it};F("Date",date){date=it};Button(onClick={val n=amount.toDoubleOrNull();if(n!=null){db.add("transactions",ContentValues().apply{put("kind",kind);put("category",category);put("amount",n);put("date",date)});category="";amount="";date="";tx.clear();tx.addAll(db.rows("transactions"));changed()}},Modifier.fillMaxWidth()){Text("Save income / expense")}}};item{BoxCard{Text("Loan register",fontWeight=FontWeight.Bold);F("Lender / person",person){person=it};F("Principal ₹",principal){principal=it};F("Agreed profit / interest ₹",profit){profit=it};F("Repayment due date",due){due=it};F("Already paid ₹",paid){paid=it};Button(onClick={val n=principal.toDoubleOrNull();if(n!=null&&person.isNotBlank()){db.add("loans",ContentValues().apply{put("person",person);put("principal",n);put("profit",profit.toDoubleOrNull()?:0.0);put("due_date",due);put("paid",paid.toDoubleOrNull()?:0.0)});person="";principal="";profit="";due="";paid="0";loans.clear();loans.addAll(db.rows("loans"));changed()}},Modifier.fillMaxWidth()){Text("Save loan")}}};item{Heading("Loans (${loans.size})")};items(loans){x->BoxCard{val total=(x.getOrNull(1)?.toDoubleOrNull()?:0.0)+(x.getOrNull(2)?.toDoubleOrNull()?:0.0)-(x.getOrNull(4)?.toDoubleOrNull()?:0.0);Text(x.getOrElse(0){""},fontWeight=FontWeight.Bold);Text("Principal ₹${x.getOrElse(1){""}} · Profit ₹${x.getOrElse(2){""}}");Text("Due ${x.getOrElse(3){""}} · Outstanding ₹%.2f".format(total))}};item{Heading("Transactions (${tx.size})")};items(tx){x->BoxCard{Text("${x.getOrElse(0){""}} · ${x.getOrElse(1){""}}",fontWeight=FontWeight.Bold);Text("₹${x.getOrElse(2){""}} · ${x.getOrElse(3){""}}")}}}}}
 
