@@ -81,6 +81,7 @@ class AgentTaskWorker(context: Context, params: WorkerParameters) : CoroutineWor
                     context = task.notes
                 )
                 val plan = gateway.execute(profile, delegationRequest, emptyList())
+                store.recordUsage(taskId, task.agentId, gateway.providerId, config.modelId() ?: "unknown", plan.promptTokens, plan.completionTokens)
                 val items = AgentDelegationRules.parseAndValidate(task.agentId, plan.summary)
                 val childIds = store.createDelegatedTasks(taskId, items)
                 store.setStatus(taskId, "Delegated", "")
@@ -89,6 +90,7 @@ class AgentTaskWorker(context: Context, params: WorkerParameters) : CoroutineWor
                 return@withContext Result.success(workDataOf("task_id" to taskId, "delegated_count" to childIds.size))
             }
             val response = gateway.execute(profile, request, emptyList())
+            store.recordUsage(taskId, task.agentId, gateway.providerId, config.modelId() ?: "unknown", response.promptTokens, response.completionTokens)
             store.setStatus(taskId, "Awaiting Review", "")
             store.addReport(taskId, task.agentId, response.summary, "Model: ${config.modelId()}; Provider: ${gateway.providerId}; Verification: pending Owner review")
             store.recordEvent(taskId, task.agentId, "AWAITING_REVIEW", "Model response saved. Independent verification and Owner acceptance are pending.")
@@ -132,6 +134,15 @@ private class AgentTaskRuntimeStore(context: Context) : SQLiteOpenHelper(context
         db.execSQL("CREATE TABLE IF NOT EXISTS reports(id INTEGER PRIMARY KEY AUTOINCREMENT,task_id INTEGER NOT NULL,agent_id TEXT NOT NULL,summary TEXT NOT NULL,evidence TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(task_id) REFERENCES tasks(id))")
         db.execSQL("CREATE TABLE IF NOT EXISTS task_events(id INTEGER PRIMARY KEY AUTOINCREMENT,task_id INTEGER NOT NULL,agent_id TEXT NOT NULL,event_type TEXT NOT NULL,details TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(task_id) REFERENCES tasks(id))")
         db.execSQL("CREATE TABLE IF NOT EXISTS task_links(parent_task_id INTEGER NOT NULL,child_task_id INTEGER NOT NULL UNIQUE,created_at TEXT DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(parent_task_id,child_task_id))")
+        db.execSQL("CREATE TABLE IF NOT EXISTS model_usage(id INTEGER PRIMARY KEY AUTOINCREMENT,task_id INTEGER NOT NULL,agent_id TEXT NOT NULL,provider_id TEXT NOT NULL,model_id TEXT NOT NULL,prompt_tokens INTEGER,completion_tokens INTEGER,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
+    }
+    fun recordUsage(taskId: Long, agentId: String, provider: String, model: String, prompt: Int?, completion: Int?) {
+        writableDatabase.insertOrThrow("model_usage", null, ContentValues().apply {
+            put("task_id", taskId); put("agent_id", agentId); put("provider_id", provider); put("model_id", model)
+            if (prompt != null) put("prompt_tokens", prompt)
+            if (completion != null) put("completion_tokens", completion)
+        })
+        recordEvent(taskId, agentId, "MODEL_USAGE", "Provider-reported prompt_tokens=$prompt, completion_tokens=$completion; no price estimate applied.")
     }
     fun createDelegatedTasks(parentId: Long, items: List<DelegatedWorkItem>): List<Long> {
         val ids = mutableListOf<Long>()
