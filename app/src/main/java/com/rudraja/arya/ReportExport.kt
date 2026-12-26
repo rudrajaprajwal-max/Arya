@@ -144,7 +144,23 @@ internal fun ReportExportPage(initialChartJson: String = "", db: RecordsDb, chan
                             val item = vargaPlanets.optJSONObject(key)
                             appendLine("$key | D9: ${item?.optJSONObject("d9")?.toString(2) ?: "Not supplied"} | D10: ${item?.optJSONObject("d10")?.toString(2) ?: "Not supplied"}")
                         }
-                        appendLine("D9 house positions are interpreted from the D9 Ascendant sign; D10 house positions are not inferred here.")
+                        val signOrder = listOf("Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces")
+                        listOf("D9" to "d9", "D10" to "d10").forEach { (label, key) ->
+                            val ascSign = vedic.optJSONObject("ascendantVarga")?.optJSONObject(key)?.optString("sign", "").orEmpty()
+                            val ascIndex = signOrder.indexOf(ascSign)
+                            appendLine("$label WHOLE-SIGN HOUSE MAPPING FROM $label ASCENDANT:")
+                            if (ascIndex >= 0 && vargaPlanets != null) {
+                                val houseMap = mutableMapOf<String, Int>()
+                                val iterator = vargaPlanets.keys()
+                                while (iterator.hasNext()) {
+                                    val planet = iterator.next()
+                                    val sign = vargaPlanets.optJSONObject(planet)?.optJSONObject(key)?.optString("sign", "").orEmpty()
+                                    val index = signOrder.indexOf(sign)
+                                    if (index >= 0) houseMap[planet] = ((index - ascIndex + 12) % 12) + 1
+                                }
+                                houseMap.toSortedMap().forEach { (planet, house) -> appendLine("$planet: H$house") }
+                            } else appendLine("Not calculated: $label Ascendant or placements unavailable.")
+                        }
                     }
                     sectionValues["Nakshatra & Divisional Charts"] = vargaText
                 }
