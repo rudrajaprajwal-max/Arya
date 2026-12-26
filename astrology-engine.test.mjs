@@ -73,17 +73,18 @@ test('longitude maps continue to accept finite numeric strings for API compatibi
 import { deriveKPSignificators } from './astrology-engine.mjs';
 
 test('four-step KP significators preserve the declared step order and de-duplicate summary',()=>{
- const planets={A:0,B:1,C:5,D:20,E:40};
- const planetHouse={A:1,B:2,C:3,D:4,E:5};
- const cuspOwnership={1:'B',2:'C',3:'D',4:'E',5:'A',6:'A',7:'A',8:'A',9:'A',10:'A',11:'A',12:'A'};
+ const planets={Ketu:0,Venus:13.4,X:0.5,Y:14};
+ const planetHouse={Ketu:1,Venus:2,X:3,Y:4};
+ const cuspOwnership={1:'Venus',2:'Ketu',3:'Venus',4:'Ketu',5:'Venus',6:'Ketu',7:'Venus',8:'Ketu',9:'Venus',10:'Ketu',11:'Venus',12:'Ketu'};
  const r=deriveKPSignificators({planets,planetHouse,cuspOwnership});
  const h1=r.houses[1];
  assert.equal(r.calculationStatus,'FOUR_STEP_DERIVED_FROM_SUPPLIED_CHART_DATA');
  assert.deepEqual(h1.steps.map(s=>s.step),[1,2,3,4]);
- assert.deepEqual(h1.steps[1].planets,['A']);
- assert.deepEqual(h1.steps[3].planets,['B']);
- assert.ok(h1.orderedPlanets.includes('A'));
- assert.ok(h1.orderedPlanets.includes('B'));
+ assert.deepEqual(h1.steps[0].planets,['X']);
+ assert.deepEqual(h1.steps[1].planets,['Ketu']);
+ assert.deepEqual(h1.steps[2].planets,['Y']);
+ assert.deepEqual(h1.steps[3].planets,['Venus']);
+ assert.deepEqual(h1.orderedPlanets,['X','Ketu','Y','Venus']);
  assert.equal(r.nodePolicy,'NOT_APPLIED_REQUIRES_PRACTITIONER_PROFILE');
 });
 test('four-step KP significator derivation rejects missing house mappings and owners',()=>{
