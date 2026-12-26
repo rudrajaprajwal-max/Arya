@@ -64,7 +64,14 @@ function vedicVargas(longitude) {
 }
 function validateLongitudeMap(input, field) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error(field + " must be an object of named longitudes");
-  for (const [name, value] of Object.entries(input)) if (!name.trim() || !Number.isFinite(Number(value))) throw new Error(field + " contains invalid longitude for " + name);
+  for (const [name, value] of Object.entries(input)) {
+    const numeric = typeof value === "number"
+      ? value
+      : typeof value === "string" && value.trim() !== ""
+        ? Number(value)
+        : Number.NaN;
+    if (!name.trim() || !Number.isFinite(numeric)) throw new Error(field + " contains invalid longitude for " + name);
+  }
 }
 export function deriveKP({ planets, cusps }) {
   validateLongitudeMap(planets, "planets"); validateLongitudeMap(cusps, "cusps");
