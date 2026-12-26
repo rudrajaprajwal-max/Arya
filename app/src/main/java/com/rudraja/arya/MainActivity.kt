@@ -37,6 +37,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -52,9 +55,8 @@ class MainActivity : ComponentActivity() { override fun onCreate(savedInstanceSt
    Surface(Modifier.fillMaxSize(),color=Color(0xFF0B1220)) {
     Box(Modifier.fillMaxSize(),contentAlignment=androidx.compose.ui.Alignment.Center) {
      Column(horizontalAlignment=androidx.compose.ui.Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(12.dp)) {
-      Text("✧",color=Color(0xFF55D6D0),fontSize=42.sp)
-      Text("RUDRAJA",color=Color(0xFFE9C47A),fontSize=30.sp,fontWeight=FontWeight.ExtraBold,letterSpacing=5.sp)
-      Text("SPIRITUAL HEALING MIRACLES",color=Color(0xFF9BAFC7),fontSize=9.sp,letterSpacing=2.sp)
+      Image(painter=painterResource(id=R.drawable.rudraja_logo),contentDescription="RUDRAJA original logo",modifier=Modifier.width(156.dp).height(222.dp),contentScale=ContentScale.Fit)
+      Text("YOUR JOURNEY WITHIN",color=Color(0xFFE9C47A),fontSize=10.sp,fontWeight=FontWeight.SemiBold,letterSpacing=2.sp)
       CircularProgressIndicator(color=Color(0xFFE9C47A),strokeWidth=2.dp,modifier=Modifier.size(22.dp))
      }
     }
