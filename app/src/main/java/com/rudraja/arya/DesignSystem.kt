@@ -72,10 +72,11 @@ internal fun LeadsWorkspace(db: RecordsDb, onChanged: () -> Unit) {
     var note by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     var refresh by remember { mutableIntStateOf(0) }
-    val leads = remember(refresh) { db.rows("leads") }
+    val leads = remember(refresh) { db.leadRowsWithIds() }
     val visibleLeads = leads.filter { lead ->
-        val matchesStage = stageFilter == "All" || lead.getOrNull(3) == stageFilter
-        val haystack = lead.take(5).joinToString(" ").lowercase()
+        val row = lead.second
+        val matchesStage = stageFilter == "All" || row.getOrNull(3) == stageFilter
+        val haystack = row.take(5).joinToString(" ").lowercase()
         matchesStage && haystack.contains(search.trim().lowercase())
     }
 
@@ -83,9 +84,9 @@ internal fun LeadsWorkspace(db: RecordsDb, onChanged: () -> Unit) {
         DesignPageHeader("Operator workspace · CRM", "Lead Pipeline", "নতুন enquiry থেকে follow-up—প্রতিটি lead-এর অগ্রগতি এক জায়গায় রাখো।")
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             DesignMetric("Total leads", leads.size.toString(), modifier = Modifier.width(142.dp))
-            DesignMetric("New", leads.count { it.getOrNull(3) == "New" }.toString(), CosmicGold, Modifier.width(142.dp))
-            DesignMetric("Qualified", leads.count { it.getOrNull(3) == "Qualified" }.toString(), Color(0xFFB98CFF), Modifier.width(142.dp))
-            DesignMetric("Converted", leads.count { it.getOrNull(3) == "Converted" }.toString(), Color(0xFF70D6A8), Modifier.width(142.dp))
+            DesignMetric("New", leads.count { it.second.getOrNull(3) == "New" }.toString(), CosmicGold, Modifier.width(142.dp))
+            DesignMetric("Qualified", leads.count { it.second.getOrNull(3) == "Qualified" }.toString(), Color(0xFFB98CFF), Modifier.width(142.dp))
+            DesignMetric("Converted", leads.count { it.second.getOrNull(3) == "Converted" }.toString(), Color(0xFF70D6A8), Modifier.width(142.dp))
         }
         DesignGlassPanel("ADD NEW LEAD", "শুধু অনুমতি-প্রাপ্ত test/demo contact information ব্যবহার করো।") {
             OutlinedTextField(name, { name = it }, label = { Text("Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -123,7 +124,8 @@ internal fun LeadsWorkspace(db: RecordsDb, onChanged: () -> Unit) {
             }
             Text("${visibleLeads.size} of ${leads.size} leads", color = CosmicTeal, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             if (leads.isEmpty()) Text("No leads yet. Add your first lead above.", color = CosmicMuted, fontSize = 12.sp)
-            visibleLeads.forEach { lead ->
+            visibleLeads.forEach { entry ->
+                val lead = entry.second
                 Column(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(lead.getOrElse(0) { "Unnamed" }, color = Color.White, fontWeight = FontWeight.SemiBold)
@@ -131,6 +133,20 @@ internal fun LeadsWorkspace(db: RecordsDb, onChanged: () -> Unit) {
                     }
                     Text("${lead.getOrElse(1) { "" }} · ${lead.getOrElse(2) { "" }}", color = CosmicMuted, fontSize = 11.sp)
                     if (lead.getOrElse(4) { "" }.isNotBlank()) Text(lead[4], color = CosmicMuted, fontSize = 11.sp)
+                    var stageMenu by remember(entry.first) { mutableStateOf(false) }
+                    Box {
+                        OutlinedButton(onClick = { stageMenu = true }) { Text("Update stage: ${lead.getOrElse(3) { "New" }}") }
+                        DropdownMenu(expanded = stageMenu, onDismissRequest = { stageMenu = false }) {
+                            listOf("New", "Contacted", "Qualified", "Converted").forEach { next ->
+                                DropdownMenuItem(text = { Text(next) }, onClick = {
+                                    db.updateLeadStatus(entry.first, next)
+                                    refresh++
+                                    onChanged()
+                                    stageMenu = false
+                                })
+                            }
+                        }
+                    }
                     Divider(color = Color(0xFF29415B))
                 }
             }
