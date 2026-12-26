@@ -621,15 +621,21 @@ private fun ChatPage() {
     var draft by remember { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
+    var language by remember { mutableStateOf("auto") }
     val scope = rememberCoroutineScope()
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Heading("RUDRAJA AI Chat", "বাংলা ও English · Cloud AI")
+        Heading("RUDRAJA AI Chat", "Multi-turn AI · বাংলা ও English")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = language == "auto", onClick = { language = "auto" }, label = { Text("Auto") })
+            FilterChip(selected = language == "bn", onClick = { language = "bn" }, label = { Text("বাংলা") })
+            FilterChip(selected = language == "en", onClick = { language = "en" }, label = { Text("English") })
+        }
         if (messages.isEmpty()) {
             BoxCard {
                 Text("নমস্কার! আমি RUDRAJA।", color = Color(0xFFE5C98E), fontWeight = FontWeight.Bold)
-                Text("তোমার কাজ, পরিকল্পনা, Rudraja business এবং সাধারণ প্রশ্নে সাহায্য করতে পারি।")
-                Text("ব্যক্তিগত বা ক্লায়েন্টের সংবেদনশীল তথ্য পাঠানোর আগে সতর্ক থেকো।")
+                Text("তোমার আগের কথোপকথনের ধারাবাহিকতা ধরে বাংলা ও English-এ সাহায্য করতে পারি।")
+                Text("এই chat screen-এর conversation আপাতত app memory-তে থাকে; app বন্ধ করলে history মুছে যেতে পারে। সংবেদনশীল client তথ্য পাঠিও না।")
             }
         }
         LazyColumn(
@@ -667,19 +673,30 @@ private fun ChatPage() {
                     val question = draft.trim()
                     draft = ""
                     messages.add(AryaChatMessage(question, true))
+                    while (messages.size > 20) messages.removeAt(0)
                     sending = true
                     error = ""
                     scope.launch {
                         try {
                             val answer = withContext(Dispatchers.IO) {
-                                val connection = (URL("https://arya-3xjh.onrender.com/chat").openConnection() as HttpURLConnection)
+                                val connection = (URL("https://arya-3xjh.onrender.com/v1/brain/chat").openConnection() as HttpURLConnection)
                                 try {
                                     connection.requestMethod = "POST"
                                     connection.connectTimeout = 20000
                                     connection.readTimeout = 90000
                                     connection.doOutput = true
                                     connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                                    val payload = JSONObject().put("message", question).toString()
+                                    val history = org.json.JSONArray().apply {
+                                        messages.takeLast(20).forEach { item ->
+                                            put(JSONObject()
+                                                .put("role", if (item.fromUser) "user" else "assistant")
+                                                .put("content", item.text))
+                                        }
+                                    }
+                                    val payload = JSONObject()
+                                        .put("language", language)
+                                        .put("messages", history)
+                                        .toString()
                                     connection.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
                                     val code = connection.responseCode
                                     val stream = if (code in 200..299) connection.inputStream else connection.errorStream
@@ -692,9 +709,11 @@ private fun ChatPage() {
                                 }
                             }
                             messages.add(AryaChatMessage(answer, false))
+                            while (messages.size > 20) messages.removeAt(0)
                         } catch (e: Exception) {
                             error = "সংযোগে সমস্যা: ${e.message ?: "আবার চেষ্টা করো"}"
-                            messages.add(AryaChatMessage("দুঃখিত, এই মুহূর্তে উত্তর আনতে পারলাম না। ইন্টারনেট ও Backend status পরীক্ষা করে আবার চেষ্টা করো।", false))
+                            messages.add(AryaChatMessage("দুঃখিত, এই মুহূর্তে উত্তর আনতে পারলাম না। Backend status পরীক্ষা করে আবার চেষ্টা করো।", false))
+                            while (messages.size > 20) messages.removeAt(0)
                         } finally {
                             sending = false
                         }
