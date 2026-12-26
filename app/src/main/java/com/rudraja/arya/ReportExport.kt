@@ -1,6 +1,7 @@
 package com.rudraja.arya
 
 import android.graphics.Paint
+import android.graphics.BitmapFactory
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
@@ -391,8 +392,7 @@ private fun exportTextPdf(
     val pageCount = maxOf(1, kotlin.math.ceil(bodyLayout.height / bodyHeightPerPage).toInt())
 
     try {
-        // Premium white-and-gold cover. The exact supplied logo artwork is intentionally not redrawn;
-        // its Android resource integration remains pending until the original binary is packaged.
+        // Premium white-and-gold cover using the packaged original RUDRAJA artwork unchanged.
         val coverInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, 1).create()
         val cover = document.startPage(coverInfo)
         val coverCanvas = cover.canvas
@@ -403,8 +403,22 @@ private fun exportTextPdf(
         val coverSubPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.rgb(100, 108, 119); textSize = 12f; typeface = Typeface.create("sans-serif", Typeface.NORMAL) }
         coverCanvas.drawRect(0f, 0f, pageWidth.toFloat(), pageHeight.toFloat(), paper)
         coverCanvas.drawRoundRect(RectF(24f, 24f, pageWidth - 24f, pageHeight - 24f), 10f, 10f, gold)
-        coverCanvas.drawText("RUDRAJA", margin, 92f, goldFill)
-        coverCanvas.drawLine(margin, 112f, pageWidth - margin, 112f, gold)
+        val originalLogo = BitmapFactory.decodeResource(context.resources, R.drawable.rudraja_logo)
+            ?: throw IllegalStateException("RUDRAJA logo resource could not be decoded.")
+        try {
+            val logoWidth = 190f
+            val logoHeight = logoWidth * originalLogo.height / originalLogo.width.toFloat()
+            val logoLeft = (pageWidth - logoWidth) / 2f
+            coverCanvas.drawBitmap(
+                originalLogo,
+                null,
+                RectF(logoLeft, 88f, logoLeft + logoWidth, 88f + logoHeight),
+                Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+            )
+        } finally {
+            originalLogo.recycle()
+        }
+        coverCanvas.drawLine(margin, 255f, pageWidth - margin, 255f, gold)
         val coverTitle = StaticLayout.Builder.obtain(title, 0, title.length, coverTitlePaint, contentWidth)
             .setAlignment(Layout.Alignment.ALIGN_CENTER)
             .setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_LTR)
