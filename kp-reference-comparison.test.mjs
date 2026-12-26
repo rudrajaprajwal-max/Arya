@@ -109,3 +109,20 @@ test("Golden Chart comparator requires an explicit tolerance instead of silently
     referenceName: "TARA", local: snapshot(), reference: snapshot()
   }), /toleranceArcseconds/);
 });
+
+
+test("Golden Chart comparator flags missing KP lord levels even when both snapshots omit them", () => {
+  const local = snapshot();
+  const reference = snapshot();
+  delete local.planets.Sun.subSubLord;
+  delete reference.planets.Sun.subSubLord;
+  const result = compareKPGoldenChart({
+    referenceName: "TARA",
+    local,
+    reference,
+    toleranceArcseconds: 2
+  });
+  const sun = result.planets.points.find(point => point.name === "Sun");
+  assert.deepEqual(sun.missingLordFields, ["subSubLord"]);
+  assert.equal(sun.status, "MISMATCH");
+});
