@@ -25,14 +25,13 @@ export function calculateNumerology({ name, dateOfBirth, system = 'pythagorean' 
   const birthday = reduceNumber(day);
   let nameTotal = null;
   if (name !== undefined && name !== null && String(name).trim()) {
-    const normalized = String(name).normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();
-    const letters = [...normalized].filter(char => /\\p{L}/u.test(char));
+    const normalized = String(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const letters = [...normalized].filter(char => /\p{L}/u.test(char));
     if (!letters.length) throw new Error('name must contain at least one supported Latin letter.');
     if (letters.some(char => !Object.hasOwn(map, char))) {
       throw new Error('name contains unsupported letters. Supply a validated Latin transliteration; Bengali and other scripts are not silently converted.');
     }
     nameTotal = letters.reduce((sum, char) => sum + map[char], 0);
-      .reduce((sum, char) => sum + (map[char] || 0), 0);
   }
   return {
     system, dateOfBirth, lifePath, birthday,
