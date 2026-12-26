@@ -142,3 +142,113 @@ export function deriveKPSignificators({ planets, planetHouse, cuspOwnership }) {
   }
   return { system: "KP", calculationStatus: "FOUR_STEP_DERIVED_FROM_SUPPLIED_CHART_DATA", nodePolicy: "NOT_APPLIED_REQUIRES_PRACTITIONER_PROFILE", houses: result };
 }
+
+
+/**
+ * Published planet-chain Four-Step Theory (kept separate from the house-centric
+ * A/B/C/D four-fold significator method above).
+ *
+ * Chain: planet -> its Star Lord -> its Sub Lord -> Star Lord of that Sub Lord.
+ * House strength follows the published Four-Step Theory page:
+ * - Step 1 and 3 use the planet's own-star/tenancy rule.
+ * - Step 2 and 4 treat the agent as principal for its residence and for
+ *   owned houses only when those owned houses are empty.
+ *
+ * Rahu/Ketu representation, conjunction agents and aspects are not inferred;
+ * they require separately selected practitioner policies.
+ */
+export function deriveKPFourStepTheory({ planets, planetHouse, cuspOwnership }) {
+  validateLongitudeMap(planets, "planets");
+  if (!planetHouse || typeof planetHouse !== "object" || Array.isArray(planetHouse)) {
+    throw new Error("planetHouse must map planet names to house numbers");
+  }
+  if (!cuspOwnership || typeof cuspOwnership !== "object" || Array.isArray(cuspOwnership)) {
+    throw new Error("cuspOwnership must map house numbers to owner planet names");
+  }
+  const names = Object.keys(planets);
+  for (const name of names) {
+    if (!Number.isInteger(planetHouse[name]) || planetHouse[name] < 1 || planetHouse[name] > 12) {
+      throw new Error("planetHouse must contain a house number 1..12 for " + name);
+    }
+  }
+  for (let house = 1; house <= 12; house++) {
+    if (typeof cuspOwnership[house] !== "string" || !names.includes(cuspOwnership[house])) {
+      throw new Error("cuspOwnership must identify a supplied planet for house " + house);
+    }
+  }
+
+  const kpPlanets = deriveKP({
+    planets,
+    cusps: Object.fromEntries(Array.from({ length: 12 }, (_, i) => [i + 1, 0]))
+  }).planets;
+  const occupants = Object.fromEntries(Array.from({ length: 12 }, (_, i) => {
+    const house = i + 1;
+    return [house, names.filter(name => planetHouse[name] === house)];
+  }));
+  const owned = Object.fromEntries(names.map(name => [
+    name,
+    Object.entries(cuspOwnership).filter(([, owner]) => owner === name).map(([house]) => Number(house))
+  ]));
+  const emptyHouses = new Set(Object.keys(occupants).filter(house => occupants[house].length === 0));
+  const inStarsOf = lord => names.filter(name => kpPlanets[name].starLord === lord);
+
+  function ownRule(agent) {
+    const residence = planetHouse[agent];
+    const isInOwnStar = kpPlanets[agent].starLord === agent;
+    const hasNoPlanetInItsStar = inStarsOf(agent).every(name => name === agent);
+    const residencePrimary = isInOwnStar || hasNoPlanetInItsStar;
+    const primary = residencePrimary ? [residence] : [];
+    const secondary = residencePrimary ? [] : [residence];
+    for (const house of owned[agent]) {
+      if (residencePrimary && emptyHouses.has(house)) primary.push(house);
+      else secondary.push(house);
+    }
+    return { primary: [...new Set(primary)], secondary: [...new Set(secondary)] };
+  }
+
+  function starLordRule(agent) {
+    const residence = planetHouse[agent];
+    const primary = [residence];
+    const secondary = [];
+    for (const house of owned[agent]) {
+      if (emptyHouses.has(house)) primary.push(house);
+      else secondary.push(house);
+    }
+    return { primary: [...new Set(primary)], secondary: [...new Set(secondary)] };
+  }
+
+  const results = {};
+  for (const planet of names) {
+    const starLord = kpPlanets[planet].starLord;
+    const subLord = kpPlanets[planet].subLord;
+    const subLordStarLord = kpPlanets[subLord]?.starLord;
+    if (!names.includes(starLord) || !names.includes(subLord) || !names.includes(subLordStarLord)) {
+      throw new Error("Four-Step chain requires supplied longitudes for every planet, star lord, sub lord and sub-lord star lord");
+    }
+    const agents = [planet, starLord, subLord, subLordStarLord];
+    const rules = [ownRule, starLordRule, ownRule, starLordRule];
+    const steps = agents.map((agent, index) => ({
+      step: index + 1,
+      role: ["PLANET", "STAR_LORD", "SUB_LORD", "STAR_LORD_OF_SUB_LORD"][index],
+      agent,
+      primaryHouses: rules[index](agent).primary,
+      secondaryHouses: rules[index](agent).secondary
+    }));
+    results[planet] = {
+      planet,
+      chain: { planet, starLord, subLord, starLordOfSubLord: subLordStarLord },
+      steps,
+      primaryHouses: [...new Set(steps.flatMap(step => step.primaryHouses))].sort((a, b) => a - b),
+      secondaryHouses: [...new Set(steps.flatMap(step => step.secondaryHouses))].sort((a, b) => a - b)
+    };
+  }
+  return {
+    system: "KP",
+    method: "PUBLISHED_PLANET_CHAIN_FOUR_STEP_THEORY",
+    calculationStatus: "FOUR_STEP_THEORY_DERIVED_FROM_SUPPLIED_CHART_DATA",
+    sourceRuleProfile: "AstroSage/Sunil Gondhalekar published Four Step Theory",
+    nodePolicy: "NOT_APPLIED_REQUIRES_PRACTITIONER_PROFILE",
+    conjunctionPolicy: "NOT_APPLIED",
+    houses: results
+  };
+}
