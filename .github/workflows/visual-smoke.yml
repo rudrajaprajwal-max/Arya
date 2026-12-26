@@ -43,8 +43,8 @@ jobs:
             adb shell monkey -p com.rudraja.arya 1
             sleep 10
             mkdir -p visual-output
-            adb shell screencap -p /sdcard/rudraja-first-launch.png
-            adb pull /sdcard/rudraja-first-launch.png visual-output/rudraja-first-launch.png
+            adb exec-out screencap -p > visual-output/rudraja-first-launch.png
+            test -s visual-output/rudraja-first-launch.png
       - uses: actions/upload-artifact@v4
         if: always()
         with:
