@@ -1806,6 +1806,8 @@ private fun pinHash(pin: String, salt: ByteArray, iterations: Int = 210_000): By
  }
 }
 
+private data class CouncilAgent(val name:String,val subtitle:String,val status:String,val detail:String,val tint:Color,val action:()->Unit)
+
 @Composable private fun MultiAgentCouncilPage(
  onAstrology:()->Unit,
  onHealing:()->Unit,
@@ -1813,10 +1815,10 @@ private fun pinHash(pin: String, salt: ByteArray, iterations: Int = 210_000): By
  onSecurity:()->Unit
 ) {
  val agents=listOf(
-  Triple("ASTROLOGY INTELLIGENCE","KP · Vedic · Parashari · Jaimini","LIVE WORKSPACE","Verified calculation engines only; unfinished systems remain pending.",Color(0xFFE9C47A),onAstrology),
-  Triple("PRACTICE & HEALING","Pranic practice · Session workflow","LIVE WORKSPACE","Client journey and session records are available locally.",Color(0xFFB98CFF),onHealing),
-  Triple("BUSINESS & FINANCE","Clients · Leads · Revenue · Scenarios","LIVE WORKSPACE","Uses locally stored records and explicit scenario assumptions.",Color(0xFF67E4C1),onBusiness),
-  Triple("PRIVACY & SECURITY","Consent · Backup · Local data","LIMITED / PENDING","Encrypted backup exists; live database encryption and production security review are pending.",Color(0xFF69BCEB),onSecurity)
+  CouncilAgent("ASTROLOGY INTELLIGENCE","KP · Vedic · Parashari · Jaimini","LIVE WORKSPACE","Verified calculation engines only; unfinished systems remain pending.",Color(0xFFE9C47A),onAstrology),
+  CouncilAgent("PRACTICE & HEALING","Pranic practice · Session workflow","LIVE WORKSPACE","Client journey and session records are available locally.",Color(0xFFB98CFF),onHealing),
+  CouncilAgent("BUSINESS & FINANCE","Clients · Leads · Revenue · Scenarios","LIVE WORKSPACE","Uses locally stored records and explicit scenario assumptions.",Color(0xFF67E4C1),onBusiness),
+  CouncilAgent("PRIVACY & SECURITY","Consent · Backup · Local data","LIMITED / PENDING","Encrypted backup exists; live database encryption and production security review are pending.",Color(0xFF69BCEB),onSecurity)
  )
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(14.dp)) {
   Text("MULTI-AGENT COUNCIL",color=Color(0xFFE9C47A),fontSize=23.sp,fontWeight=FontWeight.ExtraBold,letterSpacing=1.sp)
@@ -1839,15 +1841,15 @@ private fun pinHash(pin: String, salt: ByteArray, iterations: Int = 210_000): By
    }
   }
   agents.forEach { a ->
-   Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Color(0xFF101D32)),border=androidx.compose.foundation.BorderStroke(1.dp,a.fifth.copy(alpha=.6f))) {
+   Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Color(0xFF101D32)),border=androidx.compose.foundation.BorderStroke(1.dp,a.tint.copy(alpha=.6f))) {
     Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
      Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-      Text(a.first,color=a.fifth,fontWeight=FontWeight.Bold,fontSize=13.sp)
-      Text(a.third,color=if(a.third=="LIVE WORKSPACE")Color(0xFF75E2C3) else Color(0xFFFFC86B),fontSize=8.sp,fontWeight=FontWeight.Bold)
+      Text(a.name,color=a.fifth,fontWeight=FontWeight.Bold,fontSize=13.sp)
+      Text(a.status,color=if(a.third=="LIVE WORKSPACE")Color(0xFF75E2C3) else Color(0xFFFFC86B),fontSize=8.sp,fontWeight=FontWeight.Bold)
      }
-     Text(a.second,color=Color.White,fontSize=12.sp)
-     Text(a.fourth,color=Color(0xFF9CB1C9),fontSize=10.sp,lineHeight=15.sp)
-     Button(onClick=a.sixth,modifier=Modifier.fillMaxWidth()) { Text("OPEN WORKSPACE  ↗") }
+     Text(a.subtitle,color=Color.White,fontSize=12.sp)
+     Text(a.detail,color=Color(0xFF9CB1C9),fontSize=10.sp,lineHeight=15.sp)
+     Button(onClick=a.action,modifier=Modifier.fillMaxWidth()) { Text("OPEN WORKSPACE  ↗") }
     }
    }
   }
