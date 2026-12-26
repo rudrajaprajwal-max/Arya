@@ -171,3 +171,9 @@ PR #5–#8 draft অবস্থায়। Review, dependency order, tests ও ex
 - Node/sign-lord policy এবং 3°20′ conjunction policy-এর astrology test run #149 সফল: 89/89 passed, 0 failed।
 - Golden comparator-এর প্রথম পূর্ণ backend CI run #164 সফল: 88/88 tests passed; Android debug APK build-ও সফল। এরপর additional missing-lord-level এবং significator-level tests যোগ হয়েছে; latest full CI run #173 তখন in progress ছিল।
 - বাস্তব TARA/KP Workbench Golden Chart snapshot এখনো সংগ্রহ করা হয়নি; তাই external reference comparison এবং Practitioner Review PENDING।
+
+## ১৫. Golden Chart comparator-এর তুলনা ক্ষেত্র সম্প্রসারণ — ২৬ ডিসেম্বর ২০২৬
+- Planetary longitude-এর পাশাপাশি planet house placement তুলনা যোগ হয়েছে; 12 cusp longitude ও প্রতিটি গ্রহ/কাস্পের Star/Sub/Sub-Sub Lord আলাদা যাচাই হয়।
+- KP Workbench comparison-এর জন্য চারটি house-significator level-এর per-house set comparison যোগ হয়েছে। TARA significator না দিলে সেটি `NOT_AVAILABLE` হিসেবে থাকবে, false mismatch নয়।
+- Comparator tests-এর আগের complete backend run #173-এ 92/92 passed, 0 failed; এরপর missing-lord completeness এবং house-placement comparison tests যোগ হয়েছে। Latest comparator update commit `b86dc9d8152f39bad0707d9319e2dbdeca39e7a8`-এর CI run #177 queued ছিল।
+- Run #173-এর Android Debug APK compile তখনও চলছিল; তাই ঐ run-এর সম্পূর্ণ ARYA CI success এখনও নিশ্চিত নয়।
