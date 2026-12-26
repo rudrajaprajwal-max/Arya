@@ -15,7 +15,7 @@ object AgentDelegationRules {
             val manager = agentId.substringAfter('-').toIntOrNull() ?: 0
             if (manager !in 1..5) emptyList() else {
             val first = (manager - 1) * 4 + 1
-            (first..(first + 3)).map { "HOD-%02d".format(it) }.filter { it.toInt() <= 20 }
+            (first..(first + 3)).filter { it <= 20 }.map { "HOD-%02d".format(it) }
             }
         }
         agentId.matches(Regex("HOD-[0-9]{2}")) -> {
