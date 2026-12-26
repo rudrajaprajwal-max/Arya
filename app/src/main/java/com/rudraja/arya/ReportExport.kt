@@ -125,20 +125,6 @@ internal fun ReportExportPage(initialChartJson: String = "", db: RecordsDb, chan
                     val vargaText = buildString {
                         appendLine("D9 NAVAMSA ASCENDANT: ${vedic.optJSONObject("ascendantVarga")?.optJSONObject("d9")?.toString(2) ?: "Not supplied"}")
                         appendLine("D10 DASHAMSHA ASCENDANT: ${vedic.optJSONObject("ascendantVarga")?.optJSONObject("d10")?.toString(2) ?: "Not supplied"}")
-                        val d10Asc = vedic.optJSONObject("ascendantVarga")?.optJSONObject("d10")?.optString("sign", "").orEmpty()
-                        val signOrder = listOf("Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces")
-                        val d10AscIndex = signOrder.indexOf(d10Asc)
-                        appendLine("D10 HOUSE MAPPING FROM D10 ASCENDANT:")
-                        if (d10AscIndex >= 0 && vargaPlanets != null) {
-                            val d10HouseMap = mutableMapOf<String, Int>()
-                            vargaPlanets.keys().forEach { key ->
-                                val sign = vargaPlanets.optJSONObject(key)?.optJSONObject("d10")?.optString("sign", "").orEmpty()
-                                val index = signOrder.indexOf(sign)
-                                if (index >= 0) d10HouseMap[key] = ((index - d10AscIndex + 12) % 12) + 1
-                            }
-                            d10HouseMap.toSortedMap().forEach { (planet, house) -> appendLine("$planet: H$house") }
-                        } else appendLine("Not calculated: D10 Ascendant or placements unavailable.")
-
                         appendLine("PLANETARY D9 / D10 PLACEMENTS:")
                         if (vargaPlanets != null) vargaPlanets.keys().forEach { key ->
                             val item = vargaPlanets.optJSONObject(key)
