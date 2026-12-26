@@ -37,6 +37,9 @@ Repository: https://github.com/rudrajaprajwal-max/Arya
 - `fe78460bcc83b5b63a9485368c6feeba0b8009ca`: AI Brain-এ KP/Vedic system separation ও numerology guardrails বাড়ানো।
 - `a510278298b0aba3aa3210de26423c392ebd2bdc`: astrology/numerology guardrails-এর test assertion।
 - `b92efff82391e7a09c67836a22add95dd195147f`: current feature branch-এ backend + Android CI trigger অন্তর্ভুক্ত।
+- `d9fe3de58b4f81e18f4cc5b8442bef1386a4f3b4`: এই project status/continuity handoff নথি তৈরি।
+- `d327873e955298af2442805c44abe238f1ab1d74`: README-তে বর্তমান AI connection ও security সীমাবদ্ধতার সঠিক বিবরণ।
+- PR #8 description-এ নতুন chat, PIN ও security status এবং validation gaps হালনাগাদ করা হয়েছে; PR এখনও draft।
 
 Chat UI-এর history বর্তমানে screen memory-তে থাকে; app restart হলে history restore হয় না। Persistent chat history করার আগে database encryption ও retention/consent policy দরকার।
 
