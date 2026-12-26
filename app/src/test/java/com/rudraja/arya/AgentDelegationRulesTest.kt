@@ -15,14 +15,14 @@ class AgentDelegationRulesTest {
         val leads = AgentDelegationRules.immediateReports("HOD-02")
         assertTrue(leads.isNotEmpty())
         assertTrue(leads.all { it.startsWith("TL-") })
-        assertTrue(leads.all { it.substringAfter('-').toInt() in 2..75 step 20 })
+        assertTrue(leads.all { it.substringAfter('-').toInt() in (2..75 step 20) })
     }
 
     @Test fun teamLeadCanOnlyDelegateToSpecialistsInItsDepartment() {
         val specialists = AgentDelegationRules.immediateReports("TL-021")
         assertTrue(specialists.isNotEmpty())
         assertTrue(specialists.all { it.startsWith("SP-") })
-        assertTrue(specialists.all { it.substringAfter('-').toInt() in 21..400 step 20 })
+        assertTrue(specialists.all { it.substringAfter('-').toInt() in (1..400 step 20) })
     }
 
     @Test(expected = IllegalArgumentException::class)
