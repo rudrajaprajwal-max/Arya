@@ -90,3 +90,17 @@ PR #5–#8 draft অবস্থায়। Review, dependency order, tests ও ex
 - এই পর্যায়ের app local-first; cloud/server provisioning বা external integration নীরবে activate করা যাবে না।
 - API key কখনো Android APK বা Git repository-তে রাখা যাবে না।
 - Build/test/device QA ছাড়া production-ready, complete বা verified বলা যাবে না।
+
+
+## ৮. Cosmic Luxury Design Surface — নতুন UI increment
+
+২৬ ডিসেম্বর ২০২৬-এ একই design language বজায় রেখে নতুন screen increment যোগ করা হয়েছে:
+- Shared design tokens/components: Navy `#0B1220`, Champagne Gold, Teal, glass-effect panels, consistent typography and spacing.
+- Adaptive navigation: tablet landscape-এ persistent left sidebar; compact/portrait layout-এ hamburger-triggered navigation drawer।
+- App navigation-এ Command Centre, AI, Practice Desk, Client Intelligence, Leads, Astrology, Journey Nexus, Appointments, Session Studio, Finance, Simulation, Analytics, Automation Centre, Vault এবং Security Centre entry point।
+- Leads workspace: local SQLite `leads` table (database version 7 migration), lead create/list এবং source/status fields।
+- Analytics workspace: local client/lead/appointment counts, transaction income/expense, estimated loan balance; external analytics connected নয়।
+- Automation Centre: approval-request UI only; কোনো schedule, outbound message বা external action execute করে না।
+- Splash/PIN gate আগের security flow-তে রয়েছে; Vault/Security entry point বিদ্যমান backup/security workspace-এ যায়।
+
+সতর্কতা: এই increment source-level implementation; GitHub Actions-এর নতুন build/test ফলাফল এবং বাস্তব tablet/phone portrait/landscape QA সম্পন্ন না হওয়া পর্যন্ত design surface-কে fully verified বলা যাবে না। Existing screen content-গুলোর কিছু workflow এখনও prototype/foundation স্তরে; Client Space Web UI-ও এখনও তৈরি হয়নি।
