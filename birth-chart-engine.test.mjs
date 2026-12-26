@@ -180,3 +180,15 @@ test('KP birth chart exposes basic occupancy, ownership and star-lord linkage', 
  }
  assert.match(chart.kp.significators.Sun.method,/not the complete/i);
 });
+
+
+test('rejects unknown astrology system instead of silently falling back to Vedic', () => {
+  assert.throws(() => calculateBirthChart({ ...birth, system: 'KPP' }), /system must be KP or VEDIC/);
+  assert.throws(() => calculateBirthChart({ ...birth, system: 'western' }), /system must be KP or VEDIC/);
+});
+
+test('normalizes supported system casing while preserving explicit KP selection', () => {
+  const chart = calculateBirthChart({ ...birth, system: 'kp' });
+  assert.equal(chart.system, 'KP');
+  assert.equal(chart.ayanamsha, 'krishnamurti');
+});
