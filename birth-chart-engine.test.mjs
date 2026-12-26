@@ -192,3 +192,12 @@ test('normalizes supported system casing while preserving explicit KP selection'
   assert.equal(chart.system, 'KP');
   assert.equal(chart.ayanamsha, 'krishnamurti');
 });
+
+test('Vedic profile rejects house systems that are not used by its whole-sign planet-house mapper', () => {
+  for (const houseSystem of ['placidus', 'sripati', 'equal']) {
+    assert.throws(
+      () => calculateBirthChart({ ...birth, system: 'VEDIC', houseSystem }),
+      /Vedic chart profile currently supports whole_sign houses only/
+    );
+  }
+});
