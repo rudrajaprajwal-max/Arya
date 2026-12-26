@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calculateBirthChart, wholeSignHouseNumber, placidusHouseNumber } from './birth-chart-engine.mjs';
-import { deriveKP } from './astrology-engine.mjs';
+import { deriveKP, deriveVedic } from './astrology-engine.mjs';
 
 const birth = {
   date: '1982-06-22', time: '03:05:00', timezoneOffsetMinutes: 330,
