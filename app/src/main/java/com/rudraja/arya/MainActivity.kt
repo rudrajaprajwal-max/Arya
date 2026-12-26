@@ -1975,6 +1975,9 @@ private fun AgentProviderSetupPage() {
     var configured by remember { mutableStateOf(config.isConfigured()) }
     var message by remember { mutableStateOf("") }
     var testing by remember { mutableStateOf(false) }
+    var githubToken by remember { mutableStateOf("") }
+    var githubConfigured by remember { mutableStateOf(config.hasGitHubToken()) }
+    var workflowBusy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -2033,12 +2036,54 @@ private fun AgentProviderSetupPage() {
             enabled = configured && !testing,
             modifier = Modifier.fillMaxWidth()
         ) { Text(if (testing) "TESTING PROVIDER…" else "TEST REAL MODEL CONNECTION") }
+        Text("GITHUB ACTIONS · OWNER-APPROVED CONTROLS", color = Color(0xFF55D6D0), fontWeight = FontWeight.Bold)
+        Text(if (githubConfigured) "GitHub Actions token encrypted on this device" else "GitHub Actions token not configured",
+            color = if (githubConfigured) Color(0xFF55D6D0) else Color(0xFFFFC86B), fontSize = 11.sp)
+        OutlinedTextField(githubToken, { githubToken = it }, modifier = Modifier.fillMaxWidth(),
+            label = { Text("Fine-grained GitHub token · never displayed") }, singleLine = true)
+        Button(enabled = githubToken.isNotBlank(), onClick = {
+            try {
+                config.saveGitHubToken(githubToken)
+                githubToken = ""
+                githubConfigured = true
+                message = "GitHub token encrypted locally. Actions:write permission is required for dispatch."
+            } catch (error: Exception) { message = error.message ?: "Could not save GitHub token." }
+        }, modifier = Modifier.fillMaxWidth()) { Text("SAVE ENCRYPTED GITHUB TOKEN") }
+        Text("Required token access: repository Actions read/write and Metadata read. The two buttons below dispatch only the allowlisted RUDRAJA Build APK and Emulator Visual Smoke workflows on the development branch. Pressing a button is the Owner's explicit dispatch approval.",
+            color = Color(0xFF8EA9C8), fontSize = 10.sp)
+        Button(enabled = githubConfigured && !workflowBusy, onClick = {
+            workflowBusy = true
+            scope.launch {
+                try {
+                    GitHubActionsControlAdapter(config).dispatchBuild()
+                    message = "Build APK workflow dispatch accepted by GitHub. Refresh status in AI Workforce to verify its result."
+                } catch (error: Exception) { message = "Build dispatch failed: " + (error.message ?: error::class.java.simpleName) }
+                finally { workflowBusy = false }
+            }
+        }, modifier = Modifier.fillMaxWidth()) { Text(if (workflowBusy) "DISPATCHING…" else "OWNER APPROVE · DISPATCH ANDROID BUILD") }
+        OutlinedButton(enabled = githubConfigured && !workflowBusy, onClick = {
+            workflowBusy = true
+            scope.launch {
+                try {
+                    GitHubActionsControlAdapter(config).dispatchEmulatorSmoke()
+                    message = "Emulator Visual Smoke workflow dispatch accepted by GitHub. Refresh status in AI Workforce to verify its result."
+                } catch (error: Exception) { message = "Emulator dispatch failed: " + (error.message ?: error::class.java.simpleName) }
+                finally { workflowBusy = false }
+            }
+        }, modifier = Modifier.fillMaxWidth()) { Text("OWNER APPROVE · DISPATCH EMULATOR TEST") }
+        OutlinedButton(onClick = {
+            config.clearGitHubToken()
+            githubToken = ""
+            githubConfigured = false
+            message = "GitHub token cleared from this device."
+        }, modifier = Modifier.fillMaxWidth()) { Text("REMOVE GITHUB TOKEN") }
         OutlinedButton(onClick = {
             config.clear()
             apiKey = ""
             configured = false
-            message = "Provider credentials cleared from this device."
-        }, modifier = Modifier.fillMaxWidth()) { Text("REMOVE PROVIDER CREDENTIALS") }
+            githubConfigured = false
+            message = "All provider and GitHub credentials cleared from this device."
+        }, modifier = Modifier.fillMaxWidth()) { Text("REMOVE ALL PROVIDER CREDENTIALS") }
         if (message.isNotBlank()) Text(message, color = Color(0xFFFFC86B), fontSize = 12.sp)
         Text("Security note: this screen stores credentials locally using Android Keystore AES-GCM. It does not make agents active by itself. Provider connectivity, tool permissions and execution tests are separate acceptance checks.", color = Color(0xFF8EA9C8), fontSize = 11.sp)
     }
