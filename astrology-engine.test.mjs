@@ -25,3 +25,37 @@ test('longitude wraps at 360 degrees', () => {
  const r=deriveVedic({planets:{X:360}});
  assert.equal(r.planets.X.rashi,'Aries');
 });
+
+test('Navamsa D9 maps all 108 sign-pada segments by sign modality', () => {
+ const signs=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
+ for(let sign=0;sign<12;sign++) {
+  const start=sign%3===0?sign:sign%3===1?(sign+8)%12:(sign+4)%12;
+  for(let part=0;part<9;part++) {
+   const longitude=sign*30+(part+0.5)*(30/9);
+   const result=deriveVedic({planets:{Test:longitude}}).planets.Test;
+   assert.equal(result.d9.part,part+1,`D9 part for sign ${sign}, segment ${part+1}`);
+   assert.equal(result.d9.sign,signs[(start+part)%12],`D9 sign for sign ${sign}, segment ${part+1}`);
+  }
+ }
+});
+
+test('Navamsa D9 handles exact 3-degree-20-minute boundaries and zodiac wrap', () => {
+ const step=30/9;
+ assert.equal(deriveVedic({planets:{A:0}}).planets.A.d9.part,1);
+ assert.equal(deriveVedic({planets:{B:step}}).planets.B.d9.part,2);
+ assert.equal(deriveVedic({planets:{C:360-step/2}}).planets.C.d9.part,9);
+ assert.equal(deriveVedic({planets:{D:360}}).planets.D.d9.sign,'Aries');
+});
+
+test('Dashamsha D10 maps odd and even signs from their distinct starting signs', () => {
+ const signs=['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
+ for(let sign=0;sign<12;sign++) {
+  const start=sign%2===0?sign:(sign+8)%12;
+  for(let part=0;part<10;part++) {
+   const longitude=sign*30+(part*3)+1.5;
+   const result=deriveVedic({planets:{Test:longitude}}).planets.Test;
+   assert.equal(result.d10.part,part+1);
+   assert.equal(result.d10.sign,signs[(start+part)%12]);
+  }
+ }
+});
