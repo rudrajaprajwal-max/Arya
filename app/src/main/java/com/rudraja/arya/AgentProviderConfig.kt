@@ -49,6 +49,28 @@ class AgentProviderConfig(context: Context) {
         return String(cipher.doFinal(ciphertext), Charsets.UTF_8)
     }
 
+    fun saveGitHubToken(token: String) {
+        require(token.isNotBlank()) { "GitHub token is required." }
+        check(prefs.edit().putString("github_token", encrypt(token.trim())).commit()) {
+            "Could not save GitHub token."
+        }
+    }
+
+    fun hasGitHubToken(): Boolean = !prefs.getString("github_token", null).isNullOrBlank()
+
+    internal fun githubToken(): String {
+        val stored = prefs.getString("github_token", null) ?: error("GitHub token is not configured.")
+        val parts = stored.split(':', limit = 2)
+        require(parts.size == 2) { "Stored GitHub token is invalid." }
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(128, Base64.decode(parts[0], Base64.NO_WRAP)))
+        return String(cipher.doFinal(Base64.decode(parts[1], Base64.NO_WRAP)), Charsets.UTF_8)
+    }
+
+    fun clearGitHubToken() {
+        prefs.edit().remove("github_token").commit()
+    }
+
     fun clear() {
         prefs.edit().clear().commit()
     }
