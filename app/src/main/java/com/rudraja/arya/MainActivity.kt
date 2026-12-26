@@ -1175,9 +1175,9 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
    entries.forEach { row ->
     Column(verticalArrangement=Arrangement.spacedBy(4.dp)) {
      Text(row.getOrElse(0){""},color=Color.White,fontWeight=FontWeight.Bold)
-     Text("\${row.getOrElse(1){""}} · \${row.getOrElse(2){""}}",color=Color(0xFF65DDF1),fontSize=11.sp)
-     if(row.getOrElse(3){""}.isNotBlank()) Text("Goal: \${row[3]}",color=Color(0xFFB9CBE0),fontSize=11.sp)
-     if(row.getOrElse(5){""}.isNotBlank()) Text("Notes: \${row[5]}",color=Color(0xFFB9CBE0),fontSize=11.sp)
+     Text("${row.getOrElse(1){""}} · ${row.getOrElse(2){""}}",color=Color(0xFF65DDF1),fontSize=11.sp)
+     if(row.getOrElse(3){""}.isNotBlank()) Text("Goal: ${row[3]}",color=Color(0xFFB9CBE0),fontSize=11.sp)
+     if(row.getOrElse(5){""}.isNotBlank()) Text("Notes: ${row[5]}",color=Color(0xFFB9CBE0),fontSize=11.sp)
      HorizontalDivider(color=Color(0xFF28425D))
     }
    }
