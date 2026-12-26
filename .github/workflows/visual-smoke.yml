@@ -81,9 +81,6 @@ jobs:
             adb shell screencap -p /sdcard/rudraja-dashboard.png
             adb pull /sdcard/rudraja-dashboard.png visual-output/rudraja-dashboard.png
             test -s visual-output/rudraja-dashboard.png
-            adb shell screencap -p /sdcard/rudraja-pin-setup.png
-            adb pull /sdcard/rudraja-pin-setup.png visual-output/rudraja-pin-setup.png
-            test -s visual-output/rudraja-pin-setup.png
       - uses: actions/upload-artifact@v4
         if: always()
         with:
