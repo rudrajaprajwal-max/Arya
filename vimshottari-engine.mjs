@@ -87,6 +87,7 @@ export function calculateVimshottari({moonLongitude,birthDateTime,yearDays=DEFAU
   birthMahadashaTotalYears:mdLord.years,balanceAtBirthYears:round(balanceYears),
   mahadashaStartUtc:mdStart.toISOString(),birthDateTimeUtc:birth.toISOString(),
   yearConvention:{days:yearDays,label:yearDays===DEFAULT_YEAR_DAYS?"365.2425-day year":"custom day-year convention"},
+  coverageEndUtc:horizon.toISOString(),
   levels:["Mahadasha","Antardasha","Pratyantardasha","Sookshma","Prana"].slice(0,levels),
   activeAtBirth,mahadashas,
   periods:timeline,
@@ -95,8 +96,10 @@ export function calculateVimshottari({moonLongitude,birthDateTime,yearDays=DEFAU
 }
 export function getActiveVimshottari(dasha,atDateTime) {
  const instant=validDate(atDateTime);
+ const coverageEnd=dasha.coverageEndUtc ? validDate(dasha.coverageEndUtc) : null;
+ if(coverageEnd && instant>=coverageEnd) return {atUtc:instant.toISOString(),active:[],complete:false,rangeStatus:"OUTSIDE_CALCULATED_HORIZON"};
  const path=resolveActivePath(dasha.mahadashas,instant,dasha.levels.length,dasha.yearConvention?.days ?? DEFAULT_YEAR_DAYS);
- return {atUtc:instant.toISOString(),active:path,complete:path.length===dasha.levels.length};
+ return {atUtc:instant.toISOString(),active:path,complete:path.length===dasha.levels.length,rangeStatus:path.length?"WITHIN_CALCULATED_HORIZON":"OUTSIDE_DASHA_RANGE"};
 }
 export function predictVimshottari({dasha,significators,topic,atDateTime}) {
  if(!dasha?.mahadashas||!Array.isArray(dasha.levels))throw new Error("A calculated Vimshottari tree is required");
