@@ -1343,6 +1343,37 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
   }
  }
 }
+@Composable private fun NavamsaChartGrid(vedic:JSONObject,ascendantVarga:JSONObject?) {
+ val signs=listOf("Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces")
+ val placements=remember(vedic,ascendantVarga) {
+  val result=signs.associateWith { mutableListOf<String>() }.toMutableMap()
+  val planets=vedic.optJSONObject("planets")
+  listOf("Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn","Rahu","Ketu").forEach { name ->
+   val d9=planets?.optJSONObject(name)?.optJSONObject("d9")
+   val sign=d9?.optString("sign","") ?: ""
+   if(result.containsKey(sign)) result[sign]?.add(name.take(2))
+  }
+  result
+ }
+ val ascD9=ascendantVarga?.optJSONObject("d9")?.optString("sign","") ?: ""
+ val ascIndex=signs.indexOf(ascD9)
+ val cells=listOf(11,0,1,2,10,-1,-1,3,9,-1,-1,4,8,7,6,5)
+ CosmicPanel("NAVAMSA · D9","Varga chart · derived from calculated sidereal longitudes") {
+  Column(Modifier.fillMaxWidth().aspectRatio(1f).border(1.dp,Color(0xFFE9C47A))) {
+   cells.chunked(4).forEach { line -> Row(Modifier.weight(1f)) { line.forEach { index ->
+    Box(Modifier.weight(1f).fillMaxHeight().border(0.5.dp,Color(0xFF8E754A)).padding(3.dp),contentAlignment=Alignment.Center) {
+     if(index>=0) Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+      Text(signs[index],fontSize=8.sp,color=Color(0xFFFFD27C),fontWeight=FontWeight.Bold)
+      if(signs[index]==ascD9) Text("D9 ASC",fontSize=8.sp,color=Color(0xFF65DDF1),fontWeight=FontWeight.ExtraBold)
+      Text(placements[signs[index]]?.joinToString(" ") ?: "—",fontSize=10.sp,color=Color.White,fontWeight=FontWeight.Bold)
+     } else Text("RUDRAJA",fontSize=8.sp,color=Color(0xFF52708D),fontWeight=FontWeight.Bold)
+    }
+   } } }
+  }
+  if(ascIndex<0) Text("D9 Ascendant unavailable in returned chart data.",fontSize=9.sp,color=Color(0xFFFFC86B))
+  else Text("D9 Ascendant: $ascD9 · Planet labels are placed by each planet's calculated Navamsa sign.",fontSize=9.sp,color=Color(0xFFFFC86B))
+ }
+}
 @Composable private fun BirthChartResultPanel(raw:String) {
  val parsed=remember(raw){runCatching{JSONObject(raw)}.getOrNull()}
  CosmicPanel("CALCULATED BIRTH CHART","Swiss Ephemeris · calculation output") {
@@ -1356,6 +1387,8 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
    val planets=parsed.optJSONObject("planets")
    if(planets!=null) {
     HoroscopeChartGrid(planets,asc)
+    val vedic=parsed.optJSONObject("vedic")
+    if(vedic!=null) NavamsaChartGrid(vedic,vedic.optJSONObject("ascendantVarga"))
     Text("PLANETARY POSITIONS",color=Color(0xFFFFC86B),fontWeight=FontWeight.Bold,fontSize=12.sp)
     listOf("Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn","Rahu","Ketu").forEach { name ->
      val p=planets.optJSONObject(name)
