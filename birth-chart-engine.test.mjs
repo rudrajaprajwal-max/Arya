@@ -201,3 +201,19 @@ test('Vedic profile rejects house systems that are not used by its whole-sign pl
     );
   }
 });
+
+
+test('KP defaults to true node for the TARA comparison profile', () => {
+  const chart = calculateBirthChart({ ...birth, system: 'KP' });
+  assert.equal(chart.nodeMode, 'true');
+  assert.ok(Number.isFinite(chart.planets.Rahu.longitude));
+  assert.ok(Number.isFinite(chart.planets.Ketu.longitude));
+  assert.ok(Math.abs(((chart.planets.Ketu.longitude - chart.planets.Rahu.longitude + 540) % 360) - 180) < 1e-6);
+});
+
+test('KP allows explicit mean-node override and Vedic keeps mean-node default', () => {
+  const kpMean = calculateBirthChart({ ...birth, system: 'KP', nodeMode: 'mean' });
+  const vedic = calculateBirthChart({ ...birth, system: 'VEDIC' });
+  assert.equal(kpMean.nodeMode, 'mean');
+  assert.equal(vedic.nodeMode, 'mean');
+});
