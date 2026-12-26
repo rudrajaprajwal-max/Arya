@@ -40,6 +40,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -210,7 +212,7 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
  var refresh by remember{mutableIntStateOf(0)}
  var reportChartJson by remember{mutableStateOf("")}
  val nav=listOf("Command Centre","AI","Practice Desk","Client Intelligence","Leads","Astrology","Reports","Journey Nexus","Appointments","Session Studio","Finance","Simulation","Analytics","Automation Centre","Vault","Security Centre")
- val isWide=androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp>=600
+ val isWide=androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp>=840
  val drawerState=rememberDrawerState(initialValue=DrawerValue.Closed)
  val scope=rememberCoroutineScope()
  MaterialTheme(colorScheme=darkColorScheme(primary=Color(0xFFE9C47A),secondary=Color(0xFF55D6D0),background=Color(0xFF0B1220),surface=Color(0xFF111D30))) {
@@ -252,7 +254,7 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
     )
    }) { p ->
     BoxWithConstraints(Modifier.fillMaxSize().padding(p)) {
-     val wide=maxWidth>=600.dp
+     val wide=maxWidth>=840.dp
      Row(Modifier.fillMaxSize()) {
       if(wide) Column(Modifier.width(224.dp).fillMaxHeight().padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
        Text("WORKSPACE",Modifier.padding(start=10.dp,bottom=5.dp),color=Color(0xFF55D6D0),fontSize=9.sp,letterSpacing=1.8.sp,fontWeight=FontWeight.Bold)
@@ -305,52 +307,101 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
 @Composable private fun CosmicCommandCentre(db:RecordsDb,r:Int,onClients:()->Unit,onSessions:()->Unit,onWealth:()->Unit) {
  val clients=remember(r){db.rows("clients")}
  val sessions=remember(r){db.rows("appointments")}
- val loans=remember(r){db.rows("loans")}
+ val leads=remember(r){db.rows("leads")}
  val income=remember(r){db.sum("INCOME")}
  val expense=remember(r){db.sum("EXPENSE")}
- val outstanding=remember(r){loans.sumOf{row->((row.getOrNull(1)?.toDoubleOrNull()?:0.0)+(row.getOrNull(2)?.toDoubleOrNull()?:0.0)-(row.getOrNull(4)?.toDoubleOrNull()?:0.0)).coerceAtLeast(0.0)}}
- Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
-   Column { Text("Welcome to your command nexus",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold);Text("তোমার কাজ, জ্ঞান ও সিদ্ধান্ত—একটি নিয়ন্ত্রিত বুদ্ধিমত্তার কেন্দ্রে",color=Color(0xFF9CB1C9),fontSize=11.sp) }
-   Surface(shape=MaterialTheme.shapes.extraLarge,color=Color(0xFF123348),border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF3AD4E8))) { Text("● LOCAL WORKSPACE",Modifier.padding(9.dp),color=Color(0xFF6CE7D8),fontSize=9.sp,fontWeight=FontWeight.Bold) }
-  }
-  CosmicPanel("RUDRAJA · CONSCIOUS CORE","Intelligence · Healing · Business · Evolution") {
-   Box(Modifier.fillMaxWidth().height(132.dp),contentAlignment=androidx.compose.ui.Alignment.Center) {
-    Image(painter=painterResource(id=R.drawable.rudraja_logo),contentDescription="RUDRAJA original logo",modifier=Modifier.fillMaxWidth().height(108.dp),contentScale=ContentScale.Fit)
+ val outstanding=remember(r){db.rows("loans").sumOf{row->((row.getOrNull(1)?.toDoubleOrNull()?:0.0)+(row.getOrNull(2)?.toDoubleOrNull()?:0.0)-(row.getOrNull(4)?.toDoubleOrNull()?:0.0)).coerceAtLeast(0.0)}}
+ val wide=androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp>=760
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(16.dp)) {
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
+   Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+    Text("RUDRAJA  /  COSMIC COMMAND",color=Color(0xFF63DDF4),fontSize=10.sp,letterSpacing=2.sp,fontWeight=FontWeight.Bold)
+    Text("Command Centre",color=Color.White,fontSize=if(wide)30.sp else 24.sp,fontWeight=FontWeight.Bold)
+    Text("তোমার কাজ, জ্ঞান ও সিদ্ধান্ত—একটি intelligent workspace-এ",color=Color(0xFF9CB1C9),fontSize=11.sp)
    }
-   Text("কমান্ড লিখে বা ভয়েসে বলো—কিন্তু গুরুত্বপূর্ণ কাজের আগে RUDRAJA তোমার অনুমতি চাইবে।",color=Color(0xFFB7C9DD),fontSize=12.sp)
+   Surface(shape=MaterialTheme.shapes.extraLarge,color=Color(0xFF10283A),border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF2D91AE))) {
+    Text("● LOCAL MODE",Modifier.padding(horizontal=10.dp,vertical=8.dp),color=Color(0xFF70E8E0),fontSize=9.sp,fontWeight=FontWeight.Bold)
+   }
   }
-  val wide=androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp>=760
-  val columns=if(wide)2 else 1
+  Card(Modifier.fillMaxWidth(),shape=androidx.compose.foundation.shape.RoundedCornerShape(26.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF07182A)),border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF23617A))) {
+   Box(Modifier.fillMaxWidth().height(if(wide)250.dp else 210.dp)) {
+    Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color(0xFF173F65),Color(0xFF0A1B30),Color(0xFF071321))))) 
+    Canvas(Modifier.fillMaxSize()) {
+     val c=Offset(size.width/2,size.height/2)
+     drawCircle(Color(0x334BDCF5),radius=size.minDimension*.36f,center=c,style=androidx.compose.ui.graphics.drawscope.Stroke(width=1.5.dp.toPx()))
+     drawCircle(Color(0x5568CFFF),radius=size.minDimension*.29f,center=c,style=androidx.compose.ui.graphics.drawscope.Stroke(width=1.dp.toPx()))
+     drawCircle(Color(0x66E9C47A),radius=size.minDimension*.21f,center=c,style=androidx.compose.ui.graphics.drawscope.Stroke(width=1.dp.toPx()))
+     drawCircle(Color(0xFF63DDF4),radius=3.dp.toPx(),center=c)
+    }
+    Row(Modifier.fillMaxSize().padding(horizontal=if(wide)28.dp else 14.dp,vertical=16.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
+     Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+      Text("THE CONSCIOUS CORE",color=Color(0xFFE9C47A),fontSize=10.sp,letterSpacing=2.sp,fontWeight=FontWeight.Bold)
+      Text("One command.
+Many capabilities.",color=Color.White,fontSize=if(wide)25.sp else 19.sp,fontWeight=FontWeight.Bold,lineHeight=if(wide)31.sp else 24.sp)
+      Text("AI · ASTROLOGY · HEALING · BUSINESS",color=Color(0xFF9ECBE0),fontSize=9.sp,letterSpacing=1.sp)
+      Text("Important actions always require your approval.",color=Color(0xFFB7C9DD),fontSize=10.sp)
+     }
+     Image(painter=painterResource(id=R.drawable.rudraja_logo),contentDescription="RUDRAJA original logo",modifier=Modifier.width(if(wide)180.dp else 112.dp).height(if(wide)132.dp else 100.dp),contentScale=ContentScale.Fit)
+    }
+   }
+  }
+  val metricModifier=Modifier.weight(1f)
   Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-    MetricTile("CLIENTS",clients.size.toString(),Color(0xFF64D9F2),Modifier.weight(1f))
-    MetricTile("SESSIONS",sessions.size.toString(),Color(0xFFFFC86B),Modifier.weight(1f))
-    MetricTile("NET CASH FLOW","₹%.0f".format(income-expense),Color(0xFF68E0B5),Modifier.weight(1f))
+    MetricTile("CLIENTS",clients.size.toString(),Color(0xFF64D9F2),metricModifier)
+    MetricTile("LEADS",leads.size.toString(),Color(0xFFB99BFF),metricModifier)
+    MetricTile("SESSIONS",sessions.size.toString(),Color(0xFFFFC86B),metricModifier)
    }
    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-    MetricTile("INCOME","₹%.0f".format(income),Color(0xFF68E0B5),Modifier.weight(1f))
-    MetricTile("EXPENSE","₹%.0f".format(expense),Color(0xFFFF9A9E),Modifier.weight(1f))
-    MetricTile("LOAN BALANCE","₹%.0f".format(outstanding),Color(0xFFFFC86B),Modifier.weight(1f))
+    MetricTile("INCOME","₹%.0f".format(income),Color(0xFF68E0B5),metricModifier)
+    MetricTile("EXPENSE","₹%.0f".format(expense),Color(0xFFFF9A9E),metricModifier)
+    MetricTile("LOAN BALANCE","₹%.0f".format(outstanding),Color(0xFFFFC86B),metricModifier)
    }
   }
-  CosmicPanel("LIVE ECOSYSTEM","শুধু তোমার অ্যাপে সংরক্ষিত তথ্য থেকে") {
-   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-    QuickModule("◎","Human Map","Clients",onClients,Modifier.weight(1f))
-    QuickModule("◇","Session Sphere","Appointments",onSessions,Modifier.weight(1f))
-    QuickModule("↗","Wealth Engine","Finance",onWealth,Modifier.weight(1f))
+  CosmicPanel("HOLOGRAPHIC WORKSPACES","Select a domain to enter its workspace") {
+   val modules=listOf(
+    Triple("◎","HUMAN MAP","Client Intelligence"),
+    Triple("✧","HEALING MATRIX","Session Studio"),
+    Triple("∞","ASTRO ENGINE","Astrology"),
+    Triple("◈","WEALTH ENGINE","Finance"),
+    Triple("⌘","KNOWLEDGE NEXUS","Reports"),
+    Triple("◉","FUTURE SIMULATOR","Simulation")
+   )
+   val rows=modules.chunked(if(wide)3 else 2)
+   rows.forEach { row ->
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+     row.forEach { item ->
+      Surface(
+       modifier=Modifier.weight(1f).height(if(wide)100.dp else 88.dp),
+       onClick={when(item.third){"Client Intelligence"->onClients();"Session Studio"->onSessions();"Finance"->onWealth();else->{} }},
+       shape=androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+       color=Color(0xFF0D2137),
+       border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF24516B))
+      ) {
+       Column(Modifier.fillMaxSize().padding(10.dp),verticalArrangement=Arrangement.SpaceBetween) {
+        Text(item.first,color=Color(0xFF6DE5F1),fontSize=23.sp,fontWeight=FontWeight.Bold)
+        Text(item.second,color=Color.White,fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=.5.sp)
+       }
+      }
+     }
+     repeat((if(wide)3 else 2)-row.size) { Spacer(Modifier.weight(1f)) }
+    }
+   }
+   Text("Astrology, Reports and Simulation open their dedicated modules from the navigation menu.",color=Color(0xFF8FAAC3),fontSize=10.sp)
+  }
+  CosmicPanel("INTELLIGENCE STATUS","Verified local records only · no fabricated live signals") {
+   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+    listOf("ASTROLOGY" to "Calculation workspace","HEALING" to "Practitioner workflow","BUSINESS" to "Local operations").forEach { item ->
+     Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+      Text(item.first,color=Color(0xFF70DDEB),fontSize=9.sp,fontWeight=FontWeight.Bold)
+      Text(item.second,color=Color.White,fontSize=10.sp)
+      Text("LOCAL",color=Color(0xFFE9C47A),fontSize=8.sp)
+     }
+    }
    }
   }
-  CosmicPanel("SPECIALISED INTELLIGENCE","প্রতিটি এজেন্ট আলাদা কাজের সহকারী—ফলাফল যাচাইযোগ্য ও অনুমোদনসাপেক্ষ") {
-   listOf("ASTRO  ·  Chart and timing analysis","NUMERO  ·  Numerology calculations","HEALING  ·  Practitioner workflow","BUSINESS  ·  Growth and operations","FINANCE  ·  Cash-flow and scenario analysis","KNOWLEDGE  ·  Search and synthesis").forEach { Text("✧  $it",color=Color(0xFFB9CBE0),fontSize=12.sp) }
-  }
-  CosmicPanel("TODAY'S INTELLIGENCE","পরামর্শের নমুনা; live external signals নয়") {
-   Text("• ক্লায়েন্ট ফলো-আপ তালিকা পর্যালোচনা করো",color=Color.White,fontSize=12.sp)
-   Text("• পরবর্তী সেশনের প্রস্তুতি যাচাই করো",color=Color.White,fontSize=12.sp)
-   Text("• আয়-ব্যয়ের প্রবেশ করা তথ্য মিলিয়ে দেখো",color=Color.White,fontSize=12.sp)
-  }
-  CosmicPanel("SECURITY SHIELD","Production readiness") {
-   Text("Local records are not yet protected by verified database encryption or encrypted backup. Do not store real sensitive client information until security and consent gates are implemented and tested.",color=Color(0xFFFFC86B),fontSize=11.sp)
+  CosmicPanel("SECURITY SHIELD","Development build · local-first") {
+   Text("Live database encryption and independent security verification are still pending. Use test data only; do not store sensitive client information.",color=Color(0xFFFFC86B),fontSize=11.sp)
   }
  }
 }
