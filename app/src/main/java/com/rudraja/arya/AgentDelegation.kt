@@ -25,8 +25,7 @@ object AgentDelegationRules {
         agentId.matches(Regex("TL-[0-9]{2,3}")) -> {
             val team = agentId.substringAfter('-').toIntOrNull() ?: 0
             if (team !in 1..75) emptyList() else {
-                val department = (team - 1) % 20 + 1
-                (1..400).filter { (it - 1) % 20 + 1 == department }.map { "SP-%03d".format(it) }
+                (1..400).filter { (it - 1) % 75 + 1 == team }.map { "SP-%03d".format(it) }
             }
         }
         else -> emptyList()
