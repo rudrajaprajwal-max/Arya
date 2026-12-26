@@ -577,11 +577,14 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
  var seen by remember{mutableStateOf("")}
  var notes by remember{mutableStateOf("")}
  var expandedClient by remember{mutableStateOf("")}
+ var searchClient by remember{mutableStateOf("")}
  var openedReport by remember{mutableStateOf<List<String>?>(null)}
  val rows=remember{mutableStateListOf<List<String>>().apply{addAll(db.rows("clients"))}}
  val reports=remember{mutableStateListOf<List<String>>().apply{addAll(db.savedReports())}}
  Column{
   Heading("Client Database","জন্মতথ্য, ক্লায়েন্টের ইতিহাস ও সংরক্ষিত রিপোর্ট")
+  OutlinedTextField(searchClient,{searchClient=it},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Search client name, phone or birth place")})
+  Text("${rows.count { row -> row.joinToString(" ").contains(searchClient,true) }} / ${rows.size} clients",color=Color(0xFF55D6D0),fontSize=11.sp)
   LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)){
    item{
     BoxCard{
@@ -601,7 +604,7 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
      },Modifier.fillMaxWidth()){Text("Save client")}
     }
    }
-   items(rows){x->
+   items(rows.filter { it.joinToString(" ").contains(searchClient,true) }){x->
     val clientName=x.getOrElse(0){""}
     val clientReports=reports.filter{it.getOrElse(2){""}.trim().equals(clientName.trim(),ignoreCase=true)}
     BoxCard{
