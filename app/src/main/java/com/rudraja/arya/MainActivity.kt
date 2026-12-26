@@ -71,7 +71,7 @@ class MainActivity : ComponentActivity() { override fun onCreate(savedInstanceSt
  }
 }
 
-private class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appContext,"arya_records.db",null,3) {
+private class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appContext,"arya_records.db",null,4) {
  fun restoreEncryptedBackup(bytes: ByteArray, passphrase: String) {
   val magic="RUDRAJA-BACKUP-1".toByteArray(Charsets.US_ASCII)
   require(bytes.size>magic.size+28 && bytes.copyOfRange(0,magic.size).contentEquals(magic)) { "Not a RUDRAJA encrypted backup." }
@@ -150,7 +150,7 @@ private class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appCo
        "Health & Wellness" -> ClientHealthWorkspace()
        "Session Sphere" -> AppointmentPage(db){refresh++}
        "Wealth Engine" -> FinancePage(db){refresh++}
-       "Healing Matrix" -> CosmicModulePage("Healing Matrix","Human wellbeing workspace","Practitioner-led sessions · Client-approved journey notes · Consent-first reports",listOf("Session preparation","Journey milestones","Shared healing reports"))
+       "Healing Matrix" -> HealingMatrixPage(db){refresh++}
        "Future Simulator" -> CosmicModulePage("Future Simulator","Scenario exploration engine","Compare possible business pathways; every forecast is labelled as a scenario, never a guarantee.",listOf("Income scenario planner","Capacity and time model","Decision comparison"))
        "Knowledge Nexus" -> CosmicModulePage("Knowledge Nexus","Connected knowledge workspace","Organise approved knowledge, reference material and explainable AI insights.",listOf("Knowledge library","Evidence-linked insights","Cross-topic connections"))
        else -> SecurityBackupCentre(db)
@@ -1133,6 +1133,57 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
    if(chartError.isNotBlank()) Text(chartError,color=MaterialTheme.colorScheme.error,fontSize=11.sp)
    if(chartText.isNotBlank()) Text(chartText,color=Color.White,fontSize=10.sp)
    Text("এই বাটন সর্বশেষ সংরক্ষিত profile-এর Vedic chart হিসাব করে। KP calculation-এর জন্য Practice Desk ব্যবহার করো। জন্মসময় ও timezone যাচাই করে ফলাফল ব্যবহার করবে।",color=Color(0xFFFFC86B),fontSize=10.sp)
+  }
+ }
+}
+
+
+@Composable private fun HealingMatrixPage(db:RecordsDb,changed:()->Unit) {
+ var client by remember { mutableStateOf("") }
+ var date by remember { mutableStateOf("") }
+ var focus by remember { mutableStateOf("Relaxation & grounding") }
+ var goal by remember { mutableStateOf("") }
+ var notes by remember { mutableStateOf("") }
+ var consent by remember { mutableStateOf(false) }
+ var refresh by remember { mutableIntStateOf(0) }
+ val entries=remember(refresh){db.rows("healing_notes")}
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+  Heading("HEALING MATRIX","Consent-led session journal · Local device only")
+  CosmicPanel("NEW WELLBEING SESSION","শুধু non-clinical session notes; medical diagnosis নয়") {
+   F("Client / participant name *",client){client=it}
+   F("Session date (YYYY-MM-DD)",date){date=it}
+   Text("Session focus",color=Color(0xFF9CB1C9),fontSize=11.sp)
+   listOf("Relaxation & grounding","Meditation","Pranic Healing","Chakra-oriented reflection","Spiritual mentorship","Other").forEach { item ->
+    FilterChip(selected=focus==item,onClick={focus=item},label={Text(item,fontSize=10.sp)})
+   }
+   F("Participant-stated goal (optional)",goal){goal=it}
+   F("Practitioner notes (avoid sensitive medical details)",notes){notes=it}
+   Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
+    Checkbox(checked=consent,onCheckedChange={consent=it})
+    Text("Participant has explicitly agreed to this session note being stored on this device.",color=Color.White,fontSize=11.sp)
+   }
+   Button(enabled=client.isNotBlank()&&focus.isNotBlank()&&consent,onClick={
+    db.add("healing_notes",ContentValues().apply {
+     put("client",client.trim());put("session_date",date.trim());put("focus",focus);put("goal",goal.trim());put("consent",1);put("notes",notes.trim())
+    })
+    client="";date="";goal="";notes="";consent=false;refresh++;changed()
+   },modifier=Modifier.fillMaxWidth()){Text("SAVE CONSENTED SESSION NOTE")}
+   Text("Do not store diagnoses, medical records, trauma narratives, passwords or highly sensitive personal details here. This database is not yet encrypted with SQLCipher.",color=Color(0xFFFFC86B),fontSize=10.sp)
+  }
+  CosmicPanel("SESSION JOURNAL","Saved locally · Consent checkbox required") {
+   if(entries.isEmpty()) Text("No session notes saved.",color=Color(0xFF9CB1C9),fontSize=11.sp)
+   entries.forEach { row ->
+    Column(verticalArrangement=Arrangement.spacedBy(4.dp)) {
+     Text(row.getOrElse(0){""},color=Color.White,fontWeight=FontWeight.Bold)
+     Text("\${row.getOrElse(1){""}} · \${row.getOrElse(2){""}}",color=Color(0xFF65DDF1),fontSize=11.sp)
+     if(row.getOrElse(3){""}.isNotBlank()) Text("Goal: \${row[3]}",color=Color(0xFFB9CBE0),fontSize=11.sp)
+     if(row.getOrElse(5){""}.isNotBlank()) Text("Notes: \${row[5]}",color=Color(0xFFB9CBE0),fontSize=11.sp)
+     HorizontalDivider(color=Color(0xFF28425D))
+    }
+   }
+  }
+  CosmicPanel("SAFETY & BOUNDARIES") {
+   Text("RUDRAJA records practitioner-led wellbeing sessions only. It does not diagnose, treat or cure medical or mental-health conditions. Participants may decline note storage. Never delay professional care.",color=Color(0xFFFFC86B),fontSize=11.sp)
   }
  }
 }
