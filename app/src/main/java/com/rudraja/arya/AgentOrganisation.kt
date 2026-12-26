@@ -80,6 +80,7 @@ private class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHelp
  fun tasks():List<WorkforceTaskRow>{val out=mutableListOf<WorkforceTaskRow>();readableDatabase.rawQuery("SELECT id,title,agent_id,status,COALESCE(notes,'') FROM tasks ORDER BY id DESC",null).use{while(it.moveToNext())out.add(WorkforceTaskRow(it.getLong(0),it.getString(1),it.getString(2),it.getString(3),it.getString(4)))};return out}
  fun addReport(taskId:Long,agent:String,summary:String,evidence:String){writableDatabase.insertOrThrow("reports",null,ContentValues().apply{put("task_id",taskId);put("agent_id",agent);put("summary",summary);put("evidence",evidence)})}
 }
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun WorkforceTaskBoard(){
  val context=androidx.compose.ui.platform.LocalContext.current
  val store=remember{WorkforceTaskStore(context)}
