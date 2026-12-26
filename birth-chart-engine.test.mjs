@@ -157,3 +157,26 @@ test('D1 and D9 whole-sign house mapping stay consistent with their own Ascendan
   assert.ok(d9House>=1&&d9House<=12,name+' D9 house must resolve from D9 Ascendant');
  }
 });
+
+test('Dashamsha exact 3-degree boundaries advance to the next part', () => {
+ const step=3;
+ for(let sign=0;sign<12;sign++) for(let boundary=1;boundary<10;boundary++) {
+  const longitude=sign*30+boundary*step;
+  const result=deriveVedic({planets:{P:longitude}}).planets.P;
+  assert.equal(result.d10.part,boundary+1,`D10 boundary ${boundary} in sign ${sign}`);
+ }
+});
+
+test('KP birth chart exposes basic occupancy, ownership and star-lord linkage', () => {
+ const chart=calculateBirthChart({...birth,system:'KP',ayanamsha:'krishnamurti',houseSystem:'placidus'});
+ for(const [name,planet] of Object.entries(chart.planets)) {
+  const item=chart.kp.significators[name];
+  assert.ok(item, name+' significator summary exists');
+  assert.deepEqual(item.occupies,[chart.planetHouse[name]]);
+  assert.ok(Array.isArray(item.owns));
+  assert.equal(item.starLord,chart.kp.planets[name].starLord);
+  assert.ok(Array.isArray(item.starLordOccupies));
+  assert.ok(Array.isArray(item.starLordOwns));
+ }
+ assert.match(chart.kp.significators.Sun.method,/not the complete/i);
+});
