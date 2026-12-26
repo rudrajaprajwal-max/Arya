@@ -88,7 +88,7 @@ test('whole-sign mapping handles exact sign boundaries and 360-degree wrap', () 
   assert.equal(wholeSignHouseNumber(30, 0), 2);
   assert.equal(wholeSignHouseNumber(0, 30), 12);
   assert.equal(wholeSignHouseNumber(359.999, 0), 12);
-  assert.equal(wholeSignHouseNumber(0, 359.999), 1);
+  assert.equal(wholeSignHouseNumber(0, 359.999), 2);
   assert.equal(wholeSignHouseNumber(-0.001, 359.999), 1);
   assert.throws(() => wholeSignHouseNumber(Number.NaN, 0), /finite numbers/);
   assert.throws(() => wholeSignHouseNumber(0, Number.POSITIVE_INFINITY), /finite numbers/);
