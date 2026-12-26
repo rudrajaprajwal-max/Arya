@@ -27,6 +27,26 @@ class AgentTaskWorker(context: Context, params: WorkerParameters) : CoroutineWor
         val task = store.find(taskId) ?: return@withContext Result.failure(workDataOf("reason" to "TASK_NOT_FOUND"))
         if (task.status == "Completed" || task.status == "Awaiting Review") return@withContext Result.success()
         if (task.status == "Blocked") return@withContext Result.failure(workDataOf("reason" to "TASK_BLOCKED"))
+        if (task.status == "Delegated") {
+            val children = store.childTasks(taskId)
+            if (children.isEmpty()) {
+                store.setStatus(taskId, "Blocked", "Delegated task has no child task records.")
+                store.recordEvent(taskId, task.agentId, "BLOCKED", "Delegated task has no child task records.")
+                return@withContext Result.failure(workDataOf("reason" to "DELEGATION_EMPTY"))
+            }
+            if (children.any { it.status == "Blocked" }) {
+                store.setStatus(taskId, "Blocked", "At least one delegated child task is blocked.")
+                store.recordEvent(taskId, task.agentId, "BLOCKED", "A delegated child task is blocked.")
+                return@withContext Result.failure(workDataOf("reason" to "CHILD_TASK_BLOCKED"))
+            }
+            if (children.any { it.status != "Awaiting Review" && it.status != "Completed" }) return@withContext Result.retry()
+            val childSummary = children.joinToString("\n\n") { "${it.agentId}: ${it.title}\n${it.notes}" }
+            store.setStatus(taskId, "Awaiting Review", "")
+            store.addReport(taskId, task.agentId, "Delegated work returned for Owner review.\n$childSummary",
+                "Child task outputs stored locally; independent verification and Owner acceptance pending.")
+            store.recordEvent(taskId, task.agentId, "AWAITING_REVIEW", "All delegated child outputs have returned.")
+            return@withContext Result.success()
+        }
         if (!AgentProviderConfig(applicationContext).isConfigured()) {
             store.setStatus(taskId, "Blocked", "AI provider credentials are not configured.")
             store.recordEvent(taskId, task.agentId, "BLOCKED", "Provider credentials are not configured.")
@@ -54,16 +74,32 @@ class AgentTaskWorker(context: Context, params: WorkerParameters) : CoroutineWor
             context = task.notes
         )
         try {
+            if (AgentDelegationRules.immediateReports(task.agentId).isNotEmpty()) {
+                val allowed = AgentDelegationRules.immediateReports(task.agentId)
+                val delegationRequest = request.copy(
+                    instruction = "Decompose this work into 1 to 4 independently actionable child tasks. Assign each only to one of these immediate reports: ${allowed.joinToString()}. Return ONLY JSON with a tasks array; each item must have agentId, title and instruction. No markdown.",
+                    context = task.notes
+                )
+                val plan = gateway.execute(profile, delegationRequest, emptyList())
+                val items = AgentDelegationRules.parseAndValidate(task.agentId, plan.summary)
+                val childIds = store.createDelegatedTasks(taskId, items)
+                store.setStatus(taskId, "Delegated", "")
+                store.recordEvent(taskId, task.agentId, "DELEGATED", "Created ${childIds.size} child tasks.")
+                childIds.forEach { AgentTaskWorker.enqueue(applicationContext, it) }
+                return@withContext Result.success(workDataOf("task_id" to taskId, "delegated_count" to childIds.size))
+            }
             val response = gateway.execute(profile, request, emptyList())
             store.setStatus(taskId, "Awaiting Review", "")
             store.addReport(taskId, task.agentId, response.summary, "Model: ${config.modelId()}; Provider: ${gateway.providerId}; Verification: pending Owner review")
             store.recordEvent(taskId, task.agentId, "AWAITING_REVIEW", "Model response saved. Independent verification and Owner acceptance are pending.")
+            store.parentsFor(taskId).forEach { AgentTaskWorker.enqueue(applicationContext, it) }
             Result.success(workDataOf("task_id" to taskId, "agent_id" to task.agentId))
         } catch (error: Exception) {
             val message = error.message ?: error::class.java.simpleName
             store.setStatus(taskId, "Blocked", message)
             store.addReport(taskId, task.agentId, "Execution blocked: $message", "Provider request failed")
             store.recordEvent(taskId, task.agentId, "BLOCKED", message.take(1000))
+            store.parentsFor(taskId).forEach { AgentTaskWorker.enqueue(applicationContext, it) }
             Result.failure(workDataOf("task_id" to taskId, "reason" to message.take(500)))
         }
     }
@@ -95,7 +131,36 @@ private class AgentTaskRuntimeStore(context: Context) : SQLiteOpenHelper(context
         db.execSQL("CREATE TABLE IF NOT EXISTS tasks(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,agent_id TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'Queued',notes TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
         db.execSQL("CREATE TABLE IF NOT EXISTS reports(id INTEGER PRIMARY KEY AUTOINCREMENT,task_id INTEGER NOT NULL,agent_id TEXT NOT NULL,summary TEXT NOT NULL,evidence TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(task_id) REFERENCES tasks(id))")
         db.execSQL("CREATE TABLE IF NOT EXISTS task_events(id INTEGER PRIMARY KEY AUTOINCREMENT,task_id INTEGER NOT NULL,agent_id TEXT NOT NULL,event_type TEXT NOT NULL,details TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(task_id) REFERENCES tasks(id))")
+        db.execSQL("CREATE TABLE IF NOT EXISTS task_links(parent_task_id INTEGER NOT NULL,child_task_id INTEGER NOT NULL UNIQUE,created_at TEXT DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(parent_task_id,child_task_id))")
     }
+    fun createDelegatedTasks(parentId: Long, items: List<DelegatedWorkItem>): List<Long> {
+        val ids = mutableListOf<Long>()
+        writableDatabase.beginTransaction()
+        try {
+            items.forEach { item ->
+                val childId = writableDatabase.insertOrThrow("tasks", null, ContentValues().apply {
+                    put("title", item.title); put("agent_id", item.agentId); put("status", "Queued"); put("notes", item.instruction)
+                })
+                writableDatabase.insertOrThrow("task_links", null, ContentValues().apply {
+                    put("parent_task_id", parentId); put("child_task_id", childId)
+                })
+                ids.add(childId)
+            }
+            writableDatabase.setTransactionSuccessful()
+        } finally { writableDatabase.endTransaction() }
+        return ids
+    }
+    fun childTasks(parentId: Long): List<RuntimeTask> = readableDatabase.rawQuery(
+        "SELECT t.id,t.title,t.agent_id,t.status,COALESCE(t.notes,'') FROM tasks t JOIN task_links l ON l.child_task_id=t.id WHERE l.parent_task_id=? ORDER BY t.id",
+        arrayOf(parentId.toString())
+    ).use { cursor ->
+        val rows = mutableListOf<RuntimeTask>()
+        while (cursor.moveToNext()) rows.add(RuntimeTask(cursor.getLong(0),cursor.getString(1),cursor.getString(2),cursor.getString(3),cursor.getString(4)))
+        rows
+    }
+    fun parentsFor(childId: Long): List<Long> = readableDatabase.rawQuery(
+        "SELECT parent_task_id FROM task_links WHERE child_task_id=?", arrayOf(childId.toString())
+    ).use { cursor -> val rows=mutableListOf<Long>(); while(cursor.moveToNext()) rows.add(cursor.getLong(0)); rows }
     fun recordEvent(taskId: Long, agentId: String, type: String, details: String) {
         writableDatabase.insertOrThrow("task_events", null, ContentValues().apply {
             put("task_id", taskId); put("agent_id", agentId); put("event_type", type); put("details", details)
