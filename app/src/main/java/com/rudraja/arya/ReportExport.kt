@@ -1,6 +1,7 @@
 package com.rudraja.arya
 
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
@@ -329,7 +330,7 @@ internal fun ReportExportPage(initialChartJson: String = "", db: RecordsDb, chan
         Button(
             enabled = title.isNotBlank() && detailedReportSections.any { !sectionValues[it.key].isNullOrBlank() },
             onClick = {
-                val safeName = selected.code + "-arya-detailed-report-" +
+                val safeName = selected.code + "-rudraja-detailed-report-" +
                     SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date()) + ".pdf"
                 createPdf.launch(safeName)
             },
@@ -337,7 +338,7 @@ internal fun ReportExportPage(initialChartJson: String = "", db: RecordsDb, chan
         ) { Text("Export detailed PDF") }
         if (status.isNotBlank()) Text(status, color = Color(0xFF83CFC0))
         Text(
-            "This creates a structured detailed report from information entered by the practitioner. It does not yet calculate every astrology system automatically or translate content automatically. Font embedding, complex-script shaping and RTL layout still need QA.",
+            "Structured practitioner report. Automatic translation is not provided. Bengali shaping, embedded font coverage and RTL layout require device-rendered PDF QA before client delivery.",
             color = Color(0xFFFFD18B),
             fontSize = 11.sp
         )
@@ -390,8 +391,46 @@ private fun exportTextPdf(
     val pageCount = maxOf(1, kotlin.math.ceil(bodyLayout.height / bodyHeightPerPage).toInt())
 
     try {
+        // Premium white-and-gold cover. The exact supplied logo artwork is intentionally not redrawn;
+        // its Android resource integration remains pending until the original binary is packaged.
+        val coverInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, 1).create()
+        val cover = document.startPage(coverInfo)
+        val coverCanvas = cover.canvas
+        val paper = android.graphics.Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE }
+        val gold = android.graphics.Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.rgb(181, 139, 57); style = Paint.Style.STROKE; strokeWidth = 1.4f }
+        val goldFill = android.graphics.Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.rgb(151, 111, 43); textSize = 10f; letterSpacing = 2f; typeface = Typeface.create("serif", Typeface.BOLD) }
+        val coverTitlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.rgb(35, 45, 61); textSize = 27f; typeface = Typeface.create("serif", Typeface.BOLD) }
+        val coverSubPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.rgb(100, 108, 119); textSize = 12f; typeface = Typeface.create("sans-serif", Typeface.NORMAL) }
+        coverCanvas.drawRect(0f, 0f, pageWidth.toFloat(), pageHeight.toFloat(), paper)
+        coverCanvas.drawRoundRect(RectF(24f, 24f, pageWidth - 24f, pageHeight - 24f), 10f, 10f, gold)
+        coverCanvas.drawText("RUDRAJA", margin, 92f, goldFill)
+        coverCanvas.drawLine(margin, 112f, pageWidth - margin, 112f, gold)
+        val coverTitle = StaticLayout.Builder.obtain(title, 0, title.length, coverTitlePaint, contentWidth)
+            .setAlignment(Layout.Alignment.ALIGN_CENTER)
+            .setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_LTR)
+            .setIncludePad(true)
+            .build()
+        coverCanvas.save()
+        coverCanvas.translate(margin, 285f)
+        coverTitle.draw(coverCanvas)
+        coverCanvas.restore()
+        val subtitle = "${language.label} · ${language.native}"
+        val subtitleLayout = StaticLayout.Builder.obtain(subtitle, 0, subtitle.length, coverSubPaint, contentWidth)
+            .setAlignment(Layout.Alignment.ALIGN_CENTER)
+            .setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_LTR)
+            .setIncludePad(true)
+            .build()
+        coverCanvas.save()
+        coverCanvas.translate(margin, 285f + coverTitle.height + 18f)
+        subtitleLayout.draw(coverCanvas)
+        coverCanvas.restore()
+        val coverMeta = "${body.lineSequence().firstOrNull { it.startsWith("CLIENT:") } ?: "CLIENT:"}"
+        coverCanvas.drawText(coverMeta.take(72), margin, 690f, metaPaint)
+        coverCanvas.drawText("Prepared with RUDRAJA", margin, 770f, metaPaint)
+        document.finishPage(cover)
+
         for (pageNumber in 0 until pageCount) {
-            val pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber + 1).create()
+            val pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber + 2).create()
             val page = document.startPage(pageInfo)
             val canvas = page.canvas
             canvas.drawText("RUDRAJA · ${language.label} (${language.native})", margin, 27f, metaPaint)
@@ -406,7 +445,7 @@ private fun exportTextPdf(
             bodyLayout.draw(canvas)
             canvas.restore()
 
-            canvas.drawText("Page ${pageNumber + 1} of $pageCount", margin, pageHeight - 20f, metaPaint)
+            canvas.drawText("Page ${pageNumber + 2} of ${pageCount + 1}", margin, pageHeight - 20f, metaPaint)
             document.finishPage(page)
         }
         context.contentResolver.openOutputStream(destination)?.use { output ->
