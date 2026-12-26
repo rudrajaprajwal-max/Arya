@@ -67,16 +67,24 @@ internal fun LeadsWorkspace(db: RecordsDb, onChanged: () -> Unit) {
     var phone by remember { mutableStateOf("") }
     var source by remember { mutableStateOf("Facebook") }
     var status by remember { mutableStateOf("New") }
+    var search by remember { mutableStateOf("") }
+    var stageFilter by remember { mutableStateOf("All") }
     var note by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     var refresh by remember { mutableIntStateOf(0) }
     val leads = remember(refresh) { db.rows("leads") }
+    val visibleLeads = leads.filter { lead ->
+        val matchesStage = stageFilter == "All" || lead.getOrNull(3) == stageFilter
+        val haystack = lead.take(5).joinToString(" ").lowercase()
+        matchesStage && haystack.contains(search.trim().lowercase())
+    }
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         DesignPageHeader("Operator workspace · CRM", "Lead Pipeline", "নতুন enquiry থেকে follow-up—প্রতিটি lead-এর অগ্রগতি এক জায়গায় রাখো।")
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             DesignMetric("Total leads", leads.size.toString(), modifier = Modifier.width(142.dp))
             DesignMetric("New", leads.count { it.getOrNull(3) == "New" }.toString(), CosmicGold, Modifier.width(142.dp))
+            DesignMetric("Qualified", leads.count { it.getOrNull(3) == "Qualified" }.toString(), Color(0xFFB98CFF), Modifier.width(142.dp))
             DesignMetric("Converted", leads.count { it.getOrNull(3) == "Converted" }.toString(), Color(0xFF70D6A8), Modifier.width(142.dp))
         }
         DesignGlassPanel("ADD NEW LEAD", "শুধু অনুমতি-প্রাপ্ত test/demo contact information ব্যবহার করো।") {
@@ -106,9 +114,16 @@ internal fun LeadsWorkspace(db: RecordsDb, onChanged: () -> Unit) {
             ) { Text("Save lead") }
             if (message.isNotBlank()) Text(message, color = CosmicTeal, fontSize = 11.sp)
         }
-        DesignGlassPanel("PIPELINE", "Lead records stored locally on this device.") {
+        DesignGlassPanel("PIPELINE · LEAD WORKSPACE", "Lead records stored locally on this device. Filter and search the saved records below.") {
+            OutlinedTextField(search, { search = it }, label = { Text("Search name, phone, source or note") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("All", "New", "Contacted", "Qualified", "Converted").forEach { stage ->
+                    FilterChip(selected = stageFilter == stage, onClick = { stageFilter = stage }, label = { Text(stage, fontSize = 10.sp) })
+                }
+            }
+            Text("${visibleLeads.size} of ${leads.size} leads", color = CosmicTeal, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             if (leads.isEmpty()) Text("No leads yet. Add your first lead above.", color = CosmicMuted, fontSize = 12.sp)
-            leads.forEach { lead ->
+            visibleLeads.forEach { lead ->
                 Column(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(lead.getOrElse(0) { "Unnamed" }, color = Color.White, fontWeight = FontWeight.SemiBold)
@@ -119,6 +134,7 @@ internal fun LeadsWorkspace(db: RecordsDb, onChanged: () -> Unit) {
                     Divider(color = Color(0xFF29415B))
                 }
             }
+            if (visibleLeads.isEmpty() && leads.isNotEmpty()) Text("No leads match this search or stage.", color = CosmicMuted, fontSize = 12.sp)
         }
     }
 }
