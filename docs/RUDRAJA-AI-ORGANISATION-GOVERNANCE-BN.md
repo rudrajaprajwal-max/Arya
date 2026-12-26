@@ -41,8 +41,8 @@ The 5 Manager roles each supervise four Department Heads. Team Leads and Special
 - A local SQLite workforce store persists task records and manually entered report records.
 - The task board supports task creation, role assignment, status changes (Queued, In Progress, Awaiting Review, Blocked, Completed), and report/evidence entry. A model response is held at `Awaiting Review`; it is not treated as verified completion until the Owner accepts it.
 - Task creation is now connected to an Android WorkManager one-time worker. The worker reads the durable SQLite task and calls a configured real OpenAI-compatible chat-completions endpoint; success/failure is written back to task status and report records. A `task_events` table records queue, start, blocked, awaiting-review and Owner status-change events with timestamps.
-- Provider settings are stored locally using Android Keystore AES-GCM. A provider connection test is available in the app. Credentials are not stored in source control.
-- This first execution adapter is text-only. It does not yet execute GitHub commits, Android builds, emulator operations, shell commands, or arbitrary tools. Those require separate narrowly scoped adapters and approvals.
+- Provider settings are stored locally using Android Keystore AES-GCM. A provider connection test is available in the app. Credentials are not stored in source control. Provider-reported prompt/completion token counts are stored in a local `model_usage` table when the provider returns usage metadata; monetary cost is not calculated because pricing varies by model/provider and is not configured.
+- The task worker now supports hierarchy-constrained model delegation: Manager → immediate Department Heads → their Team Leads → each Team Lead's registered Specialists. Model-proposed child assignments are validated against the existing reporting-line IDs before child tasks are persisted and queued. Parent tasks collect child outputs and return to `Awaiting Review`; they are not auto-marked verified. A public, read-only GitHub Actions status adapter can inspect recent workflow runs from the app. It cannot dispatch workflows, commit, read private logs/artifacts, or mutate the repository. Android build and emulator workflows still run automatically from repository pushes. Those require separate narrowly scoped adapters and approvals.
 - A task record is not an executed AI task until the worker runs successfully and a provider response is stored as evidence. Manually entered status/report records remain distinguishable from worker results.
 - Current runtime state for all 500 roles: `not_provisioned`.
 
@@ -72,9 +72,9 @@ Not implemented yet:
 - Autonomous model/provider instances for specialist roles.
 - Arya-to-agent orchestration and agent-to-agent delegation.
 - Background workers that execute code, inspect CI and return reports independently.
-- Scoped credentials/tool adapters for GitHub, build systems and test infrastructure.
-- Manager-to-department-to-team automatic delegation and dependency-aware child-task planning.
-- Automatic report ingestion, token/cost accounting and immutable/tamper-evident audit history. Current task events are persisted locally but are not cryptographically immutable.
+- Scoped write/dispatch credentials and approval-gated adapters for GitHub commits, build dispatch, emulator control and private artifacts. The current GitHub adapter is public read-only status only.
+- Parent/child task lifecycle and bounded delegation are implemented for model-generated hierarchy plans; cross-task dependency graph scheduling beyond the parent-child relationship remains pending.
+- Monetary cost accounting and immutable/tamper-evident audit history. Current task events and provider token counts are persisted locally but are not cryptographically immutable.
 - Automated Android unit tests for bounded orchestration: profile lookup, tool permission denial, dependency gating and concurrency limit.
 - Cross-project runtime and project-level permission isolation.
 
