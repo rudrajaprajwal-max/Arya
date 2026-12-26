@@ -66,6 +66,13 @@ jobs:
             adb shell screencap -p /sdcard/rudraja-first-launch.png
             adb pull /sdcard/rudraja-first-launch.png visual-output/rudraja-first-launch.png
             test -s visual-output/rudraja-first-launch.png
+            # Accept the test-only privacy notice so the next screen can be visually reviewed.
+            adb shell input tap 58 518
+            adb shell input tap 768 575
+            sleep 3
+            adb shell screencap -p /sdcard/rudraja-pin-setup.png
+            adb pull /sdcard/rudraja-pin-setup.png visual-output/rudraja-pin-setup.png
+            test -s visual-output/rudraja-pin-setup.png
       - uses: actions/upload-artifact@v4
         if: always()
         with:
