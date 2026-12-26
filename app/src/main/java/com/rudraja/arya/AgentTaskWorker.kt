@@ -99,11 +99,21 @@ class AgentTaskWorker(context: Context, params: WorkerParameters) : CoroutineWor
             Result.success(workDataOf("task_id" to taskId, "agent_id" to task.agentId))
         } catch (error: Exception) {
             val message = error.message ?: error::class.java.simpleName
-            store.setStatus(taskId, "Blocked", message)
-            store.addReport(taskId, task.agentId, "Execution blocked: $message", "Provider request failed")
-            store.recordEvent(taskId, task.agentId, "BLOCKED", message.take(1000))
-            store.parentsFor(taskId).forEach { AgentTaskWorker.enqueue(applicationContext, it) }
-            Result.failure(workDataOf("task_id" to taskId, "reason" to message.take(500)))
+            val transient = message.contains("HTTP 429", true) ||
+                Regex("HTTP 5[0-9]{2}").containsMatchIn(message) ||
+                message.contains("timeout", true) || message.contains("temporarily unavailable", true) ||
+                message.contains("connection reset", true)
+            if (transient && runAttemptCount < 5) {
+                store.setStatus(taskId, "Queued", message)
+                store.recordEvent(taskId, task.agentId, "RETRY_SCHEDULED", "Transient provider error; WorkManager retry $runAttemptCount: ${message.take(500)}")
+                Result.retry()
+            } else {
+                store.setStatus(taskId, "Blocked", message)
+                store.addReport(taskId, task.agentId, "Execution blocked: $message", "Provider request failed")
+                store.recordEvent(taskId, task.agentId, "BLOCKED", message.take(1000))
+                store.parentsFor(taskId).forEach { AgentTaskWorker.enqueue(applicationContext, it) }
+                Result.failure(workDataOf("task_id" to taskId, "reason" to message.take(500)))
+            }
         }
     }
 
