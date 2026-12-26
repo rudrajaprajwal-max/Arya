@@ -152,7 +152,7 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
  val db=remember{RecordsDb(ctx)}
  var tab by remember{mutableStateOf("Command Centre")}
  var refresh by remember{mutableIntStateOf(0)}
- val nav=listOf("Command Centre","AI","Practice Desk","Client Intelligence","Leads","Astrology","Journey Nexus","Appointments","Session Studio","Finance","Simulation","Analytics","Automation Centre","Vault","Security Centre")
+ val nav=listOf("Command Centre","AI","Practice Desk","Client Intelligence","Leads","Astrology","Reports","Journey Nexus","Appointments","Session Studio","Finance","Simulation","Analytics","Automation Centre","Vault","Security Centre")
  val isWide=androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp>=600
  val drawerState=rememberDrawerState(initialValue=DrawerValue.Closed)
  val scope=rememberCoroutineScope()
@@ -209,6 +209,7 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
         "Client Intelligence" -> ClientPage(db){refresh++}
         "Leads" -> LeadsWorkspace(db){refresh++}
         "Astrology" -> AstrologyBirthProfiles(db){refresh++}
+        "Reports" -> ReportExportPage()
         "Journey Nexus" -> LifeJourneyDesk(db){refresh++}
         "Appointments" -> AppointmentPage(db){refresh++}
         "Session Studio" -> HealingMatrixPage(db){refresh++}
@@ -1196,6 +1197,33 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
   keyboardOptions=androidx.compose.foundation.text.KeyboardOptions(keyboardType=androidx.compose.ui.text.input.KeyboardType.Ascii)
  )
 }
+@Composable private fun BirthChartResultPanel(raw:String) {
+ val parsed=remember(raw){runCatching{JSONObject(raw)}.getOrNull()}
+ CosmicPanel("CALCULATED BIRTH CHART","Swiss Ephemeris · calculation output") {
+  if(parsed==null) {
+   Text(raw,color=Color(0xFFFFA6A6),fontSize=11.sp)
+  } else {
+   val asc=parsed.optJSONObject("ascendant")
+   Text("SYSTEM  \${parsed.optString("system")}  ·  \${parsed.optString("ayanamsha")}  ·  \${parsed.optString("houseSystem")}",color=Color(0xFF55D6D0),fontSize=11.sp,fontWeight=FontWeight.Bold)
+   Text("জন্ম: \${parsed.optString("birthLocal")}  |  UTC: \${parsed.optString("birthUtc")}",color=Color(0xFFB9CBE0),fontSize=10.sp)
+   if(asc!=null) Text("লগ্ন: \${asc.optString("sign")} \${asc.optInt("degree")}° \${asc.optInt("minute")}' · \${asc.optDouble("longitude")}",color=Color(0xFFFFC86B),fontSize=14.sp,fontWeight=FontWeight.Bold)
+   val planets=parsed.optJSONObject("planets")
+   if(planets!=null) {
+    Text("PLANETARY POSITIONS",color=Color(0xFFFFC86B),fontWeight=FontWeight.Bold,fontSize=12.sp)
+    listOf("Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn","Rahu","Ketu").forEach { name ->
+     val p=planets.optJSONObject(name)
+     if(p!=null) Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
+      Text(name,color=Color.White,fontSize=11.sp)
+      Text("\${p.optString("sign")} · \${p.optDouble("longitude")}°",color=Color(0xFFB9CBE0),fontSize=11.sp)
+     }
+    }
+   }
+   Text("Calculation status: \${parsed.optString("calculationStatus")}",color=Color(0xFF68E0B5),fontSize=10.sp)
+   Text("এই ফলাফলটি নির্বাচিত আয়নাংশ ও house system অনুযায়ী গণনা করা হয়েছে। Practitioner cross-check প্রয়োজন।",color=Color(0xFFFFC86B),fontSize=10.sp)
+  }
+ }
+}
+
 @Composable private fun AstrologyBirthProfiles(db:RecordsDb,changed:()->Unit) {
  var name by remember { mutableStateOf("") }
  var dob by remember { mutableStateOf("") }
@@ -1269,7 +1297,7 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
     }
    },modifier=Modifier.fillMaxWidth()){Text(if(chartBusy)"CALCULATING…" else "CALCULATE VEDIC BIRTH CHART")}
    if(chartError.isNotBlank()) Text(chartError,color=MaterialTheme.colorScheme.error,fontSize=11.sp)
-   if(chartText.isNotBlank()) Text(chartText,color=Color.White,fontSize=10.sp)
+   if(chartText.isNotBlank()) BirthChartResultPanel(chartText)
    Text("এই বাটন সর্বশেষ সংরক্ষিত profile-এর Vedic chart হিসাব করে। KP calculation-এর জন্য Practice Desk ব্যবহার করো। জন্মসময় ও timezone যাচাই করে ফলাফল ব্যবহার করবে।",color=Color(0xFFFFC86B),fontSize=10.sp)
   }
  }
