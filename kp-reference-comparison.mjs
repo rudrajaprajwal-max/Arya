@@ -75,6 +75,55 @@ function comparePointMap(kind, localMap = {}, referenceMap = {}, toleranceArcsec
   };
 }
 
+function compareSignificators(localSignificators, referenceSignificators) {
+  if (!localSignificators && !referenceSignificators) {
+    return { status: "NOT_AVAILABLE", note: "Neither snapshot supplies house significators." };
+  }
+  if (!referenceSignificators) {
+    return { status: "NOT_AVAILABLE_IN_REFERENCE", note: "This reference source does not expose house significators." };
+  }
+  if (!localSignificators) {
+    return { status: "NOT_AVAILABLE_LOCALLY", note: "Local snapshot does not supply house significators." };
+  }
+  const houses = [...new Set([
+    ...Object.keys(localSignificators),
+    ...Object.keys(referenceSignificators)
+  ])].sort((a, b) => Number(a) - Number(b));
+  const comparisons = [];
+  for (const house of houses) {
+    const localLevels = localSignificators[house]?.levels;
+    const referenceLevels = referenceSignificators[house]?.levels;
+    for (let level = 0; level < 4; level++) {
+      const local = localLevels?.[level];
+      const reference = referenceLevels?.[level];
+      if (!local || !reference) {
+        comparisons.push({
+          house: Number(house), level: level + 1, status: "MISSING",
+          missingFrom: !local ? "local" : "reference"
+        });
+        continue;
+      }
+      const localSet = [...new Set(local)].sort();
+      const referenceSet = [...new Set(reference)].sort();
+      comparisons.push({
+        house: Number(house), level: level + 1,
+        local: localSet, reference: referenceSet,
+        status: JSON.stringify(localSet) === JSON.stringify(referenceSet) ? "MATCH" : "MISMATCH"
+      });
+    }
+  }
+  const mismatched = comparisons.filter(item => item.status === "MISMATCH").length;
+  const missing = comparisons.filter(item => item.status === "MISSING").length;
+  return {
+    status: mismatched || missing ? "MISMATCH" : "MATCH",
+    comparedLevels: comparisons.length,
+    matchedLevels: comparisons.filter(item => item.status === "MATCH").length,
+    mismatchedLevels: mismatched,
+    missingLevels: missing,
+    houses: comparisons
+  };
+}
+
 export function compareKPGoldenChart({
   referenceName,
   local,
@@ -93,7 +142,9 @@ export function compareKPGoldenChart({
   const profile = compareProfile(local, reference);
   const planets = comparePointMap("planets", local.planets, reference.planets, toleranceArcseconds);
   const cusps = comparePointMap("cusps", local.cusps, reference.cusps, toleranceArcseconds);
-  const dataMismatch = planets.mismatched + planets.missing + cusps.mismatched + cusps.missing > 0;
+  const significators = compareSignificators(local.significators, reference.significators);
+  const dataMismatch = planets.mismatched + planets.missing + cusps.mismatched + cusps.missing > 0 ||
+    significators.status === "MISMATCH";
   const status = profile.status !== "PROFILE_MATCH"
     ? profile.status
     : dataMismatch ? "DATA_MISMATCH" : "MATCH_WITHIN_TOLERANCE";
@@ -104,6 +155,7 @@ export function compareKPGoldenChart({
     profile,
     planets,
     cusps,
+    significators,
     evidenceStatus: "REQUIRES_CAPTURED_EXTERNAL_REFERENCE",
     practitionerApproval: "PENDING"
   };
