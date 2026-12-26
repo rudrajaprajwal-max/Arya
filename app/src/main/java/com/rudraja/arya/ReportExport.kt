@@ -76,6 +76,7 @@ internal fun ReportExportPage(initialChartJson: String = "", db: RecordsDb, chan
     var expanded by remember { mutableStateOf(false) }
     var title by remember { mutableStateOf("বিস্তারিত জ্যোতিষ পরামর্শ রিপোর্ট") }
     var clientName by remember { mutableStateOf("") }
+    var contactPhone by remember { mutableStateOf("") }
     var birthDate by remember { mutableStateOf("") }
     var birthTime by remember { mutableStateOf("") }
     var birthPlace by remember { mutableStateOf("") }
@@ -201,6 +202,7 @@ internal fun ReportExportPage(initialChartJson: String = "", db: RecordsDb, chan
     val completeReport = buildString {
         appendLine("REPORT TYPE: $reportType")
         appendLine("CLIENT: $clientName")
+        if (contactPhone.isNotBlank()) appendLine("CONTACT: $contactPhone")
         appendLine("DATE OF BIRTH: $birthDate")
         appendLine("TIME OF BIRTH: $birthTime")
         appendLine("PLACE OF BIRTH: $birthPlace")
@@ -256,6 +258,7 @@ internal fun ReportExportPage(initialChartJson: String = "", db: RecordsDb, chan
         OutlinedTextField(title, { title = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Report title") }, singleLine = true)
         OutlinedTextField(reportType, { reportType = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Report type / system") }, singleLine = true)
         OutlinedTextField(clientName, { clientName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Client name or code") }, singleLine = true)
+        OutlinedTextField(contactPhone, { contactPhone = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Contact phone (optional)") }, singleLine = true)
         OutlinedTextField(birthDate, { birthDate = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Date of birth") }, singleLine = true)
         OutlinedTextField(birthTime, { birthTime = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Time of birth (exact / approximate)") }, singleLine = true)
         OutlinedTextField(birthPlace, { birthPlace = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Birth place") }, singleLine = true)
@@ -391,7 +394,7 @@ private fun exportTextPdf(
             val pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber + 1).create()
             val page = document.startPage(pageInfo)
             val canvas = page.canvas
-            canvas.drawText("ARYA AI · ${language.label} (${language.native})", margin, 27f, metaPaint)
+            canvas.drawText("RUDRAJA · ${language.label} (${language.native})", margin, 27f, metaPaint)
             canvas.save()
             canvas.translate(margin, margin)
             titleLayout.draw(canvas)
