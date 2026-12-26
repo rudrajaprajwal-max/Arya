@@ -69,3 +69,26 @@ test('longitude maps reject null, blank and boolean values instead of coercing t
 test('longitude maps continue to accept finite numeric strings for API compatibility', () => {
  assert.equal(deriveVedic({planets:{Sun:'30'}}).planets.Sun.rashi,'Taurus');
 });
+
+import { deriveKPSignificators } from './astrology-engine.mjs';
+
+test('four-step KP significators preserve the declared step order and de-duplicate summary',()=>{
+ const planets={A:0,B:1,C:5,D:20,E:40};
+ const planetHouse={A:1,B:2,C:3,D:4,E:5};
+ const cuspOwnership={1:'B',2:'C',3:'D',4:'E',5:'A',6:'A',7:'A',8:'A',9:'A',10:'A',11:'A',12:'A'};
+ const r=deriveKPSignificators({planets,planetHouse,cuspOwnership});
+ const h1=r.houses[1];
+ assert.equal(r.calculationStatus,'FOUR_STEP_DERIVED_FROM_SUPPLIED_CHART_DATA');
+ assert.deepEqual(h1.steps.map(s=>s.step),[1,2,3,4]);
+ assert.deepEqual(h1.steps[1].planets,['A']);
+ assert.deepEqual(h1.steps[3].planets,['B']);
+ assert.ok(h1.orderedPlanets.includes('A'));
+ assert.ok(h1.orderedPlanets.includes('B'));
+ assert.equal(r.nodePolicy,'NOT_APPLIED_REQUIRES_PRACTITIONER_PROFILE');
+});
+test('four-step KP significator derivation rejects missing house mappings and owners',()=>{
+ const planets={A:0};
+ const ownership={1:'A',2:'A',3:'A',4:'A',5:'A',6:'A',7:'A',8:'A',9:'A',10:'A',11:'A',12:'A'};
+ assert.throws(()=>deriveKPSignificators({planets,planetHouse:{},cuspOwnership:ownership}),/planetHouse/);
+ assert.throws(()=>deriveKPSignificators({planets,planetHouse:{A:1},cuspOwnership:{...ownership,12:'Missing'}}),/cuspOwnership/);
+});
