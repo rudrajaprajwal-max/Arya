@@ -1198,6 +1198,30 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
   keyboardOptions=androidx.compose.foundation.text.KeyboardOptions(keyboardType=androidx.compose.ui.text.input.KeyboardType.Ascii)
  )
 }
+@Composable private fun HoroscopeChartGrid(planets:JSONObject,style:String) {
+ val signs=listOf("Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces")
+ val cells=listOf(11,0,1,2,10,-1,-1,3,9,-1,-1,4,8,7,6,5)
+ val bySign=remember(planets) {
+  val result=signs.associateWith { mutableListOf<String>() }.toMutableMap()
+  listOf("Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn","Rahu","Ketu").forEach { key ->
+   val p=planets.optJSONObject(key); val sign=p?.optString("sign","") ?: ""
+   if(result.containsKey(sign)) result[sign]?.add(key.take(2))
+  }; result
+ }
+ CosmicPanel("$style · D1 / RASHI","Calculated sign placements · visual chart") {
+  Column(Modifier.fillMaxWidth().aspectRatio(1f).border(1.dp,Color(0xFFE9C47A))) {
+   cells.chunked(4).forEach { line -> Row(Modifier.weight(1f)) { line.forEach { index ->
+    Box(Modifier.weight(1f).fillMaxHeight().border(0.5.dp,Color(0xFF8E754A)).padding(3.dp),contentAlignment=Alignment.Center) {
+     if(index>=0) Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+      Text(signs[index],fontSize=8.sp,color=Color(0xFFFFD27C),fontWeight=FontWeight.Bold)
+      Text(bySign[signs[index]]?.joinToString(" ") ?: "—",fontSize=10.sp,color=Color.White,fontWeight=FontWeight.Bold)
+     } else Text("RUDRAJA",fontSize=8.sp,color=Color(0xFF52708D),fontWeight=FontWeight.Bold)
+    }
+   } } }
+  }
+  Text("Sign-wise visual placement only. House and divisional chart mappings require independent verification.",fontSize=9.sp,color=Color(0xFFFFC86B))
+ }
+}
 @Composable private fun BirthChartResultPanel(raw:String) {
  val parsed=remember(raw){runCatching{JSONObject(raw)}.getOrNull()}
  CosmicPanel("CALCULATED BIRTH CHART","Swiss Ephemeris · calculation output") {
@@ -1210,6 +1234,11 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
    if(asc!=null) Text("লগ্ন: ${asc.optString("sign")} ${asc.optInt("degree")}° ${asc.optInt("minute")}' · ${asc.optDouble("longitude")}",color=Color(0xFFFFC86B),fontSize=14.sp,fontWeight=FontWeight.Bold)
    val planets=parsed.optJSONObject("planets")
    if(planets!=null) {
+    var chartStyle by remember { mutableStateOf("NORTH INDIAN") }
+    Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+     listOf("NORTH INDIAN","SOUTH INDIAN").forEach { style -> FilterChip(selected=chartStyle==style,onClick={chartStyle=style},label={Text(style,fontSize=9.sp)}) }
+    }
+    HoroscopeChartGrid(planets,chartStyle)
     Text("PLANETARY POSITIONS",color=Color(0xFFFFC86B),fontWeight=FontWeight.Bold,fontSize=12.sp)
     listOf("Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn","Rahu","Ketu").forEach { name ->
      val p=planets.optJSONObject(name)
