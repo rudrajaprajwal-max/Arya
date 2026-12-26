@@ -24,13 +24,13 @@ function sequence(startLord) {
  if(start<0) throw new Error("Unknown Vimshottari lord: "+startLord);
  return Array.from({length:9},(_,i)=>VIMSHOTTARI_LORDS[(start+i)%9]);
 }
-function periodTree(startDate,durationDays,startLord,depth,maxDepth,path=[]) {
+function periodTree(startDate,durationDays,startLord,depth,maxDepth,path=[],yearDays=DEFAULT_YEAR_DAYS) {
  const seq=sequence(startLord); let cursor=new Date(startDate);
  return seq.map((entry,index)=>{
    const days=durationDays*entry.years/VIMSHOTTARI_TOTAL_YEARS;
    const end= index===8 ? addDays(startDate,durationDays) : addDays(cursor,days);
-   const node={level:depth,lord:entry.lord,startUtc:cursor.toISOString(),endUtc:end.toISOString(),durationDays:round((end-cursor)/MS_PER_DAY),durationYears:round((end-cursor)/MS_PER_DAY/DEFAULT_YEAR_DAYS),path:[...path,entry.lord]};
-   if(depth<maxDepth) node.children=periodTree(cursor,(end-cursor)/MS_PER_DAY,entry.lord,depth+1,maxDepth,node.path);
+   const node={level:depth,lord:entry.lord,startUtc:cursor.toISOString(),endUtc:end.toISOString(),durationDays:round((end-cursor)/MS_PER_DAY),durationYears:round((end-cursor)/MS_PER_DAY/yearDays),path:[...path,entry.lord]};
+   if(depth<maxDepth) node.children=periodTree(cursor,(end-cursor)/MS_PER_DAY,entry.lord,depth+1,maxDepth,node.path,yearDays);
    cursor=end;
    return node;
  });
@@ -40,13 +40,13 @@ function activeAt(nodes,instant) {
  for(const n of nodes) if(instant>=new Date(n.startUtc)&&instant<new Date(n.endUtc)) return n;
  return null;
 }
-function resolveActivePath(nodes,instant,maxDepth) {
+function resolveActivePath(nodes,instant,maxDepth,yearDays=DEFAULT_YEAR_DAYS) {
  const result=[]; let candidates=nodes;
  while(result.length<maxDepth) {
   const n=activeAt(candidates,instant); if(!n)break;
   const {children,...item}=n; result.push(item);
   if(children) candidates=children;
-  else if(result.length<maxDepth) candidates=periodTree(new Date(n.startUtc),n.durationDays,n.lord,n.level+1,maxDepth,n.path);
+  else if(result.length<maxDepth) candidates=periodTree(new Date(n.startUtc),n.durationDays,n.lord,n.level+1,maxDepth,n.path,yearDays);
  }
  return result;
 }
@@ -72,12 +72,12 @@ export function calculateVimshottari({moonLongitude,birthDateTime,yearDays=DEFAU
    const clippedStart=cursor<birth?birth:cursor;
    if(end>birth) {
      const item={level:1,lord:entry.lord,startUtc:cursor.toISOString(),endUtc:end.toISOString(),durationDays:round(days),durationYears:entry.years,path:[entry.lord]};
-     if(levels>1)item.children=periodTree(cursor,days,entry.lord,2,Math.min(levels,2),item.path);
+     if(levels>1)item.children=periodTree(cursor,days,entry.lord,2,Math.min(levels,2),item.path,yearDays);
      mahadashas.push(item);
    }
    cursor=end;idx=(idx+1)%9;
  }
- const active=resolveActivePath(mahadashas,birth,levels);
+ const active=resolveActivePath(mahadashas,birth,levels,yearDays);
  const timeline=flatten(mahadashas);
  const activeAtBirth=active;
  return {
@@ -95,7 +95,7 @@ export function calculateVimshottari({moonLongitude,birthDateTime,yearDays=DEFAU
 }
 export function getActiveVimshottari(dasha,atDateTime) {
  const instant=validDate(atDateTime);
- const path=resolveActivePath(dasha.mahadashas,instant,dasha.levels.length);
+ const path=resolveActivePath(dasha.mahadashas,instant,dasha.levels.length,dasha.yearConvention?.days ?? DEFAULT_YEAR_DAYS);
  return {atUtc:instant.toISOString(),active:path,complete:path.length===dasha.levels.length};
 }
 export function predictVimshottari({dasha,significators,topic,atDateTime}) {
