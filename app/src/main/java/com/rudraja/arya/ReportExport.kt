@@ -97,6 +97,7 @@ internal fun ReportExportPage(initialChartJson: String = "", db: RecordsDb, chan
                 sectionValues["Birth Details & Calculation Settings"] =
                     "Birth local: ${chart.optString("birthLocal")}\nUTC: ${chart.optString("birthUtc")}\nLatitude: ${chart.optDouble("latitude")}\nLongitude: ${chart.optDouble("longitude")}\nAyanamsha: ${chart.optString("ayanamsha")}\nHouse system: ${chart.optString("houseSystem")}\nNode mode: ${chart.optString("nodeMode")}\nEngine: ${chart.optString("engine")} ${chart.optString("engineVersion")}"
                 val planets = chart.optJSONObject("planets")
+                val vedic = chart.optJSONObject("vedic")
                 val positions = buildString {
                     appendLine("Ascendant: ${chart.optJSONObject("ascendant")?.toString(2) ?: "Not available"}")
                     if (planets != null) {
@@ -119,7 +120,6 @@ internal fun ReportExportPage(initialChartJson: String = "", db: RecordsDb, chan
                     sectionValues["Planetary Positions & Chart Data"] = positions + "\n" + d1Nakshatra
                 }
 
-                val vedic = chart.optJSONObject("vedic")
                 if (vedic != null) {
                     val vargaPlanets = vedic.optJSONObject("planets")
                     val vargaText = buildString {
@@ -146,9 +146,14 @@ internal fun ReportExportPage(initialChartJson: String = "", db: RecordsDb, chan
                         }
                         appendLine()
                         appendLine("KP CUSP STAR / SUB / SUB-SUB LORDS:")
-                        if (kpCusps != null) kpCusps.keys().asSequence().toList().sortedBy { it.toIntOrNull() ?: 99 }.forEach { key ->
-                            val item = kpCusps.optJSONObject(key)
-                            appendLine("Cusp $key | Longitude: ${item?.optDouble("longitude")} | Star: ${item?.optString("starLord", "Not supplied")} | Sub: ${item?.optString("subLord", "Not supplied")} | Sub-sub: ${item?.optString("subSubLord", "Not supplied")}")
+                        if (kpCusps != null) {
+                            val cuspKeys = mutableListOf<String>()
+                            val cuspIterator = kpCusps.keys()
+                            while (cuspIterator.hasNext()) cuspKeys.add(cuspIterator.next())
+                            cuspKeys.sortedBy { it.toIntOrNull() ?: 99 }.forEach { key ->
+                                val item = kpCusps.optJSONObject(key)
+                                appendLine("Cusp $key | Longitude: ${item?.optDouble("longitude")} | Star: ${item?.optString("starLord", "Not supplied")} | Sub: ${item?.optString("subLord", "Not supplied")} | Sub-sub: ${item?.optString("subSubLord", "Not supplied")}")
+                            }
                         }
                         appendLine()
                         appendLine("KP house occupancy is based on Placidus cusp intervals; confirm cusp proximity and practitioner convention before event judgement.")
