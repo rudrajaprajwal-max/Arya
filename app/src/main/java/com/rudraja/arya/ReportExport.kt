@@ -106,6 +106,42 @@ internal fun ReportExportPage(initialChartJson: String = "", db: RecordsDb, chan
                     appendLine("Planet houses: ${chart.optJSONObject("planetHouse")?.toString(2) ?: "Not available"}")
                 }
                 sectionValues["Planetary Positions & Chart Data"] = positions
+
+                val vedic = chart.optJSONObject("vedic")
+                if (vedic != null) {
+                    val vargaPlanets = vedic.optJSONObject("planets")
+                    val vargaText = buildString {
+                        appendLine("D9 NAVAMSA ASCENDANT: ${vedic.optJSONObject("ascendantVarga")?.optJSONObject("d9")?.toString(2) ?: "Not supplied"}")
+                        appendLine("PLANETARY D9 / D10 PLACEMENTS:")
+                        if (vargaPlanets != null) vargaPlanets.keys().forEach { key ->
+                            val item = vargaPlanets.optJSONObject(key)
+                            appendLine("$key | D9: ${item?.optJSONObject("d9")?.toString(2) ?: "Not supplied"} | D10: ${item?.optJSONObject("d10")?.toString(2) ?: "Not supplied"}")
+                        }
+                        appendLine("D9 house positions are interpreted from the D9 Ascendant sign; D10 house positions are not inferred here.")
+                    }
+                    sectionValues["Nakshatra & Divisional Charts"] = vargaText
+                }
+                val kp = chart.optJSONObject("kp")
+                if (kp != null) {
+                    val kpPlanets = kp.optJSONObject("planets")
+                    val kpCusps = kp.optJSONObject("cusps")
+                    val kpText = buildString {
+                        appendLine("KP PLANET STAR / SUB / SUB-SUB LORDS:")
+                        if (kpPlanets != null) kpPlanets.keys().forEach { key ->
+                            val item = kpPlanets.optJSONObject(key)
+                            appendLine("$key | Star: ${item?.optString("starLord", "Not supplied")} | Sub: ${item?.optString("subLord", "Not supplied")} | Sub-sub: ${item?.optString("subSubLord", "Not supplied")} | Significator data: ${item?.optString("sign", "Not supplied")}")
+                        }
+                        appendLine()
+                        appendLine("KP CUSP STAR / SUB / SUB-SUB LORDS:")
+                        if (kpCusps != null) kpCusps.keys().asSequence().toList().sortedBy { it.toIntOrNull() ?: 99 }.forEach { key ->
+                            val item = kpCusps.optJSONObject(key)
+                            appendLine("Cusp $key | Longitude: ${item?.optDouble("longitude")} | Star: ${item?.optString("starLord", "Not supplied")} | Sub: ${item?.optString("subLord", "Not supplied")} | Sub-sub: ${item?.optString("subSubLord", "Not supplied")}")
+                        }
+                        appendLine()
+                        appendLine("KP house occupancy is based on Placidus cusp intervals; confirm cusp proximity and practitioner convention before event judgement.")
+                    }
+                    sectionValues["KP Astrology Analysis"] = kpText
+                }
                 sectionValues["Vimshottari Dasha & Timing"] =
                     chart.optJSONObject("dasha")?.toString(2) ?: "Dasha data not supplied by engine."
                 sectionValues["Sources, Cross-Checks & Limitations"] =
