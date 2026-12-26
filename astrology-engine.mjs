@@ -86,3 +86,59 @@ export function deriveVedic({ planets }) {
   return { system: "VEDIC", calculationStatus: "DERIVED_FROM_SUPPLIED_LONGITUDES", note: "Planetary positions were supplied by the caller; this endpoint does not calculate an ephemeris chart. Ayanamsha and zodiac profile must be applied before submission.", planets: Object.fromEntries(Object.entries(planets).map(([name, longitude]) => [name, { longitude: round(norm(longitude)), ...vedicVargas(longitude) }])) };
 }
 export const astrologyConstants = { vimshottari: VIMSHOTTARI, nakshatraLength: NAK_LEN, signs: SIGNS };
+
+
+/**
+ * Four-step KP house significator derivation from an already calculated chart.
+ * Step order per selected profile:
+ * 1) planets in the star of a house occupant;
+ * 2) planets occupying the house;
+ * 3) planets in the star of the house owner;
+ * 4) the house owner.
+ *
+ * Inputs must share one KP zodiac/ayanamsha profile. Node (Rahu/Ketu)
+ * substitution/association is intentionally not inferred; callers must supply
+ * an explicit, practitioner-reviewed node policy before enabling it.
+ */
+export function deriveKPSignificators({ planets, planetHouse, cuspOwnership }) {
+  validateLongitudeMap(planets, "planets");
+  if (!planetHouse || typeof planetHouse !== "object" || Array.isArray(planetHouse)) {
+    throw new Error("planetHouse must map planet names to house numbers");
+  }
+  if (!cuspOwnership || typeof cuspOwnership !== "object" || Array.isArray(cuspOwnership)) {
+    throw new Error("cuspOwnership must map house numbers to owner planet names");
+  }
+  const names = Object.keys(planets);
+  for (const name of names) {
+    const house = planetHouse[name];
+    if (!Number.isInteger(house) || house < 1 || house > 12) {
+      throw new Error("planetHouse must contain a house number 1..12 for " + name);
+    }
+  }
+  for (let house = 1; house <= 12; house++) {
+    if (typeof cuspOwnership[house] !== "string" || !names.includes(cuspOwnership[house])) {
+      throw new Error("cuspOwnership must identify a supplied planet for house " + house);
+    }
+  }
+  const kpPlanets = deriveKP({ planets, cusps: Object.fromEntries(Array.from({length:12},(_,i)=>[i+1,0])) }).planets;
+  const inHouse = house => names.filter(name => planetHouse[name] === house);
+  const inStarOf = lord => names.filter(name => kpPlanets[name].starLord === lord);
+  const result = {};
+  for (let house = 1; house <= 12; house++) {
+    const occupants = inHouse(house);
+    const owner = cuspOwnership[house];
+    const step1 = [...new Set(occupants.flatMap(name => inStarOf(name)))];
+    const step2 = occupants;
+    const step3 = inStarOf(owner);
+    const step4 = [owner];
+    const steps = [step1, step2, step3, step4].map((planetsInStep, index) => ({
+      step: index + 1, planets: [...planetsInStep]
+    }));
+    result[house] = {
+      house, owner, occupants: [...occupants], steps,
+      orderedPlanets: [...new Set(steps.flatMap(item => item.planets))],
+      method: "Four-step KP profile: planet in star of occupant; occupant; planet in star of owner; owner. Rahu/Ketu policy not applied."
+    };
+  }
+  return { system: "KP", calculationStatus: "FOUR_STEP_DERIVED_FROM_SUPPLIED_CHART_DATA", nodePolicy: "NOT_APPLIED_REQUIRES_PRACTITIONER_PROFILE", houses: result };
+}
