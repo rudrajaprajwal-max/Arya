@@ -93,3 +93,56 @@ test('four-step KP significator derivation rejects missing house mappings and ow
  assert.throws(()=>deriveKPSignificators({planets,planetHouse:{},cuspOwnership:ownership}),/planetHouse/);
  assert.throws(()=>deriveKPSignificators({planets,planetHouse:{A:1},cuspOwnership:{...ownership,12:'Missing'}}),/cuspOwnership/);
 });
+
+
+import { deriveKPFourStepTheory } from './astrology-engine.mjs';
+
+test('published KP Four-Step Theory returns the distinct planet-Star-Sub-Sub-Star chain', () => {
+  const planets = { P: 16, Venus: 13.4, Sun: 40 };
+  const planetHouse = { P: 1, Venus: 2, Sun: 3 };
+  const cuspOwnership = {
+    1: 'P', 2: 'Venus', 3: 'Sun', 4: 'P', 5: 'Venus', 6: 'Sun',
+    7: 'P', 8: 'Venus', 9: 'Sun', 10: 'P', 11: 'Venus', 12: 'Sun'
+  };
+  const result = deriveKPFourStepTheory({ planets, planetHouse, cuspOwnership });
+  const p = result.houses.P;
+  assert.equal(result.method, 'PUBLISHED_PLANET_CHAIN_FOUR_STEP_THEORY');
+  assert.deepEqual(p.chain, {
+    planet: 'P', starLord: 'Venus', subLord: 'Sun', starLordOfSubLord: 'Sun'
+  });
+  assert.deepEqual(p.steps.map(step => step.role), [
+    'PLANET', 'STAR_LORD', 'SUB_LORD', 'STAR_LORD_OF_SUB_LORD'
+  ]);
+  assert.deepEqual(p.steps.map(step => step.agent), ['P', 'Venus', 'Sun', 'Sun']);
+  assert.deepEqual(p.steps[0].primaryHouses, [1, 4, 7, 10]);
+  assert.deepEqual(p.steps[1].primaryHouses, [2]);
+  assert.deepEqual(p.steps[1].secondaryHouses, [5, 8, 11]);
+  assert.equal(result.nodePolicy, 'NOT_APPLIED_REQUIRES_PRACTITIONER_PROFILE');
+  assert.equal(result.conjunctionPolicy, 'NOT_APPLIED');
+});
+
+test('published KP Four-Step Theory keeps its planet chain separate from house-centric four-fold output', () => {
+  const input = {
+    planets: { P: 16, Venus: 13.4, Sun: 40 },
+    planetHouse: { P: 1, Venus: 2, Sun: 3 },
+    cuspOwnership: {
+      1: 'P', 2: 'Venus', 3: 'Sun', 4: 'P', 5: 'Venus', 6: 'Sun',
+      7: 'P', 8: 'Venus', 9: 'Sun', 10: 'P', 11: 'Venus', 12: 'Sun'
+    }
+  };
+  const published = deriveKPFourStepTheory(input);
+  const houseCentric = deriveKPSignificators(input);
+  assert.equal(published.method, 'PUBLISHED_PLANET_CHAIN_FOUR_STEP_THEORY');
+  assert.equal(houseCentric.houses[1].method.includes('planet in star of occupant'), true);
+  assert.notDeepEqual(published.houses.P.steps.map(step => step.agent), houseCentric.houses[1].steps.map(step => step.planets));
+});
+
+test('published KP Four-Step Theory rejects incomplete house data and missing chain planets', () => {
+  const ownership = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [i + 1, 'P']));
+  assert.throws(() => deriveKPFourStepTheory({
+    planets: { P: 16 }, planetHouse: {}, cuspOwnership: ownership
+  }), /planetHouse/);
+  assert.throws(() => deriveKPFourStepTheory({
+    planets: { P: 16 }, planetHouse: { P: 1 }, cuspOwnership: ownership
+  }), /requires supplied longitudes/);
+});
