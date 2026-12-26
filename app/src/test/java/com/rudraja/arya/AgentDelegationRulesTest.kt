@@ -3,7 +3,12 @@ package com.rudraja.arya
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
 class AgentDelegationRulesTest {
     @Test fun managerCanOnlyDelegateToItsFourDepartmentHeads() {
         assertEquals(listOf("HOD-01", "HOD-02", "HOD-03", "HOD-04"),
