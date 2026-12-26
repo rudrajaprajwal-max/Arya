@@ -223,8 +223,9 @@ fun SecurityCentreWorkspace() {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         DesignPageHeader("Operator workspace · Protection", "Security Centre", "PIN, local data protection ও অনুমোদন নীতির বর্তমান অবস্থা।")
         DesignGlassPanel("APP ACCESS", "Six-digit PIN gate") {
-            Text("PIN verification, foreground re-lock এবং failed-attempt lockout source-এ implemented আছে।", color = Color.White, fontSize = 12.sp)
-            Text("Device-level biometric unlock এবং independent penetration testing এই build-এ verified নয়।", color = CosmicMuted, fontSize = 11.sp)
+            Text("PIN login এই development build-এ ইচ্ছাকৃতভাবে বন্ধ রাখা হয়েছে, যাতে design ও workflow approval সহজে করা যায়।", color = Color.White, fontSize = 12.sp)
+            Text("Final release-এর আগে six-digit PIN gate, foreground re-lock এবং failed-attempt lockout পুনরায় সক্রিয় করে পরীক্ষা করা হবে।", color = CosmicGold, fontSize = 11.sp)
+            Text("Biometric unlock এবং independent penetration testing আলাদা verification প্রয়োজন।", color = CosmicMuted, fontSize = 11.sp)
         }
         DesignGlassPanel("LOCAL DATA PROTECTION", "Important limitation") {
             Text("Live SQLite database এখনও SQLCipher দিয়ে encrypted নয়। Encrypted backup আলাদা ফাইলের জন্য; এটি live database encryption-এর বিকল্প নয়।", color = CosmicGold, fontSize = 12.sp)
