@@ -349,8 +349,11 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
 }
 
 @Composable private fun MetricTile(label:String,value:String,tint:Color,modifier:Modifier=Modifier) {
- Card(modifier,shape=MaterialTheme.shapes.large,colors=CardDefaults.cardColors(containerColor=Color(0xFF12253A)),border=androidx.compose.foundation.BorderStroke(1.dp,tint.copy(alpha=.42f))) {
-  Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) { Text(label,color=Color(0xFF8FA8C2),fontSize=8.sp,fontWeight=FontWeight.Bold);Text(value,color=tint,fontSize=18.sp,fontWeight=FontWeight.ExtraBold) }
+ Card(modifier,shape=MaterialTheme.shapes.large,colors=CardDefaults.cardColors(containerColor=Color(0xFF14243A)),border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF29415B))) {
+  Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+   Text(label.uppercase(),color=Color(0xFF9BAFC7),fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=1.sp)
+   Text(value,color=tint,fontSize=20.sp,fontWeight=FontWeight.Bold)
+  }
  }
 }
 @Composable private fun QuickModule(glyph:String,title:String,caption:String,onClick:()->Unit,modifier:Modifier=Modifier) {
@@ -366,9 +369,20 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
   CosmicPanel("CONTROL PRINCIPLE","No autonomous external action") { Text("এই মডিউলটি এখন UI ও workflow foundation পর্যায়ে; connected service, production data এবং অনুমোদিত automation পরে ধাপে ধাপে যোগ হবে।",color=Color(0xFFB9CBE0),fontSize=12.sp) }
  }
 }
-@Composable private fun Heading(t:String,s:String=""){Text(t,color=Color(0xFFE5C98E),fontSize=21.sp,fontWeight=FontWeight.Bold);if(s.isNotBlank())Text(s,color=Color.LightGray,fontSize=12.sp)}
-@Composable private fun F(label:String,v:String,change:(String)->Unit){OutlinedTextField(v,change,Modifier.fillMaxWidth(),label={Text(label)},singleLine=true)}
-@Composable private fun BoxCard(content:@Composable ColumnScope.()->Unit){Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Color(0xFF17243A))){Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(7.dp),content=content)}}
+@Composable private fun Heading(t:String,s:String=""){
+ Column(verticalArrangement=Arrangement.spacedBy(5.dp)) {
+  Text(t,color=Color(0xFFE9C47A),fontSize=23.sp,fontWeight=FontWeight.Bold)
+  if(s.isNotBlank()) Text(s,color=Color(0xFF9BAFC7),fontSize=12.sp,lineHeight=18.sp)
+ }
+}
+@Composable private fun F(label:String,v:String,change:(String)->Unit){
+ OutlinedTextField(v,change,Modifier.fillMaxWidth(),label={Text(label)},singleLine=true,shape=MaterialTheme.shapes.large)
+}
+@Composable private fun BoxCard(content:@Composable ColumnScope.()->Unit){
+ Card(Modifier.fillMaxWidth(),shape=MaterialTheme.shapes.extraLarge,colors=CardDefaults.cardColors(containerColor=Color(0xFF111D30)),border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF29415B))){
+  Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(9.dp),content=content)
+ }
+}
 @Composable private fun Overview(db:RecordsDb,r:Int,onClients:()->Unit,onAppointments:()->Unit,onFinance:()->Unit){
  val clients=remember(r){db.rows("clients")}
  val ap=remember(r){db.rows("appointments")}
