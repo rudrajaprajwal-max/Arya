@@ -94,36 +94,64 @@ class MainActivity : ComponentActivity() { override fun onCreate(savedInstanceSt
  }
 }
 
-internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appContext,"arya_records.db",null,8) {
+internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appContext,"arya_records.db",null,9) {
  fun restoreEncryptedBackup(bytes: ByteArray, passphrase: String) {
+  require(passphrase.isNotEmpty()) { "Backup passphrase is required." }
   val magic="RUDRAJA-BACKUP-1".toByteArray(Charsets.US_ASCII)
   require(bytes.size>magic.size+28 && bytes.copyOfRange(0,magic.size).contentEquals(magic)) { "Not a RUDRAJA encrypted backup." }
   val salt=bytes.copyOfRange(magic.size,magic.size+16)
   val iv=bytes.copyOfRange(magic.size+16,magic.size+28)
   val encrypted=bytes.copyOfRange(magic.size+28,bytes.size)
   val spec=PBEKeySpec(passphrase.toCharArray(),salt,210000,256)
-  val key=SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
-  spec.clearPassword()
-  val cipher=Cipher.getInstance("AES/GCM/NoPadding")
-  cipher.init(Cipher.DECRYPT_MODE,SecretKeySpec(key,"AES"),GCMParameterSpec(128,iv))
-  val plain=cipher.doFinal(encrypted)
-  val temp=java.io.File(appContext.cacheDir,"rudraja-restore-check.db")
-  temp.writeBytes(plain)
-  val check=SQLiteDatabase.openDatabase(temp.absolutePath,null,SQLiteDatabase.OPEN_READONLY)
-  try {
-   val integrity=check.rawQuery("PRAGMA integrity_check",null).use { if(it.moveToFirst()) it.getString(0) else "failed" }
-   require(integrity=="ok") { "Backup database integrity check failed." }
-   val required=listOf("clients","appointments","loans","transactions","journey_sessions","birth_profiles")
-   required.forEach { table -> check.rawQuery("SELECT name FROM sqlite_master WHERE type='table' AND name=?",arrayOf(table)).use { require(it.moveToFirst()) { "Backup is missing required table: $table" } } }
-  } finally { check.close() }
-  close()
+  val key=try { SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded } finally { spec.clearPassword() }
+  val plain=try {
+   val cipher=Cipher.getInstance("AES/GCM/NoPadding")
+   cipher.init(Cipher.DECRYPT_MODE,SecretKeySpec(key,"AES"),GCMParameterSpec(128,iv))
+   cipher.doFinal(encrypted)
+  } finally { key.fill(0) }
   val target=appContext.getDatabasePath("arya_records.db")
   target.parentFile?.mkdirs()
-  java.io.File(target.absolutePath+"-wal").delete()
-  java.io.File(target.absolutePath+"-shm").delete()
-  require(temp.copyTo(target,true).exists()) { "Could not replace local database." }
-  temp.delete()
+  val staging=java.io.File(target.parentFile,".rudraja-restore-${System.nanoTime()}.db")
+  val previous=java.io.File(target.parentFile,".rudraja-previous-${System.nanoTime()}.db")
+  try {
+   staging.writeBytes(plain)
+   plain.fill(0)
+   val check=SQLiteDatabase.openDatabase(staging.absolutePath,null,SQLiteDatabase.OPEN_READWRITE)
+   try {
+    val integrity=check.rawQuery("PRAGMA integrity_check",null).use { if(it.moveToFirst()) it.getString(0) else "failed" }
+    require(integrity=="ok") { "Backup database integrity check failed." }
+    val version=check.rawQuery("PRAGMA user_version",null).use { it.moveToFirst();it.getInt(0) }
+    require(version in 1..9) { "Unsupported backup schema version: $version" }
+    val required=listOf("clients","appointments","loans","transactions","journey_sessions","birth_profiles")
+    required.forEach { table -> check.rawQuery("SELECT name FROM sqlite_master WHERE type='table' AND name=?",arrayOf(table)).use { require(it.moveToFirst()) { "Backup is missing required table: $table" } } }
+    check.execSQL("CREATE INDEX IF NOT EXISTS idx_appointments_date ON appointments(date,time)")
+    check.execSQL("CREATE INDEX IF NOT EXISTS idx_transactions_kind_date ON transactions(kind,date)")
+    check.execSQL("CREATE INDEX IF NOT EXISTS idx_journey_sessions_client_date ON journey_sessions(client,date)")
+    check.execSQL("CREATE INDEX IF NOT EXISTS idx_birth_profiles_name_dob ON birth_profiles(name,dob)")
+    check.version=9
+    check.execSQL("PRAGMA wal_checkpoint(TRUNCATE)")
+   } finally { check.close() }
+   java.io.FileOutputStream(staging,true).use { it.fd.sync() }
+   close()
+   if(target.exists()) require(target.renameTo(previous)) { "Could not preserve the current database before restore." }
+   if(!staging.renameTo(target)) {
+    if(previous.exists()) previous.renameTo(target)
+    throw IllegalStateException("Could not atomically install the validated backup.")
+   }
+   java.io.File(target.absolutePath+"-wal").delete()
+   java.io.File(target.absolutePath+"-shm").delete()
+   previous.delete()
+  } finally {
+   plain.fill(0)
+   staging.delete()
+   if(previous.exists() && !target.exists()) previous.renameTo(target)
+  }
  }
+ override fun onConfigure(db:SQLiteDatabase) {
+  super.onConfigure(db)
+  db.setForeignKeyConstraintsEnabled(true)
+ }
+
  override fun onCreate(db:SQLiteDatabase) {
   db.execSQL("CREATE TABLE clients(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,phone TEXT,birth_date TEXT,birth_time TEXT,birth_place TEXT,first_seen TEXT,notes TEXT)")
   db.execSQL("CREATE TABLE appointments(id INTEGER PRIMARY KEY AUTOINCREMENT,client TEXT,date TEXT,time TEXT,fee REAL,remedies TEXT,next_date TEXT,next_time TEXT,notes TEXT)")
@@ -145,6 +173,12 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
   if(o<6) db.execSQL("CREATE TABLE IF NOT EXISTS knowledge_entries(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,category TEXT NOT NULL,body TEXT NOT NULL,source TEXT,reviewed INTEGER NOT NULL DEFAULT 0,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
   if(o<7) db.execSQL("CREATE TABLE IF NOT EXISTS leads(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,phone TEXT,source TEXT,status TEXT NOT NULL DEFAULT 'New',notes TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
   if(o<8) db.execSQL("CREATE TABLE IF NOT EXISTS reports(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,client TEXT,language TEXT NOT NULL,report_type TEXT NOT NULL,body TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
+  if(o<9) {
+   db.execSQL("CREATE INDEX IF NOT EXISTS idx_appointments_date ON appointments(date,time)")
+   db.execSQL("CREATE INDEX IF NOT EXISTS idx_transactions_kind_date ON transactions(kind,date)")
+   db.execSQL("CREATE INDEX IF NOT EXISTS idx_journey_sessions_client_date ON journey_sessions(client,date)")
+   db.execSQL("CREATE INDEX IF NOT EXISTS idx_birth_profiles_name_dob ON birth_profiles(name,dob)")
+  }
  }
  fun add(table:String,v:ContentValues)=writableDatabase.insert(table,null,v)
  fun savedReports():List<List<String>> { val c=readableDatabase.rawQuery("SELECT id,title,client,language,report_type,body,created_at FROM reports ORDER BY id DESC",null);val out=mutableListOf<List<String>>();c.use{while(it.moveToNext())out.add((0 until it.columnCount).map{n->it.getString(n)?: ""})};return out }
