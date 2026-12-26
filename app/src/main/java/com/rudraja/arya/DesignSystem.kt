@@ -3,6 +3,8 @@ package com.rudraja.arya
 import android.content.ContentValues
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -77,7 +79,7 @@ fun LeadsWorkspace(db: RecordsDb, onChanged: () -> Unit) {
         DesignGlassPanel("ADD NEW LEAD", "শুধু অনুমতি-প্রাপ্ত test/demo contact information ব্যবহার করো।") {
             OutlinedTextField(name, { name = it }, label = { Text("Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             OutlinedTextField(phone, { phone = it }, label = { Text("Phone / contact") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Facebook", "Website", "Referral", "Other").forEach { value ->
                     FilterChip(selected = source == value, onClick = { source = value }, label = { Text(value, fontSize = 10.sp) })
                 }
