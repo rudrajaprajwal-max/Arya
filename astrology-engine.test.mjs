@@ -117,8 +117,8 @@ test('published KP Four-Step Theory returns the distinct planet-Star-Sub-Sub-Sta
   assert.deepEqual(p.steps[0].primaryHouses, [1, 4, 7, 10]);
   assert.deepEqual(p.steps[1].primaryHouses, [2, 5, 8, 11]);
   assert.deepEqual(p.steps[1].secondaryHouses, []);
-  assert.equal(result.nodePolicy, 'NOT_APPLIED_REQUIRES_PRACTITIONER_PROFILE');
-  assert.equal(result.conjunctionPolicy, 'NOT_APPLIED');
+  assert.equal(result.nodePolicy, 'none');
+  assert.equal(result.conjunctionPolicy, 'none');
 });
 
 test('published KP Four-Step Theory keeps its planet chain separate from house-centric four-fold output', () => {
@@ -145,4 +145,69 @@ test('published KP Four-Step Theory rejects incomplete house data and missing ch
   assert.throws(() => deriveKPFourStepTheory({
     planets: { P: 16 }, planetHouse: { P: 1 }, cuspOwnership: ownership
   }), /requires supplied longitudes/);
+});
+
+
+function fourStepPolicyFixture(planets) {
+  const names = Object.keys(planets);
+  const planetHouse = Object.fromEntries(names.map((name, index) => [name, (index % 12) + 1]));
+  const cuspOwnership = Object.fromEntries(Array.from({ length: 12 }, (_, index) => [
+    index + 1, names[index % names.length]
+  ]));
+  return { planets, planetHouse, cuspOwnership };
+}
+
+test('published Four-Step node policy adds the sign lord as a separate selectable agent', () => {
+  const planets = {
+    Ketu: 0, Venus: 13.4, Sun: 35, Moon: 45, Mars: 50,
+    Rahu: 180, Jupiter: 210, Saturn: 240, Mercury: 270
+  };
+  const fixture = fourStepPolicyFixture(planets);
+  const withoutPolicy = deriveKPFourStepTheory(fixture);
+  const withPolicy = deriveKPFourStepTheory({ ...fixture, nodePolicy: 'sign_lord_agent' });
+  assert.equal(withoutPolicy.nodePolicy, 'none');
+  assert.deepEqual(withoutPolicy.houses.Ketu.steps[0].associatedAgents, []);
+  assert.equal(withPolicy.nodePolicy, 'sign_lord_agent');
+  assert.deepEqual(withPolicy.houses.Ketu.steps[0].associatedAgents, ['Mars']);
+  assert.equal(withPolicy.practitionerApproval, 'PENDING');
+});
+
+test('published Four-Step conjunction policy applies the inclusive 3-degree-20-minute orb', () => {
+  const planets = {
+    Ketu: 250, Venus: 13.4, Sun: 16.7333333333333, Moon: 90,
+    Mars: 120, Rahu: 200, Jupiter: 220, Saturn: 280, Mercury: 320
+  };
+  const fixture = fourStepPolicyFixture(planets);
+  const disabled = deriveKPFourStepTheory(fixture);
+  const enabled = deriveKPFourStepTheory({ ...fixture, conjunctionPolicy: 'within_3deg20' });
+  const outside = deriveKPFourStepTheory({
+    ...fixture,
+    planets: { ...planets, Sun: 16.7333433333333 },
+    conjunctionPolicy: 'within_3deg20'
+  });
+  assert.deepEqual(disabled.houses.Venus.steps[0].associatedAgents, []);
+  assert.ok(enabled.houses.Venus.steps[0].associatedAgents.includes('Sun'));
+  assert.ok(!outside.houses.Venus.steps[0].associatedAgents.includes('Sun'));
+  assert.equal(enabled.conjunctionOrbDegrees, 3 + 20 / 60);
+});
+
+test('published Four-Step conjunction detection handles the 0/360 zodiac wrap', () => {
+  const planets = {
+    Ketu: 359, Venus: 45, Sun: 90, Moon: 135, Mars: 180,
+    Rahu: 2.3333333333333, Jupiter: 225, Saturn: 270, Mercury: 315
+  };
+  const result = deriveKPFourStepTheory({
+    ...fourStepPolicyFixture(planets),
+    conjunctionPolicy: 'within_3deg20'
+  });
+  assert.ok(result.houses.Ketu.steps[0].associatedAgents.includes('Rahu'));
+});
+
+test('published Four-Step policy selectors reject unknown values', () => {
+  const fixture = fourStepPolicyFixture({
+    Ketu: 0, Venus: 13.4, Sun: 35, Moon: 45, Mars: 50,
+    Rahu: 180, Jupiter: 210, Saturn: 240, Mercury: 270
+  });
+  assert.throws(() => deriveKPFourStepTheory({ ...fixture, nodePolicy: 'guess' }), /nodePolicy/);
+  assert.throws(() => deriveKPFourStepTheory({ ...fixture, conjunctionPolicy: 'wide_orb' }), /conjunctionPolicy/);
 });
