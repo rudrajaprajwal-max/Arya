@@ -25,13 +25,15 @@ class AgentTaskWorker(context: Context, params: WorkerParameters) : CoroutineWor
         if (taskId <= 0L) return@withContext Result.failure(workDataOf("reason" to "INVALID_TASK_ID"))
         val store = AgentTaskRuntimeStore(applicationContext)
         val task = store.find(taskId) ?: return@withContext Result.failure(workDataOf("reason" to "TASK_NOT_FOUND"))
-        if (task.status == "Completed") return@withContext Result.success()
+        if (task.status == "Completed" || task.status == "Awaiting Review") return@withContext Result.success()
         if (task.status == "Blocked") return@withContext Result.failure(workDataOf("reason" to "TASK_BLOCKED"))
         if (!AgentProviderConfig(applicationContext).isConfigured()) {
             store.setStatus(taskId, "Blocked", "AI provider credentials are not configured.")
+            store.recordEvent(taskId, task.agentId, "BLOCKED", "Provider credentials are not configured.")
             return@withContext Result.failure(workDataOf("reason" to "PROVIDER_NOT_CONFIGURED"))
         }
         store.setStatus(taskId, "In Progress", "")
+        store.recordEvent(taskId, task.agentId, "STARTED", "Model execution started.")
         val config = AgentProviderConfig(applicationContext)
         val profile = AgentRuntimeProfile(
             agentId = task.agentId,
@@ -53,13 +55,15 @@ class AgentTaskWorker(context: Context, params: WorkerParameters) : CoroutineWor
         )
         try {
             val response = gateway.execute(profile, request, emptyList())
-            store.setStatus(taskId, "Completed", "")
-            store.addReport(taskId, task.agentId, response.summary, "Model: ${config.modelId()}; Provider: ${gateway.providerId}")
+            store.setStatus(taskId, "Awaiting Review", "")
+            store.addReport(taskId, task.agentId, response.summary, "Model: ${config.modelId()}; Provider: ${gateway.providerId}; Verification: pending Owner review")
+            store.recordEvent(taskId, task.agentId, "AWAITING_REVIEW", "Model response saved. Independent verification and Owner acceptance are pending.")
             Result.success(workDataOf("task_id" to taskId, "agent_id" to task.agentId))
         } catch (error: Exception) {
             val message = error.message ?: error::class.java.simpleName
             store.setStatus(taskId, "Blocked", message)
             store.addReport(taskId, task.agentId, "Execution blocked: $message", "Provider request failed")
+            store.recordEvent(taskId, task.agentId, "BLOCKED", message.take(1000))
             Result.failure(workDataOf("task_id" to taskId, "reason" to message.take(500)))
         }
     }
@@ -67,6 +71,7 @@ class AgentTaskWorker(context: Context, params: WorkerParameters) : CoroutineWor
     companion object {
         const val KEY_TASK_ID = "workforce_task_id"
         fun enqueue(context: Context, taskId: Long) {
+            AgentTaskRuntimeStore(context).recordEvent(taskId, "SYSTEM", "QUEUED", "Task submitted to Android WorkManager.")
             val request = OneTimeWorkRequestBuilder<AgentTaskWorker>()
                 .setInputData(workDataOf(KEY_TASK_ID to taskId))
                 .addTag("rudraja-agent-task-$taskId")
@@ -89,6 +94,12 @@ private class AgentTaskRuntimeStore(context: Context) : SQLiteOpenHelper(context
         super.onOpen(db)
         db.execSQL("CREATE TABLE IF NOT EXISTS tasks(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,agent_id TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'Queued',notes TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
         db.execSQL("CREATE TABLE IF NOT EXISTS reports(id INTEGER PRIMARY KEY AUTOINCREMENT,task_id INTEGER NOT NULL,agent_id TEXT NOT NULL,summary TEXT NOT NULL,evidence TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(task_id) REFERENCES tasks(id))")
+        db.execSQL("CREATE TABLE IF NOT EXISTS task_events(id INTEGER PRIMARY KEY AUTOINCREMENT,task_id INTEGER NOT NULL,agent_id TEXT NOT NULL,event_type TEXT NOT NULL,details TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(task_id) REFERENCES tasks(id))")
+    }
+    fun recordEvent(taskId: Long, agentId: String, type: String, details: String) {
+        writableDatabase.insertOrThrow("task_events", null, ContentValues().apply {
+            put("task_id", taskId); put("agent_id", agentId); put("event_type", type); put("details", details)
+        })
     }
     fun find(id: Long): RuntimeTask? = readableDatabase.rawQuery(
         "SELECT id,title,agent_id,status,COALESCE(notes,'') FROM tasks WHERE id=?",
