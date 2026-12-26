@@ -59,7 +59,7 @@ private fun DesignMetric(label: String, value: String, accent: Color = CosmicTea
 }
 
 @Composable
-fun LeadsWorkspace(db: RecordsDb, onChanged: () -> Unit) {
+internal fun LeadsWorkspace(db: RecordsDb, onChanged: () -> Unit) {
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var source by remember { mutableStateOf("Facebook") }
@@ -121,7 +121,7 @@ fun LeadsWorkspace(db: RecordsDb, onChanged: () -> Unit) {
 }
 
 @Composable
-fun AnalyticsWorkspace(db: RecordsDb) {
+internal fun AnalyticsWorkspace(db: RecordsDb) {
     val clients = remember { db.rows("clients") }
     val leads = remember { db.rows("leads") }
     val appointments = remember { db.rows("appointments") }
