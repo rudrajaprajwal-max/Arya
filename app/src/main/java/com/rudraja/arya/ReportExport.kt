@@ -70,7 +70,7 @@ private val detailedReportSections = listOf(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ReportExportPage(initialChartJson: String = "") {
+internal fun ReportExportPage(initialChartJson: String = "", db: RecordsDb, changed: () -> Unit) {
     val context = LocalContext.current
     var selected by remember { mutableStateOf(reportLanguages.first { it.code == "bn" }) }
     var expanded by remember { mutableStateOf(false) }
@@ -82,6 +82,9 @@ internal fun ReportExportPage(initialChartJson: String = "") {
     var reportType by remember { mutableStateOf("Vedic Astrology") }
     val sectionValues = remember { mutableStateMapOf<String, String>() }
     var status by remember { mutableStateOf("") }
+    var archiveRefresh by remember { mutableIntStateOf(0) }
+    var openReport by remember { mutableStateOf<List<String>?>(null) }
+    val archivedReports = remember(archiveRefresh) { db.savedReports() }
 
     LaunchedEffect(initialChartJson) {
         if (initialChartJson.isNotBlank()) {
