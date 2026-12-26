@@ -59,3 +59,13 @@ test('Dashamsha D10 maps odd and even signs from their distinct starting signs',
   }
  }
 });
+
+test('longitude maps reject null, blank and boolean values instead of coercing them to degrees', () => {
+ for (const invalid of [null, '', '   ', true, false, {}, []]) {
+  assert.throws(() => deriveKP({planets:{Sun:invalid},cusps:{1:0}}), /invalid longitude/);
+  assert.throws(() => deriveVedic({planets:{Sun:invalid}}), /invalid longitude/);
+ }
+});
+test('longitude maps continue to accept finite numeric strings for API compatibility', () => {
+ assert.equal(deriveVedic({planets:{Sun:'30'}}).planets.Sun.rashi,'Taurus');
+});
