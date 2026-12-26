@@ -79,7 +79,7 @@ export function compareKPGoldenChart({
   referenceName,
   local,
   reference,
-  toleranceArcseconds = 2
+  toleranceArcseconds
 }) {
   if (!referenceName || typeof referenceName !== "string") {
     throw new Error("referenceName is required");
