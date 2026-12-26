@@ -1180,6 +1180,22 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
 }
 
 
+@Composable private fun BirthDateField(value:String,onValueChange:(String)->Unit) {
+ OutlinedTextField(
+  value=value,onValueChange={ if(it.length<=10 && it.all { c -> c.isDigit() || c=='-' }) onValueChange(it) },
+  modifier=Modifier.fillMaxWidth(),label={Text("Date of birth *")},placeholder={Text("YYYY-MM-DD")},
+  supportingText={Text("উদাহরণ: 1982-06-22")},singleLine=true,shape=MaterialTheme.shapes.large,
+  keyboardOptions=androidx.compose.foundation.text.KeyboardOptions(keyboardType=androidx.compose.ui.text.input.KeyboardType.Ascii)
+ )
+}
+@Composable private fun BirthTimeField(value:String,onValueChange:(String)->Unit) {
+ OutlinedTextField(
+  value=value,onValueChange={ if(it.length<=5 && it.all { c -> c.isDigit() || c==':' }) onValueChange(it) },
+  modifier=Modifier.fillMaxWidth(),label={Text("Birth time · 24-hour *")},placeholder={Text("HH:MM")},
+  supportingText={Text("উদাহরণ: 03:05 বা 12:33")},singleLine=true,shape=MaterialTheme.shapes.large,
+  keyboardOptions=androidx.compose.foundation.text.KeyboardOptions(keyboardType=androidx.compose.ui.text.input.KeyboardType.Ascii)
+ )
+}
 @Composable private fun AstrologyBirthProfiles(db:RecordsDb,changed:()->Unit) {
  var name by remember { mutableStateOf("") }
  var dob by remember { mutableStateOf("") }
