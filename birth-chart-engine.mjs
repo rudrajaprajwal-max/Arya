@@ -160,8 +160,10 @@ export function calculateBirthChart(input) {
         method: 'Basic occupancy/ownership and star-lord linkage only; not the complete four-step KP significator algorithm.'
       }];
     }));
-    const fourStepSignificators = deriveKPSignificators({ planets: Object.fromEntries(Object.entries(planets).map(([k,v])=>[k,v.longitude])), planetHouse: base.planetHouse, cuspOwnership });
-    return { ...base, kp: { ...kp, cuspLordTable: kp.cusps, cuspOwnership, ownedHouses, significators: kpSignificators, fourStepSignificators }, dasha: calculateVimshottari({ moonLongitude: planets.Moon.longitude, birthDateTime: utc, levels: 5, untilYears: 120 }) };
+    const kpPlanetLongitudes = Object.fromEntries(Object.entries(planets).map(([k,v])=>[k,v.longitude]));
+    const fourStepSignificators = deriveKPSignificators({ planets: kpPlanetLongitudes, planetHouse: base.planetHouse, cuspOwnership });
+    const publishedFourStepTheory = deriveKPFourStepTheory({ planets: kpPlanetLongitudes, planetHouse: base.planetHouse, cuspOwnership });
+    return { ...base, kp: { ...kp, cuspLordTable: kp.cusps, cuspOwnership, ownedHouses, significators: kpSignificators, fourStepSignificators, publishedFourStepTheory }, dasha: calculateVimshottari({ moonLongitude: planets.Moon.longitude, birthDateTime: utc, levels: 5, untilYears: 120 }) };
   }
   const vedic = deriveVedic({ planets: Object.fromEntries(Object.entries(planets).map(([k,v])=>[k,v.longitude])) });
   return { ...base, vedic: { ...vedic, ascendantVarga: deriveVedic({ planets: { Ascendant: asc } }).planets.Ascendant }, dasha: calculateVimshottari({ moonLongitude: planets.Moon.longitude, birthDateTime: utc, levels: 5, untilYears: 120 }), dashaAtBirth: vimshottariBirthBalance(planets.Moon.longitude, utc) };
