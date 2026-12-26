@@ -211,3 +211,14 @@ test('published Four-Step policy selectors reject unknown values', () => {
   assert.throws(() => deriveKPFourStepTheory({ ...fixture, nodePolicy: 'guess' }), /nodePolicy/);
   assert.throws(() => deriveKPFourStepTheory({ ...fixture, conjunctionPolicy: 'wide_orb' }), /conjunctionPolicy/);
 });
+
+
+test('selected node sign-lord policy rejects a chart missing the node sign lord', () => {
+  const cuspOwnership = Object.fromEntries(Array.from({ length: 12 }, (_, index) => [index + 1, 'Ketu']));
+  assert.throws(() => deriveKPFourStepTheory({
+    planets: { Ketu: 0 },
+    planetHouse: { Ketu: 1 },
+    cuspOwnership,
+    nodePolicy: 'sign_lord_agent'
+  }), /requires supplied sign lord Mars/);
+});
