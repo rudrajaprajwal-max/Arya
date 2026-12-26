@@ -104,3 +104,13 @@ test('calculated KP Placidus cusps are normalized and ordered around the zodiac'
     assert.ok(span > 0, `cusp interval ${house} is positive`);
   }
 });
+
+test('Vedic D9 chart contains a valid Navamsa sign for Ascendant and every planet', () => {
+ const chart=calculateBirthChart({...birth,system:'VEDIC',ayanamsha:'lahiri',houseSystem:'whole_sign'});
+ const valid=new Set(['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces']);
+ assert.ok(valid.has(chart.vedic.ascendantVarga.d9.sign));
+ for(const [name,planet] of Object.entries(chart.vedic.planets)) {
+  assert.ok(valid.has(planet.d9.sign),name+' must have a valid D9 sign');
+  assert.ok(Number.isInteger(planet.d9.part)&&planet.d9.part>=1&&planet.d9.part<=9,name+' D9 segment must be 1..9');
+ }
+});
