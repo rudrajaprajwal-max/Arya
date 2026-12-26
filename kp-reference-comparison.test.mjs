@@ -126,3 +126,32 @@ test("Golden Chart comparator flags missing KP lord levels even when both snapsh
   assert.deepEqual(sun.missingLordFields, ["subSubLord"]);
   assert.equal(sun.status, "MISMATCH");
 });
+
+
+test("Golden Chart comparison leaves TARA significators non-comparable when the source omits them", () => {
+  const result = compareKPGoldenChart({
+    referenceName: "TARA",
+    local: snapshot(),
+    reference: snapshot(),
+    toleranceArcseconds: 2
+  });
+  assert.equal(result.significators.status, "NOT_AVAILABLE");
+  assert.equal(result.status, "MATCH_WITHIN_TOLERANCE");
+});
+
+test("Golden Chart comparison checks all four house-significator levels when both snapshots provide them", () => {
+  const local = snapshot();
+  const reference = snapshot();
+  local.significators = { 1: { levels: [["A"], ["B"], ["C"], ["D"]] } };
+  reference.significators = { 1: { levels: [["A"], ["B"], ["X"], ["D"]] } };
+  const result = compareKPGoldenChart({
+    referenceName: "KP Workbench",
+    local,
+    reference,
+    toleranceArcseconds: 2
+  });
+  assert.equal(result.significators.status, "MISMATCH");
+  assert.equal(result.significators.matchedLevels, 3);
+  assert.equal(result.significators.mismatchedLevels, 1);
+  assert.equal(result.status, "DATA_MISMATCH");
+});
