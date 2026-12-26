@@ -152,6 +152,7 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
  val db=remember{RecordsDb(ctx)}
  var tab by remember{mutableStateOf("Command Centre")}
  var refresh by remember{mutableIntStateOf(0)}
+ var reportChartJson by remember{mutableStateOf("")}
  val nav=listOf("Command Centre","AI","Practice Desk","Client Intelligence","Leads","Astrology","Reports","Journey Nexus","Appointments","Session Studio","Finance","Simulation","Analytics","Automation Centre","Vault","Security Centre")
  val isWide=androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp>=600
  val drawerState=rememberDrawerState(initialValue=DrawerValue.Closed)
@@ -208,8 +209,8 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
         "Practice Desk" -> PracticeDesk()
         "Client Intelligence" -> ClientPage(db){refresh++}
         "Leads" -> LeadsWorkspace(db){refresh++}
-        "Astrology" -> AstrologyBirthProfiles(db){refresh++}
-        "Reports" -> ReportExportPage()
+        "Astrology" -> AstrologyBirthProfiles(db,{refresh++}){reportChartJson=it;tab="Reports"}
+        "Reports" -> ReportExportPage(reportChartJson)
         "Journey Nexus" -> LifeJourneyDesk(db){refresh++}
         "Appointments" -> AppointmentPage(db){refresh++}
         "Session Studio" -> HealingMatrixPage(db){refresh++}
@@ -1224,7 +1225,7 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
  }
 }
 
-@Composable private fun AstrologyBirthProfiles(db:RecordsDb,changed:()->Unit) {
+@Composable private fun AstrologyBirthProfiles(db:RecordsDb,changed:()->Unit,onChartReady:(String)->Unit) {
  var name by remember { mutableStateOf("") }
  var dob by remember { mutableStateOf("") }
  var birthTime by remember { mutableStateOf("") }
@@ -1259,7 +1260,7 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
    }
    Button(enabled=name.isNotBlank()&&runCatching { java.time.LocalDate.parse(dob) }.isSuccess&&runCatching { java.time.LocalTime.parse(birthTime) }.isSuccess&&place.isNotBlank()&&country.isNotBlank()&&timezone.isNotBlank(),onClick={
     db.add("birth_profiles",ContentValues().apply {
-     put("name",name.trim());put("dob",dob.trim());put("birth_time",birthTime.trim());put("place",place.trim());put("country",country.trim());put("timezone",timezone.trim());put("latitude",latitude.trim());put("longitude",longitude.trim());put("time_accuracy",accuracy)
+     put("name",name.trim());put("dob",dob.trim());put("birth_time",birthTime.trim());put("place",place.trim());put("country",country.trim());put("timezone",timezone.trim());put("latitude",latitude.trim().ifBlank { if(place.trim().equals("Kolkata",true)) "22.5726" else "" });put("longitude",longitude.trim().ifBlank { if(place.trim().equals("Kolkata",true)) "88.3639" else "" });put("time_accuracy",accuracy)
     })
     name="";dob="";birthTime="";place="";latitude="";longitude="";accuracy="Exact / documented";refresh++;changed()
    },modifier=Modifier.fillMaxWidth()){Text("SAVE BIRTH PROFILE")}
@@ -1292,6 +1293,7 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
        val payload=JSONObject().put("system","VEDIC").put("date",date).put("time",time).put("timezoneOffsetMinutes",offset).put("latitude",lat).put("longitude",lon).put("placeLabel",p.getOrElse(3){""}+", "+p.getOrElse(4){""}).put("ayanamsha","lahiri").put("nodeMode","mean").put("houseSystem","whole_sign")
        postAryaJson("/astro/birth-chart",payload).toString(2)
       }
+      onChartReady(chartText)
      } catch(e:Exception){chartError=e.message?:"Chart calculation failed."}
      finally{chartBusy=false}
     }
