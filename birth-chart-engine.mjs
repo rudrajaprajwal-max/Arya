@@ -59,10 +59,16 @@ function vimshottariBirthBalance(moonLongitude, utcDate) {
   const end = new Date(start.getTime() + balanceDays * 86400000);
   return { birthMahadasha: lord, totalMahadashaYears: totalYears, elapsedFraction: round(travelled), balanceYears: round(balanceYears), balanceEndsUtc: end.toISOString(), convention: '365.2425-day year; balance is approximate and should be cross-checked against practitioner convention' };
 }
-function housePositions(longitude, ascendant) {
-  const planetSign = Math.floor(norm(longitude) / 30);
-  const ascendantSign = Math.floor(norm(ascendant) / 30);
+export function wholeSignHouseNumber(planetLongitude, ascendantLongitude) {
+  if (!Number.isFinite(planetLongitude) || !Number.isFinite(ascendantLongitude)) {
+    throw new Error('Planet and Ascendant longitudes must be finite numbers.');
+  }
+  const planetSign = Math.floor(norm(planetLongitude) / 30);
+  const ascendantSign = Math.floor(norm(ascendantLongitude) / 30);
   return ((planetSign - ascendantSign + 12) % 12) + 1;
+}
+function housePositions(longitude, ascendant) {
+  return wholeSignHouseNumber(longitude, ascendant);
 }
 function houseByCusps(longitude, cusps) {
   for (let i = 1; i <= 12; i++) {
