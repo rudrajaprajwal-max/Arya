@@ -26,8 +26,6 @@ jobs:
           gradle-version: "8.9"
       - run: gradle --no-daemon :app:assembleDebug
       - uses: reactivecircus/android-emulator-runner@v2
-        env:
-          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 34
           target: google_apis
@@ -39,16 +37,6 @@ jobs:
           script: |
             set -eu
             mkdir -p visual-output
-            capture_diagnostics() {
-              status=$?
-              if [ "$status" -ne 0 ]; then
-                adb logcat -d > visual-output/logcat.txt 2>&1 || true
-                adb shell getprop > visual-output/device-properties.txt 2>&1 || true
-                adb shell dumpsys activity activities > visual-output/activities.txt 2>&1 || true
-              fi
-              exit "$status"
-            }
-            trap capture_diagnostics EXIT
             adb wait-for-device
             for attempt in $(seq 1 60); do
               boot_completed="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
