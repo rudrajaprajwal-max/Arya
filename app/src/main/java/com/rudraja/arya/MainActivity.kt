@@ -1844,8 +1844,8 @@ private data class CouncilAgent(val name:String,val subtitle:String,val status:S
    Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Color(0xFF101D32)),border=androidx.compose.foundation.BorderStroke(1.dp,a.tint.copy(alpha=.6f))) {
     Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
      Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-      Text(a.name,color=a.fifth,fontWeight=FontWeight.Bold,fontSize=13.sp)
-      Text(a.status,color=if(a.third=="LIVE WORKSPACE")Color(0xFF75E2C3) else Color(0xFFFFC86B),fontSize=8.sp,fontWeight=FontWeight.Bold)
+      Text(a.name,color=a.tint,fontWeight=FontWeight.Bold,fontSize=13.sp)
+      Text(a.status,color=if(a.status=="LIVE WORKSPACE")Color(0xFF75E2C3) else Color(0xFFFFC86B),fontSize=8.sp,fontWeight=FontWeight.Bold)
      }
      Text(a.subtitle,color=Color.White,fontSize=12.sp)
      Text(a.detail,color=Color(0xFF9CB1C9),fontSize=10.sp,lineHeight=15.sp)
