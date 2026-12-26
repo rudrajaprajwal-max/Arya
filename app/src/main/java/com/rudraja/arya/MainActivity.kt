@@ -1974,6 +1974,8 @@ private fun AgentProviderSetupPage() {
     var apiKey by remember { mutableStateOf("") }
     var configured by remember { mutableStateOf(config.isConfigured()) }
     var message by remember { mutableStateOf("") }
+    var testing by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -1990,7 +1992,7 @@ private fun AgentProviderSetupPage() {
                     config.save(endpoint, model, apiKey)
                     apiKey = ""
                     configured = true
-                    message = "Credential encrypted and saved on this device. A provider request still needs to be tested."
+                    message = "Credential encrypted and saved on this device. Use TEST REAL MODEL CONNECTION to verify it."
                 } catch (error: Exception) {
                     message = error.message ?: "Could not save provider configuration."
                 }
@@ -1998,6 +2000,39 @@ private fun AgentProviderSetupPage() {
             enabled = endpoint.startsWith("https://") && model.isNotBlank() && apiKey.isNotBlank(),
             modifier = Modifier.fillMaxWidth()
         ) { Text("SAVE ENCRYPTED PROVIDER SETTINGS") }
+        Button(
+            onClick = {
+                testing = true
+                message = "Testing real provider connection…"
+                scope.launch {
+                    try {
+                        val profile = AgentRuntimeProfile(
+                            agentId = "PROVIDER-CHECK",
+                            roleName = "Provider Connectivity Check",
+                            department = "AI Platform",
+                            systemInstructions = "Reply with a short confirmation that the model connection works.",
+                            toolGrants = emptyList(),
+                            providerId = "openai-compatible",
+                            modelId = config.modelId(),
+                            state = AgentRuntimeState.READY
+                        )
+                        val response = OpenAiCompatibleGateway(config).execute(
+                            profile,
+                            AgentExecutionRequest("provider-check", "RUDRAJA", "PROVIDER-CHECK",
+                                "Reply exactly: RUDRAJA AI provider connection successful."),
+                            emptyList()
+                        )
+                        message = "Provider connection successful. Model response received: " + response.summary.take(300)
+                    } catch (error: Exception) {
+                        message = "Provider connection failed: " + (error.message ?: error::class.java.simpleName).take(500)
+                    } finally {
+                        testing = false
+                    }
+                }
+            },
+            enabled = configured && !testing,
+            modifier = Modifier.fillMaxWidth()
+        ) { Text(if (testing) "TESTING PROVIDER…" else "TEST REAL MODEL CONNECTION") }
         OutlinedButton(onClick = {
             config.clear()
             apiKey = ""
