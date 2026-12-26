@@ -87,6 +87,7 @@ internal fun ReportExportPage(initialChartJson: String = "", db: RecordsDb, chan
     var status by remember { mutableStateOf("") }
     var archiveRefresh by remember { mutableIntStateOf(0) }
     var openReport by remember { mutableStateOf<List<String>?>(null) }
+    var previewOpen by remember { mutableStateOf(false) }
     val archivedReports = remember(archiveRefresh) { db.savedReports() }
 
     LaunchedEffect(initialChartJson) {
@@ -340,6 +341,26 @@ internal fun ReportExportPage(initialChartJson: String = "", db: RecordsDb, chan
                 OutlinedButton(onClick = { openReport = null }) { Text("Close report") }
             }
         }
+
+        OutlinedButton(
+            enabled = title.isNotBlank(),
+            onClick = { previewOpen = true },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("OPEN REPORT PREVIEW  ↗") }
+
+        if (previewOpen) AlertDialog(
+            onDismissRequest = { previewOpen = false },
+            title = { Text("REPORT PREVIEW · ${selected.label}") },
+            text = { Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(title, color = Color(0xFFE5C98E))
+                Text("Client: $clientName · $reportType", color = Color.LightGray, fontSize = 11.sp)
+                detailedReportSections.forEach { section ->
+                    Text(section.key, color = Color(0xFFE5C98E), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                    Text(sectionValues[section.key]?.ifBlank { "Not supplied / not assessed." } ?: "Not supplied / not assessed.", color = Color.White, fontSize = 11.sp)
+                }
+            } },
+            confirmButton = { TextButton(onClick = { previewOpen = false }) { Text("CLOSE PREVIEW") } }
+        )
 
         Button(
             enabled = title.isNotBlank() && detailedReportSections.any { !sectionValues[it.key].isNullOrBlank() },
