@@ -1886,6 +1886,7 @@ private data class CouncilAgent(val name:String,val subtitle:String,val status:S
  onBusiness:()->Unit,
  onSecurity:()->Unit
 ) {
+ var selectedAgent by remember { mutableStateOf<CouncilAgent?>(null) }
  val agents=listOf(
   CouncilAgent("ASTROLOGY INTELLIGENCE","KP · Vedic · Parashari · Jaimini","LIVE WORKSPACE","Verified calculation engines only; unfinished systems remain pending.",Color(0xFFE9C47A),onAstrology),
   CouncilAgent("PRACTICE & HEALING","Pranic practice · Session workflow","LIVE WORKSPACE","Client journey and session records are available locally.",Color(0xFFB98CFF),onHealing),
@@ -1893,6 +1894,21 @@ private data class CouncilAgent(val name:String,val subtitle:String,val status:S
   CouncilAgent("PRIVACY & SECURITY","Consent · Backup · Local data","LIMITED / PENDING","Encrypted backup exists; live database encryption and production security review are pending.",Color(0xFF69BCEB),onSecurity)
  )
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(14.dp)) {
+  if(selectedAgent!=null) {
+   val agent=selectedAgent!!
+   OutlinedButton(onClick={selectedAgent=null}){Text("← BACK TO COUNCIL")}
+   Text("SPECIALIST AGENT WORKSPACE",color=Color(0xFF55D6D0),fontSize=10.sp,letterSpacing=2.sp)
+   Text(agent.name,color=agent.tint,fontSize=24.sp,fontWeight=FontWeight.ExtraBold)
+   CosmicPanel("CAPABILITY PROFILE",agent.subtitle) {
+    Text("Status: ${agent.status}",color=if(agent.status=="LIVE WORKSPACE")Color(0xFF70D6A8) else Color(0xFFFFC86B),fontWeight=FontWeight.Bold)
+    Text(agent.detail,color=Color.White,fontSize=12.sp)
+   }
+   CosmicPanel("AVAILABLE WORKSPACE ACTION") {
+    Button(onClick={agent.action();selectedAgent=null},modifier=Modifier.fillMaxWidth()){Text("OPEN CONNECTED MODULE ↗")}
+    Text("This opens the existing connected module. No unimplemented agent reasoning or autonomous action is represented as live.",color=Color(0xFFFFC86B),fontSize=10.sp)
+   }
+   return@Column
+  }
   Text("MULTI-AGENT COUNCIL",color=Color(0xFFE9C47A),fontSize=23.sp,fontWeight=FontWeight.ExtraBold,letterSpacing=1.sp)
   Text("Specialist workspaces · Human-approved actions · Transparent capability status",color=Color(0xFF9CB1C9),fontSize=11.sp)
   Box(Modifier.fillMaxWidth().height(155.dp),contentAlignment=Alignment.Center) {
@@ -1921,7 +1937,7 @@ private data class CouncilAgent(val name:String,val subtitle:String,val status:S
      }
      Text(a.subtitle,color=Color.White,fontSize=12.sp)
      Text(a.detail,color=Color(0xFF9CB1C9),fontSize=10.sp,lineHeight=15.sp)
-     Button(onClick=a.action,modifier=Modifier.fillMaxWidth()) { Text("OPEN WORKSPACE  ↗") }
+     Button(onClick={selectedAgent=a},modifier=Modifier.fillMaxWidth()) { Text("OPEN AGENT WORKSPACE  ↗") }
     }
    }
   }
