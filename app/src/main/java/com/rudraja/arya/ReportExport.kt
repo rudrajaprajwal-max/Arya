@@ -70,7 +70,7 @@ private val detailedReportSections = listOf(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ReportExportPage() {
+internal fun ReportExportPage(initialChartJson: String = "") {
     val context = LocalContext.current
     var selected by remember { mutableStateOf(reportLanguages.first { it.code == "bn" }) }
     var expanded by remember { mutableStateOf(false) }
@@ -82,6 +82,35 @@ internal fun ReportExportPage() {
     var reportType by remember { mutableStateOf("Vedic Astrology") }
     val sectionValues = remember { mutableStateMapOf<String, String>() }
     var status by remember { mutableStateOf("") }
+
+    LaunchedEffect(initialChartJson) {
+        if (initialChartJson.isNotBlank()) {
+            runCatching {
+                val chart = org.json.JSONObject(initialChartJson)
+                birthDate = chart.optString("birthLocal").substringBefore("T")
+                birthTime = chart.optString("birthLocal").substringAfter("T", "")
+                birthPlace = chart.optString("placeLabel")
+                reportType = chart.optString("system", "VEDIC") + " Astrology"
+                sectionValues["Birth Details & Calculation Settings"] =
+                    "Birth local: ${chart.optString("birthLocal")}\nUTC: ${chart.optString("birthUtc")}\nLatitude: ${chart.optDouble("latitude")}\nLongitude: ${chart.optDouble("longitude")}\nAyanamsha: ${chart.optString("ayanamsha")}\nHouse system: ${chart.optString("houseSystem")}\nNode mode: ${chart.optString("nodeMode")}\nEngine: ${chart.optString("engine")} ${chart.optString("engineVersion")}"
+                val planets = chart.optJSONObject("planets")
+                val positions = buildString {
+                    appendLine("Ascendant: ${chart.optJSONObject("ascendant")?.toString(2) ?: "Not available"}")
+                    if (planets != null) {
+                        planets.keys().forEach { key -> appendLine("$key: ${planets.optJSONObject(key)?.toString(2) ?: "Not available"}") }
+                    }
+                    appendLine("House cusps: ${chart.optJSONObject("houseCusps")?.toString(2) ?: "Not available"}")
+                    appendLine("Planet houses: ${chart.optJSONObject("planetHouse")?.toString(2) ?: "Not available"}")
+                }
+                sectionValues["Planetary Positions & Chart Data"] = positions
+                sectionValues["Vimshottari Dasha & Timing"] =
+                    chart.optJSONObject("dasha")?.toString(2) ?: "Dasha data not supplied by engine."
+                sectionValues["Sources, Cross-Checks & Limitations"] =
+                    "Engine: ${chart.optString("engine")} ${chart.optString("engineVersion")}\nStatus: ${chart.optString("calculationStatus")}\nAyanamsha: ${chart.optString("ayanamsha")}\nHouse system: ${chart.optString("houseSystem")}\nPractitioner cross-check is required; this is not an independently verified result."
+                status = "Birth chart data imported. Complete the interpretation sections before exporting."
+            }.onFailure { status = "Could not import chart data: ${it.message}" }
+        }
+    }
 
     val completeReport = buildString {
         appendLine("REPORT TYPE: $reportType")
