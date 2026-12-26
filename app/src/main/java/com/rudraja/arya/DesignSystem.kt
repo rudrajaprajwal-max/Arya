@@ -181,3 +181,24 @@ fun AutomationWorkspace() {
         }
     }
 }
+
+
+@Composable
+fun SecurityCentreWorkspace() {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        DesignPageHeader("Operator workspace · Protection", "Security Centre", "PIN, local data protection ও অনুমোদন নীতির বর্তমান অবস্থা।")
+        DesignGlassPanel("APP ACCESS", "Six-digit PIN gate") {
+            Text("PIN verification, foreground re-lock এবং failed-attempt lockout source-এ implemented আছে।", color = Color.White, fontSize = 12.sp)
+            Text("Device-level biometric unlock এবং independent penetration testing এই build-এ verified নয়।", color = CosmicMuted, fontSize = 11.sp)
+        }
+        DesignGlassPanel("LOCAL DATA PROTECTION", "Important limitation") {
+            Text("Live SQLite database এখনও SQLCipher দিয়ে encrypted নয়। Encrypted backup আলাদা ফাইলের জন্য; এটি live database encryption-এর বিকল্প নয়।", color = CosmicGold, fontSize = 12.sp)
+            Text("Sensitive client, medical, psychology বা payment records এখনই সংরক্ষণ কোরো না।", color = CosmicMuted, fontSize = 11.sp)
+        }
+        DesignGlassPanel("PERMISSION & APPROVAL") {
+            Text("• External account connections require explicit approval.", color = CosmicMuted, fontSize = 12.sp)
+            Text("• Messages, bookings, payments and cloud deployment remain inactive unless separately approved.", color = CosmicMuted, fontSize = 12.sp)
+            Text("• Use demo data until encryption, consent, access control and audit logging are independently reviewed.", color = CosmicMuted, fontSize = 12.sp)
+        }
+    }
+}
