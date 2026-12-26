@@ -64,7 +64,7 @@ interface AgentModelGateway {
     ): AgentModelResponse
 }
 
-data class AgentModelResponse(val summary: String, val evidence: List<AgentExecutionEvidence> = emptyList())
+data class AgentModelResponse(val summary: String, val evidence: List<AgentExecutionEvidence> = emptyList(), val promptTokens: Int? = null, val completionTokens: Int? = null)
 interface AgentProfileRepository { suspend fun find(agentId: String): AgentRuntimeProfile? }
 interface AgentTaskDependencyChecker { suspend fun areDependenciesComplete(taskIds: List<String>): Boolean }
 interface AgentExecutionAudit {
