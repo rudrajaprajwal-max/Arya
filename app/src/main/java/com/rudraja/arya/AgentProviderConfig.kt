@@ -27,9 +27,12 @@ class AgentProviderConfig(context: Context) {
     fun save(baseUrl: String, modelId: String, apiKey: String) {
         require(baseUrl.startsWith("https://")) { "Provider URL must use HTTPS." }
         require(modelId.isNotBlank() && apiKey.isNotBlank()) { "Model ID and API key are required." }
-        val normalized = baseUrl.trimEnd('/')
-        val encrypted = encrypt(apiKey)
-        check(prefs.edit().putString("base_url", normalized).putString("model_id", modelId.trim())
+        val normalized = baseUrl.trim().trimEnd('/')
+        val normalizedModelId = modelId.trim()
+        val normalizedApiKey = apiKey.trim()
+        require(!normalizedApiKey.any { it.isWhitespace() }) { "API key contains whitespace. Paste the complete key without spaces or line breaks." }
+        val encrypted = encrypt(normalizedApiKey)
+        check(prefs.edit().putString("base_url", normalized).putString("model_id", normalizedModelId)
             .putString("api_key", encrypted).commit()) { "Could not persist provider settings." }
     }
 
