@@ -93,7 +93,7 @@ class MainActivity : ComponentActivity() { override fun onCreate(savedInstanceSt
  }
 }
 
-internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appContext,"arya_records.db",null,7) {
+internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appContext,"arya_records.db",null,8) {
  fun restoreEncryptedBackup(bytes: ByteArray, passphrase: String) {
   val magic="RUDRAJA-BACKUP-1".toByteArray(Charsets.US_ASCII)
   require(bytes.size>magic.size+28 && bytes.copyOfRange(0,magic.size).contentEquals(magic)) { "Not a RUDRAJA encrypted backup." }
@@ -134,6 +134,7 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
   db.execSQL("CREATE TABLE future_scenarios(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,monthly_revenue REAL NOT NULL,monthly_expenses REAL NOT NULL,monthly_growth REAL NOT NULL,months INTEGER NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
   db.execSQL("CREATE TABLE knowledge_entries(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,category TEXT NOT NULL,body TEXT NOT NULL,source TEXT,reviewed INTEGER NOT NULL DEFAULT 0,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
   db.execSQL("CREATE TABLE leads(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,phone TEXT,source TEXT,status TEXT NOT NULL DEFAULT 'New',notes TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
+  db.execSQL("CREATE TABLE reports(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,client TEXT,language TEXT NOT NULL,report_type TEXT NOT NULL,body TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
  }
  override fun onUpgrade(db:SQLiteDatabase,o:Int,n:Int) {
   if(o<2) db.execSQL("CREATE TABLE IF NOT EXISTS journey_sessions(id INTEGER PRIMARY KEY AUTOINCREMENT,client TEXT NOT NULL,journey_id TEXT,category TEXT NOT NULL,service TEXT NOT NULL,practitioner TEXT,date TEXT,time TEXT,timezone TEXT,duration_minutes INTEGER,mode TEXT,fee REAL,status TEXT,booking_ack INTEGER,objective TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
@@ -142,8 +143,11 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
   if(o<5) db.execSQL("CREATE TABLE IF NOT EXISTS future_scenarios(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,monthly_revenue REAL NOT NULL,monthly_expenses REAL NOT NULL,monthly_growth REAL NOT NULL,months INTEGER NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
   if(o<6) db.execSQL("CREATE TABLE IF NOT EXISTS knowledge_entries(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,category TEXT NOT NULL,body TEXT NOT NULL,source TEXT,reviewed INTEGER NOT NULL DEFAULT 0,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
   if(o<7) db.execSQL("CREATE TABLE IF NOT EXISTS leads(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,phone TEXT,source TEXT,status TEXT NOT NULL DEFAULT 'New',notes TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
+  if(o<8) db.execSQL("CREATE TABLE IF NOT EXISTS reports(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,client TEXT,language TEXT NOT NULL,report_type TEXT NOT NULL,body TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
  }
  fun add(table:String,v:ContentValues)=writableDatabase.insert(table,null,v)
+ fun savedReports():List<List<String>> { val c=readableDatabase.rawQuery("SELECT id,title,client,language,report_type,body,created_at FROM reports ORDER BY id DESC",null);val out=mutableListOf<List<String>>();c.use{while(it.moveToNext())out.add((0 until it.columnCount).map{n->it.getString(n)?: ""})};return out }
+ fun deleteReport(id:Long)=writableDatabase.delete("reports","id=?",arrayOf(id.toString()))
  fun rows(table:String):List<List<String>> { val c=readableDatabase.rawQuery("SELECT * FROM $table ORDER BY id DESC",null);val a=mutableListOf<List<String>>();c.use { while(it.moveToNext()) a.add((1 until it.columnCount).map { i->it.getString(i)?:"" }) };return a }
  fun sum(kind:String):Double {val c=readableDatabase.rawQuery("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE kind=?",arrayOf(kind));c.use{it.moveToFirst();return it.getDouble(0)}}
 }
@@ -212,7 +216,7 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
         "Client Intelligence" -> ClientPage(db){refresh++}
         "Leads" -> LeadsWorkspace(db){refresh++}
         "Astrology" -> AstrologyBirthProfiles(db,{refresh++}){reportChartJson=it;tab="Reports"}
-        "Reports" -> ReportExportPage(reportChartJson)
+        "Reports" -> ReportExportPage(reportChartJson,db,{refresh++})
         "Journey Nexus" -> LifeJourneyDesk(db){refresh++}
         "Appointments" -> AppointmentPage(db){refresh++}
         "Session Studio" -> HealingMatrixPage(db){refresh++}
