@@ -25,6 +25,25 @@ jobs:
         with:
           gradle-version: "8.9"
       - run: gradle --no-daemon :app:assembleDebug
+      - name: Prepare KVM or explicit TCG fallback
+        shell: bash
+        run: |
+          mkdir -p visual-output
+          {
+            echo "Runner: $(uname -a)"
+            if [ -e /dev/kvm ]; then
+              echo "/dev/kvm exists"
+              sudo chmod 666 /dev/kvm || true
+            else
+              echo "/dev/kvm is absent"
+            fi
+            if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
+              echo "KVM is readable and writable; hardware acceleration can be used."
+            else
+              echo "KVM unavailable to runner; explicitly enabling Android Emulator TCG fallback."
+              echo "ANDROID_I_WANT_MY_TCG=yes" >> "$GITHUB_ENV"
+            fi
+          } | tee visual-output/host-virtualization.txt
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -32,7 +51,7 @@ jobs:
           arch: x86_64
           profile: pixel_tablet
           emulator-boot-timeout: 900
-          disable-linux-hw-accel: false
+          disable-linux-hw-accel: auto
           disable-animations: true
           emulator-options: "-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 2048 -cores 2"
           script: |
