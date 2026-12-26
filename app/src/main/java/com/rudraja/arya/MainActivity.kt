@@ -1275,7 +1275,6 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
 }
 @Composable private fun HoroscopeChartGrid(planets:JSONObject,ascendant:JSONObject?=null) {
  val signs=listOf("Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces")
- val cells=listOf(11,0,1,2,10,-1,-1,3,9,-1,-1,4,8,7,6,5)
  val ascSign=ascendant?.optString("sign","") ?: ""
  val ascIndex=signs.indexOf(ascSign)
  val bySign=remember(planets) {
@@ -1286,6 +1285,7 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
   }; result
  }
  CosmicPanel("SOUTH INDIAN · D1 / RASHI","Fixed-sign chart · calculated sign placements") {
+  val cells=listOf(11,0,1,2,10,-1,-1,3,9,-1,-1,4,8,7,6,5)
   Column(Modifier.fillMaxWidth().aspectRatio(1f).border(1.dp,Color(0xFFE9C47A))) {
    cells.chunked(4).forEach { line -> Row(Modifier.weight(1f)) { line.forEach { index ->
     Box(Modifier.weight(1f).fillMaxHeight().border(0.5.dp,Color(0xFF8E754A)).padding(3.dp),contentAlignment=Alignment.Center) {
@@ -1297,25 +1297,44 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
     }
    } } }
   }
-  Text("Sign-wise placement. ASC marker is read from the returned ascendant sign; this view does not display house numbers.",fontSize=9.sp,color=Color(0xFFFFC86B))
+  Text("Fixed zodiac-sign positions. Planet labels are assigned by each calculated sidereal sign.",fontSize=9.sp,color=Color(0xFFFFC86B))
  }
  if(ascIndex>=0) {
-  CosmicPanel("NORTH INDIAN · HOUSE / SIGN REFERENCE","House 1 starts from the returned ascendant sign") {
-   Column(Modifier.fillMaxWidth().border(1.dp,Color(0xFFE9C47A))) {
-    (1..12).chunked(3).forEach { group ->
-     Row(Modifier.fillMaxWidth()) {
-      group.forEach { house ->
-       val sign=signs[(ascIndex+house-1)%12]
-       Column(Modifier.weight(1f).border(0.5.dp,Color(0xFF8E754A)).padding(6.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-        Text("HOUSE $house",fontSize=8.sp,color=Color(0xFF65DDF1),fontWeight=FontWeight.Bold)
-        Text(sign,fontSize=9.sp,color=Color(0xFFFFD27C),fontWeight=FontWeight.Bold)
-        Text(bySign[sign]?.joinToString(" ") ?: "—",fontSize=10.sp,color=Color.White)
-       }
-      }
+  val houseCenters=listOf(
+   .50f to .17f, .25f to .10f, .12f to .25f, .17f to .50f,
+   .12f to .75f, .25f to .90f, .50f to .83f, .75f to .90f,
+   .88f to .75f, .83f to .50f, .88f to .25f, .75f to .10f
+  )
+  CosmicPanel("NORTH INDIAN · D1 / RASHI","Traditional diamond geometry · whole-sign house mapping") {
+   BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1f)) {
+    val gold=Color(0xFFE9C47A)
+    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+     val w=size.width; val h=size.height; val midX=w/2f; val midY=h/2f
+     val stroke=androidx.compose.ui.graphics.drawscope.Stroke(width=2.dp.toPx())
+     drawRect(color=gold,style=stroke)
+     val diamond=androidx.compose.ui.graphics.Path().apply {
+      moveTo(midX,0f); lineTo(w,midY); lineTo(midX,h); lineTo(0f,midY); close()
+     }
+     drawPath(diamond,color=gold,style=stroke)
+     drawLine(gold,Offset(0f,0f),Offset(midX,midY),2.dp.toPx())
+     drawLine(gold,Offset(w,0f),Offset(midX,midY),2.dp.toPx())
+     drawLine(gold,Offset(w,h),Offset(midX,midY),2.dp.toPx())
+     drawLine(gold,Offset(0f,h),Offset(midX,midY),2.dp.toPx())
+    }
+    houseCenters.forEachIndexed { index, point ->
+     val house=index+1
+     val sign=signs[(ascIndex+index)%12]
+     Column(
+      Modifier.offset(x=maxWidth*point.first-34.dp,y=maxHeight*point.second-24.dp).width(68.dp),
+      horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(1.dp)
+     ) {
+      Text("H$house",fontSize=8.sp,color=Color(0xFF65DDF1),fontWeight=FontWeight.Bold)
+      Text(sign.take(3).uppercase(),fontSize=8.sp,color=gold,fontWeight=FontWeight.Bold)
+      Text(bySign[sign]?.joinToString(" ") ?: "—",fontSize=9.sp,color=Color.White,fontWeight=FontWeight.Bold,maxLines=2)
      }
     }
    }
-   Text("এটি house-to-sign reference grid, প্রচলিত diamond geometry-র পূর্ণ North Indian chart drawing নয়।",fontSize=9.sp,color=Color(0xFFFFC86B))
+   Text("House 1 is the top-centre diamond. Houses advance anti-clockwise; sign = Ascendant sign + (house − 1). Planet labels follow their calculated sign and therefore their whole-sign house.",fontSize=9.sp,color=Color(0xFFFFC86B))
   }
  }
 }
