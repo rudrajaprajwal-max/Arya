@@ -19,8 +19,8 @@ function snapshot({ sun = 10, cusp1 = 5, starLord = "Ketu" } = {}) {
   return {
     profile: { ...profile },
     planets: {
-      Sun: { longitude: sun, starLord, subLord: "Venus", subSubLord: "Sun" },
-      Moon: { longitude: 210, starLord: "Saturn", subLord: "Mercury", subSubLord: "Moon" }
+      Sun: { longitude: sun, house: 1, starLord, subLord: "Venus", subSubLord: "Sun" },
+      Moon: { longitude: 210, house: 7, starLord: "Saturn", subLord: "Mercury", subSubLord: "Moon" }
     },
     cusps: {
       1: { longitude: cusp1, starLord: "Mars", subLord: "Rahu", subSubLord: "Jupiter" },
@@ -154,4 +154,22 @@ test("Golden Chart comparison checks all four house-significator levels when bot
   assert.equal(result.significators.matchedLevels, 3);
   assert.equal(result.significators.mismatchedLevels, 1);
   assert.equal(result.status, "DATA_MISMATCH");
+});
+
+
+test("Golden Chart comparator detects planet house-placement differences", () => {
+  const local = snapshot();
+  const reference = snapshot();
+  reference.planets.Sun.house = 2;
+  const result = compareKPGoldenChart({
+    referenceName: "TARA",
+    local,
+    reference,
+    toleranceArcseconds: 2
+  });
+  const sun = result.planets.points.find(point => point.name === "Sun");
+  assert.equal(sun.status, "MISMATCH");
+  assert.deepEqual(sun.categoricalDifferences, [
+    { field: "house", local: 1, reference: 2 }
+  ]);
 });
