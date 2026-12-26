@@ -312,11 +312,11 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
    Column { Text("Welcome to your command nexus",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold);Text("তোমার কাজ, জ্ঞান ও সিদ্ধান্ত—একটি নিয়ন্ত্রিত বুদ্ধিমত্তার কেন্দ্রে",color=Color(0xFF9CB1C9),fontSize=11.sp) }
-   Surface(shape=MaterialTheme.shapes.extraLarge,color=Color(0xFF123348),border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF3AD4E8))) { Text("● SYSTEM READY",Modifier.padding(9.dp),color=Color(0xFF6CE7D8),fontSize=9.sp,fontWeight=FontWeight.Bold) }
+   Surface(shape=MaterialTheme.shapes.extraLarge,color=Color(0xFF123348),border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF3AD4E8))) { Text("● LOCAL WORKSPACE",Modifier.padding(9.dp),color=Color(0xFF6CE7D8),fontSize=9.sp,fontWeight=FontWeight.Bold) }
   }
   CosmicPanel("RUDRAJA · CONSCIOUS CORE","Intelligence · Healing · Business · Evolution") {
    Box(Modifier.fillMaxWidth().height(132.dp),contentAlignment=androidx.compose.ui.Alignment.Center) {
-    Column(horizontalAlignment=androidx.compose.ui.Alignment.CenterHorizontally) { Text("RUDRAJA",color=Color(0xFFFFD27C),fontSize=30.sp,fontWeight=FontWeight.ExtraBold,letterSpacing=5.sp);Text("SPIRITUAL HEALING MIRACLES",color=Color(0xFF8FB7D5),fontSize=9.sp,letterSpacing=3.sp) }
+    Image(painter=painterResource(id=R.drawable.rudraja_logo),contentDescription="RUDRAJA original logo",modifier=Modifier.fillMaxWidth().height(108.dp),contentScale=ContentScale.Fit)
    }
    Text("কমান্ড লিখে বা ভয়েসে বলো—কিন্তু গুরুত্বপূর্ণ কাজের আগে RUDRAJA তোমার অনুমতি চাইবে।",color=Color(0xFFB7C9DD),fontSize=12.sp)
   }
