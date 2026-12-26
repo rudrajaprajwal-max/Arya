@@ -99,6 +99,7 @@ export function calculateBirthChart(input) {
   const houseKey = system === 'KP' ? (input.houseSystem || 'placidus') : (input.houseSystem || 'whole_sign');
   if (!HOUSE_SYSTEMS[houseKey]) throw new Error('Unsupported houseSystem.');
   if (system === 'KP' && houseKey !== 'placidus') throw new Error('KP chart profile requires Placidus cusps.');
+  if (system === 'VEDIC' && houseKey !== 'whole_sign') throw new Error('Vedic chart profile currently supports whole_sign houses only.');
   
   // Swiss Ephemeris sidereal mode is process-global. The calculation block is synchronous.
   setSiderealMode(AYANAMSHAS[ayanamshaKey]);
