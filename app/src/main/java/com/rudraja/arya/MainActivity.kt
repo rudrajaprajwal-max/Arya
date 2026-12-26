@@ -1236,7 +1236,7 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
    saved.forEach { row ->
     Column(verticalArrangement=Arrangement.spacedBy(3.dp)) {
      Text(row.getOrElse(0){""},color=Color.White,fontWeight=FontWeight.Bold)
-     Text("Revenue ₹\${row.getOrElse(1){""}} · Expenses ₹\${row.getOrElse(2){""}} · Growth \${row.getOrElse(3){""}}% · \${row.getOrElse(4){""}} months",color=Color(0xFFB9CBE0),fontSize=10.sp)
+     Text("Revenue ₹${row.getOrElse(1){""}} · Expenses ₹${row.getOrElse(2){""}} · Growth ${row.getOrElse(3){""}}% · ${row.getOrElse(4){""}} months",color=Color(0xFFB9CBE0),fontSize=10.sp)
      HorizontalDivider(color=Color(0xFF28425D))
     }
    }
