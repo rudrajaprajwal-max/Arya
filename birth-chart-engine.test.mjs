@@ -50,7 +50,7 @@ test('Vedic whole-sign house mapping agrees with ascendant-to-sign sequence for 
     const expectedHouse = ((signIndex - ascIndex + 12) % 12) + 1;
     assert.equal(chart.planetHouse[name], expectedHouse, name + ' whole-sign house must match its sign distance from the Ascendant');
   }
-  assert.equal(chart.planetHouse.Rahu, chart.planetHouse.Ketu === 1 ? 7 : ((chart.planetHouse.Ketu + 5) % 12) + 1);
+  assert.equal(chart.planetHouse.Rahu, ((chart.planetHouse.Ketu + 5) % 12) + 1);
 });
 
 test('KP Placidus house assignments resolve to a valid house for every calculated planet', () => {
