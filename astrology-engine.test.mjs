@@ -115,8 +115,8 @@ test('published KP Four-Step Theory returns the distinct planet-Star-Sub-Sub-Sta
   ]);
   assert.deepEqual(p.steps.map(step => step.agent), ['P', 'Venus', 'Sun', 'Sun']);
   assert.deepEqual(p.steps[0].primaryHouses, [1, 4, 7, 10]);
-  assert.deepEqual(p.steps[1].primaryHouses, [2]);
-  assert.deepEqual(p.steps[1].secondaryHouses, [5, 8, 11]);
+  assert.deepEqual(p.steps[1].primaryHouses, [2, 5, 8, 11]);
+  assert.deepEqual(p.steps[1].secondaryHouses, []);
   assert.equal(result.nodePolicy, 'NOT_APPLIED_REQUIRES_PRACTITIONER_PROFILE');
   assert.equal(result.conjunctionPolicy, 'NOT_APPLIED');
 });
