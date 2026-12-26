@@ -196,6 +196,53 @@ internal fun ReportExportPage(initialChartJson: String = "", db: RecordsDb, chan
         Button(
             enabled = title.isNotBlank() && detailedReportSections.any { !sectionValues[it.key].isNullOrBlank() },
             onClick = {
+                val id = db.add("reports", android.content.ContentValues().apply {
+                    put("title", title.trim())
+                    put("client", clientName.trim())
+                    put("language", selected.code)
+                    put("report_type", reportType.trim())
+                    put("body", completeReport)
+                })
+                if (id > 0L) {
+                    archiveRefresh++
+                    changed()
+                    status = "Report saved in local archive (ID $id)."
+                } else status = "Could not save report to local database."
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Save report to Client Archive") }
+
+        CosmicPanel("SAVED REPORT ARCHIVE", "Local device storage · newest first") {
+            if (archivedReports.isEmpty()) Text("No saved reports yet.", color = Color.LightGray, fontSize = 11.sp)
+            archivedReports.forEach { item ->
+                ElevatedCard(colors = CardDefaults.elevatedCardColors(containerColor = Color(0xFF17243A))) {
+                    Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(item.getOrElse(1) { "Untitled report" }, color = Color(0xFFE5C98E), fontSize = 14.sp)
+                        Text("Client: ${item.getOrElse(2) { "" }} · ${item.getOrElse(3) { "" }} · ${item.getOrElse(6) { "" }}", color = Color.LightGray, fontSize = 10.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = { openReport = item }) { Text("Open") }
+                            OutlinedButton(onClick = {
+                                db.deleteReport(item.getOrElse(0) { "0" }.toLongOrNull() ?: 0L)
+                                archiveRefresh++
+                                changed()
+                            }) { Text("Delete") }
+                        }
+                    }
+                }
+            }
+        }
+        openReport?.let { item ->
+            CosmicPanel("ARCHIVED REPORT") {
+                Text(item.getOrElse(1) { "" }, color = Color(0xFFE5C98E), fontSize = 14.sp)
+                Text("Client: ${item.getOrElse(2) { "" }} · Language: ${item.getOrElse(3) { "" }}", color = Color.LightGray, fontSize = 11.sp)
+                Text(item.getOrElse(5) { "" }, color = Color.White, fontSize = 11.sp)
+                OutlinedButton(onClick = { openReport = null }) { Text("Close report") }
+            }
+        }
+
+        Button(
+            enabled = title.isNotBlank() && detailedReportSections.any { !sectionValues[it.key].isNullOrBlank() },
+            onClick = {
                 val safeName = selected.code + "-arya-detailed-report-" +
                     SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date()) + ".pdf"
                 createPdf.launch(safeName)
