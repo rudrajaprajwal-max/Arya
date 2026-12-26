@@ -104,3 +104,12 @@ PR #5–#8 draft অবস্থায়। Review, dependency order, tests ও ex
 - Splash/PIN gate আগের security flow-তে রয়েছে; Vault/Security entry point বিদ্যমান backup/security workspace-এ যায়।
 
 সতর্কতা: এই increment source-level implementation; GitHub Actions-এর নতুন build/test ফলাফল এবং বাস্তব tablet/phone portrait/landscape QA সম্পন্ন না হওয়া পর্যন্ত design surface-কে fully verified বলা যাবে না। Existing screen content-গুলোর কিছু workflow এখনও prototype/foundation স্তরে; Client Space Web UI-ও এখনও তৈরি হয়নি।
+
+
+### নতুন ডিজাইন বিল্ড ভেরিফিকেশন — ২৬ ডিসেম্বর ২০২৬
+- Commit: `2a94d5320ab82a6f2ee67700b1ca3cc286255b28`
+- ARYA CI: backend unit tests এবং Android debug APK build — সফল।
+- Standalone Android APK workflow: সফল।
+- Artifact: `RUDRAJA-debug-apk`, 16,600,892 bytes (ZIP); APK extracted size 17,074,273 bytes।
+- APK SHA-256: `566332a14104fdb99801b9d477bb81d8f51cf12db9c510c0243b28d3d5f3d495`
+- এটি debug build; বাস্তব Android tablet/phone install, portrait/landscape, Bengali/English এবং navigation smoke test এখনও করা হয়নি।
