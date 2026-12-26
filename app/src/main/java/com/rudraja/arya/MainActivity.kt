@@ -1292,13 +1292,17 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
     Box(Modifier.weight(1f).fillMaxHeight().border(0.5.dp,Color(0xFF8E754A)).padding(3.dp),contentAlignment=Alignment.Center) {
      if(index>=0) Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
       Text(signs[index],fontSize=8.sp,color=Color(0xFFFFD27C),fontWeight=FontWeight.Bold)
+      if(ascIndex>=0) {
+       val house=((index-ascIndex+12)%12)+1
+       Text("H$house",fontSize=7.sp,color=Color(0xFF65DDF1),fontWeight=FontWeight.Bold)
+      }
       if(signs[index]==ascSign) Text("ASC",fontSize=8.sp,color=Color(0xFF65DDF1),fontWeight=FontWeight.ExtraBold)
       Text(bySign[signs[index]]?.joinToString(" ") ?: "—",fontSize=10.sp,color=Color.White,fontWeight=FontWeight.Bold)
      } else Text("RUDRAJA",fontSize=8.sp,color=Color(0xFF52708D),fontWeight=FontWeight.Bold)
     }
    } } }
   }
-  Text("Fixed zodiac-sign positions. Planet labels are assigned by each calculated sidereal sign.",fontSize=9.sp,color=Color(0xFFFFC86B))
+  Text("Fixed zodiac-sign positions · H1–H12 derived from the Ascendant sign; planets stay in their calculated sidereal signs.",fontSize=9.sp,color=Color(0xFFFFC86B))
  }
  if(ascIndex>=0) {
   val houseCenters=listOf(
