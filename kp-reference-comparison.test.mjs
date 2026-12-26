@@ -87,7 +87,8 @@ test("Golden Chart comparator marks missing calculation metadata as incomplete",
   const result = compareKPGoldenChart({
     referenceName: "TARA",
     local: snapshot(),
-    reference
+    reference,
+    toleranceArcseconds: 2
   });
   assert.equal(result.status, "PROFILE_INCOMPLETE");
   assert.deepEqual(result.profile.missingRequiredFields, ["utcDateTime"]);
