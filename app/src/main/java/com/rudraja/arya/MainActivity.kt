@@ -149,6 +149,7 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
  fun savedReports():List<List<String>> { val c=readableDatabase.rawQuery("SELECT id,title,client,language,report_type,body,created_at FROM reports ORDER BY id DESC",null);val out=mutableListOf<List<String>>();c.use{while(it.moveToNext())out.add((0 until it.columnCount).map{n->it.getString(n)?: ""})};return out }
  fun deleteReport(id:Long)=writableDatabase.delete("reports","id=?",arrayOf(id.toString()))
  fun rows(table:String):List<List<String>> { val c=readableDatabase.rawQuery("SELECT * FROM $table ORDER BY id DESC",null);val a=mutableListOf<List<String>>();c.use { while(it.moveToNext()) a.add((1 until it.columnCount).map { i->it.getString(i)?:"" }) };return a }
+ fun birthProfilesWithIds():List<Pair<Long,List<String>>> { val c=readableDatabase.rawQuery("SELECT id,name,dob,birth_time,place,country,timezone,latitude,longitude,time_accuracy FROM birth_profiles ORDER BY id DESC",null);val out=mutableListOf<Pair<Long,List<String>>>();c.use { while(it.moveToNext()) out.add(it.getLong(0) to (1 until it.columnCount).map { i->it.getString(i)?:"" }) };return out }
  fun sum(kind:String):Double {val c=readableDatabase.rawQuery("SELECT COALESCE(SUM(amount),0) FROM transactions WHERE kind=?",arrayOf(kind));c.use{it.moveToFirst();return it.getDouble(0)}}
 }
 
