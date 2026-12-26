@@ -162,3 +162,12 @@ PR #5–#8 draft অবস্থায়। Review, dependency order, tests ও ex
 - Policy code-সহ Astrology engine tests run #147 সফল। ARYA CI run #155-এ Backend Unit Tests এবং Android Debug APK Build উভয়ই সফল।
 - Golden comparator-এর test suite যোগ হয়েছে; পরবর্তী run #157–#159 তখনও in progress/queued ছিল। নতুন comparator suite সফল না হওয়া পর্যন্ত তার test pass দাবি করা হবে না।
 - Practitioner Review, লিখিত node/conjunction policy selection এবং final acceptance এখনও PENDING।
+
+## ১৪. KP Reference Comparator সম্প্রসারণ ও review gate — ২৬ ডিসেম্বর ২০২৬
+- `kp-reference-comparison.mjs` এখন planet/cusp longitude, Star/Sub/Sub-Sub Lords এবং profile metadata তুলনা করে। একই shortest-angle difference arcseconds-এ দেয় এবং profile mismatch-কে data mismatch থেকে আলাদা রাখে।
+- KP Workbench-এর house-based significator চারটি level (প্রতি house) তুলনার optional support যোগ হয়েছে। TARA-র ক্ষেত্রে source significators না দিলে `NOT_AVAILABLE` দেখায়; এটিকে data mismatch হিসেবে গণ্য করে না।
+- Comparator explicit tolerance বাধ্যতামূলক করে; কোনো universal tolerance স্বয়ংক্রিয়ভাবে প্রয়োগ করে না। Missing lord fields, including both snapshots-এ অনুপস্থিত field, আলাদা mismatch হিসেবে ধরা হয়।
+- Capture guide: `docs/KP-GOLDEN-CHART-CAPTURE-TEMPLATE-BN.md`; practitioner acceptance record: `docs/KP-FOUR-STEP-PRACTITIONER-REVIEW-BN.md`।
+- Node/sign-lord policy এবং 3°20′ conjunction policy-এর astrology test run #149 সফল: 89/89 passed, 0 failed।
+- Golden comparator-এর প্রথম পূর্ণ backend CI run #164 সফল: 88/88 tests passed; Android debug APK build-ও সফল। এরপর additional missing-lord-level এবং significator-level tests যোগ হয়েছে; latest full CI run #173 তখন in progress ছিল।
+- বাস্তব TARA/KP Workbench Golden Chart snapshot এখনো সংগ্রহ করা হয়নি; তাই external reference comparison এবং Practitioner Review PENDING।
