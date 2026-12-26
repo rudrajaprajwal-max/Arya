@@ -39,8 +39,8 @@ The 5 Manager roles each supervise four Department Heads. Team Leads and Special
 - The AI Workforce page is linked in app navigation.
 - It displays the hierarchy totals, searchable/filterable role directory, department, designation, responsibility, capabilities and reporting line.
 - A local SQLite workforce store persists task records and manually entered report records.
-- The task board supports task creation, role assignment, status changes (Queued, In Progress, Blocked, Completed), and report/evidence entry.
-- Task creation is now connected to an Android WorkManager one-time worker. The worker reads the durable SQLite task and calls a configured real OpenAI-compatible chat-completions endpoint; success/failure is written back to task status and report records.
+- The task board supports task creation, role assignment, status changes (Queued, In Progress, Awaiting Review, Blocked, Completed), and report/evidence entry. A model response is held at `Awaiting Review`; it is not treated as verified completion until the Owner accepts it.
+- Task creation is now connected to an Android WorkManager one-time worker. The worker reads the durable SQLite task and calls a configured real OpenAI-compatible chat-completions endpoint; success/failure is written back to task status and report records. A `task_events` table records queue, start, blocked, awaiting-review and Owner status-change events with timestamps.
 - Provider settings are stored locally using Android Keystore AES-GCM. A provider connection test is available in the app. Credentials are not stored in source control.
 - This first execution adapter is text-only. It does not yet execute GitHub commits, Android builds, emulator operations, shell commands, or arbitrary tools. Those require separate narrowly scoped adapters and approvals.
 - A task record is not an executed AI task until the worker runs successfully and a provider response is stored as evidence. Manually entered status/report records remain distinguishable from worker results.
@@ -73,12 +73,14 @@ Not implemented yet:
 - Arya-to-agent orchestration and agent-to-agent delegation.
 - Background workers that execute code, inspect CI and return reports independently.
 - Scoped credentials/tool adapters for GitHub, build systems and test infrastructure.
-- Automatic report ingestion, cost accounting, error/recovery events and immutable audit history.
+- Manager-to-department-to-team automatic delegation and dependency-aware child-task planning.
+- Automatic report ingestion, token/cost accounting and immutable/tamper-evident audit history. Current task events are persisted locally but are not cryptographically immutable.
+- Automated Android unit tests for bounded orchestration: profile lookup, tool permission denial, dependency gating and concurrency limit.
 - Cross-project runtime and project-level permission isolation.
 
 ## Future orchestration contract
 
-Before a role is presented as a running AI agent, it must have a real model/provider connection, scoped tools and permissions, a task execution adapter, durable status transitions, verifiable output/evidence, failure handling and audit events. Current Android WorkManager execution is a first text-only vertical slice; it does not yet satisfy the full organisation acceptance criteria. Parallel execution must use bounded concurrency, dependency checks, branch/worktree isolation and integration tests to prevent conflicting edits.
+Before a role is presented as a running AI agent, it must have a real model/provider connection, scoped tools and permissions, a task execution adapter, durable status transitions, verifiable output/evidence, failure handling and audit events. Current Android WorkManager execution is a first text-only vertical slice; it does not yet satisfy the full organisation acceptance criteria. The bounded orchestrator contract now has JUnit tests for profile lookup, denied tool requests, dependency gating and a maximum parallel execution limit. The tests are wired into the Android CI job; passing results must be confirmed from the latest workflow run. Parallel code-editing still requires branch/worktree isolation and scoped tool adapters.
 
 ## Approval boundaries
 
