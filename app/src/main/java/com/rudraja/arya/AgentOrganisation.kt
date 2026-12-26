@@ -66,6 +66,7 @@ private val workforceAgents: List<WorkforceAgent> by lazy {
     managers + heads + leads + specialists
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AIWorkforcePage() {
     var query by remember { mutableStateOf("") }
