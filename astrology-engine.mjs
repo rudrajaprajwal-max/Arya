@@ -52,7 +52,7 @@ function vedicVargas(longitude) {
   const modalityStart = signIndex % 3 === 0 ? signIndex : signIndex % 3 === 1 ? (signIndex + 8) % 12 : (signIndex + 4) % 12;
   const d9Index = (modalityStart + navPart) % 12;
   // Dashamsha: odd signs start from same sign; even signs from ninth sign.
-  const decan = Math.min(9, Math.floor(within / 3));
+  const decan = Math.min(9, Math.floor((within + 1e-10) / 3));
   const d10Start = signIndex % 2 === 0 ? signIndex : (signIndex + 8) % 12;
   const d10Index = (d10Start + decan) % 12;
   return {
