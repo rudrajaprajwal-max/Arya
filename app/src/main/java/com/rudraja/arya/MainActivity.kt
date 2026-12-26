@@ -336,8 +336,7 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
     Row(Modifier.fillMaxSize().padding(horizontal=if(wide)28.dp else 14.dp,vertical=16.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
      Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(8.dp)) {
       Text("THE CONSCIOUS CORE",color=Color(0xFFE9C47A),fontSize=10.sp,letterSpacing=2.sp,fontWeight=FontWeight.Bold)
-      Text("One command.
-Many capabilities.",color=Color.White,fontSize=if(wide)25.sp else 19.sp,fontWeight=FontWeight.Bold,lineHeight=if(wide)31.sp else 24.sp)
+      Text("One command · Many capabilities.",color=Color.White,fontSize=if(wide)25.sp else 19.sp,fontWeight=FontWeight.Bold,lineHeight=if(wide)31.sp else 24.sp)
       Text("AI · ASTROLOGY · HEALING · BUSINESS",color=Color(0xFF9ECBE0),fontSize=9.sp,letterSpacing=1.sp)
       Text("Important actions always require your approval.",color=Color(0xFFB7C9DD),fontSize=10.sp)
      }
