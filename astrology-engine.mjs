@@ -203,7 +203,8 @@ export function deriveKPFourStepTheory({ planets, planetHouse, cuspOwnership }) 
       if (residencePrimary && emptyHouses.has(house)) primary.push(house);
       else secondary.push(house);
     }
-    const primarySet = new Set(primary);\n    return { primary: [...primarySet], secondary: [...new Set(secondary)].filter(house => !primarySet.has(house)) };
+    const primarySet = new Set(primary);
+    return { primary: [...primarySet], secondary: [...new Set(secondary)].filter(house => !primarySet.has(house)) };
   }
 
   function starLordRule(agent) {
