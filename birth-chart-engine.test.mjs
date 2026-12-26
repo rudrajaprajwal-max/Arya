@@ -229,3 +229,17 @@ test('KP birth chart exposes both distinct four-step significator algorithms', (
     ['PLANET', 'STAR_LORD', 'SUB_LORD', 'STAR_LORD_OF_SUB_LORD']
   );
 });
+
+
+test('KP birth chart passes explicit Four-Step node and conjunction policy selections to the engine', () => {
+  const chart = calculateBirthChart({
+    ...birth,
+    system: 'KP',
+    kpNodePolicy: 'sign_lord_agent',
+    kpConjunctionPolicy: 'within_3deg20'
+  });
+  assert.equal(chart.kp.publishedFourStepTheory.nodePolicy, 'sign_lord_agent');
+  assert.equal(chart.kp.publishedFourStepTheory.conjunctionPolicy, 'within_3deg20');
+  assert.equal(chart.kp.publishedFourStepTheory.conjunctionOrbDegrees, 3 + 20 / 60);
+  assert.equal(chart.kp.publishedFourStepTheory.practitionerApproval, 'PENDING');
+});
