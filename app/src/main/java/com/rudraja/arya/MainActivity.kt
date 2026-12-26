@@ -1338,8 +1338,10 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
  var chartText by remember { mutableStateOf("") }
  var chartError by remember { mutableStateOf("") }
  var chartBusy by remember { mutableStateOf(false) }
+ var selectedProfileName by remember { mutableStateOf("") }
  val scope = rememberCoroutineScope()
  val profiles=remember(refresh){db.rows("birth_profiles")}
+ val selectedProfile=profiles.firstOrNull { it.getOrElse(0){""}==selectedProfileName } ?: profiles.firstOrNull()
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding(),verticalArrangement=Arrangement.spacedBy(12.dp)) {
   Heading("ASTROLOGY INTELLIGENCE","Birth Profile Centre · জন্মতথ্য সংরক্ষণ")
   CosmicPanel("CREATE BIRTH PROFILE","প্রতিটি ব্যক্তির জন্য আলাদা জন্মতথ্য") {
@@ -1377,9 +1379,12 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
    }
   }
   CosmicPanel("BIRTH CHART CALCULATOR","Swiss Ephemeris · Vedic") {
-   Text("প্রথমে উপরের profile-এ Latitude ও Longitude যোগ করে Save করো। তারপর সংরক্ষিত তথ্য থেকে chart হিসাব করা যাবে।",color=Color(0xFFB9CBE0),fontSize=11.sp)
-   Button(enabled=profiles.isNotEmpty() && !chartBusy && profiles.firstOrNull()?.getOrNull(6)?.toDoubleOrNull()!=null && profiles.firstOrNull()?.getOrNull(7)?.toDoubleOrNull()!=null,onClick={
-    val p=profiles.first()
+   Text("যে profile-এর chart তৈরি করতে চাও সেটি নির্বাচন করো। নির্বাচিত profile-এ valid Latitude ও Longitude থাকতে হবে।",color=Color(0xFFB9CBE0),fontSize=11.sp)
+   profiles.forEach { profile ->
+    FilterChip(selected=selectedProfile?.getOrElse(0){""}==profile.getOrElse(0){""},onClick={selectedProfileName=profile.getOrElse(0){""};chartText="";chartError=""},label={Text(profile.getOrElse(0){""},fontSize=10.sp)})
+   }
+   Button(enabled=selectedProfile!=null && !chartBusy && selectedProfile?.getOrNull(6)?.toDoubleOrNull()!=null && selectedProfile?.getOrNull(7)?.toDoubleOrNull()!=null,onClick={
+    val p=selectedProfile ?: return@Button
     val date=p.getOrElse(1){""}; val time=p.getOrElse(2){""}; val tz=p.getOrElse(5){"Asia/Kolkata"}
     val lat=p.getOrElse(6){""}.toDoubleOrNull(); val lon=p.getOrElse(7){""}.toDoubleOrNull()
     if(lat==null || lon==null){chartError="এই profile-এ valid latitude/longitude নেই।";return@Button}
@@ -1399,7 +1404,7 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
    },modifier=Modifier.fillMaxWidth()){Text(if(chartBusy)"CALCULATING…" else "CALCULATE VEDIC BIRTH CHART")}
    if(chartError.isNotBlank()) Text(chartError,color=MaterialTheme.colorScheme.error,fontSize=11.sp)
    if(chartText.isNotBlank()) BirthChartResultPanel(chartText)
-   Text("এই বাটন সর্বশেষ সংরক্ষিত profile-এর Vedic chart হিসাব করে। KP calculation-এর জন্য Practice Desk ব্যবহার করো। জন্মসময় ও timezone যাচাই করে ফলাফল ব্যবহার করবে।",color=Color(0xFFFFC86B),fontSize=10.sp)
+   Text("এই বাটন নির্বাচিত profile-এর Vedic chart হিসাব করে। KP calculation-এর জন্য আলাদা KP engine প্রয়োজন। জন্মসময়, স্থান ও timezone যাচাই করে ফলাফল ব্যবহার করবে।",color=Color(0xFFFFC86B),fontSize=10.sp)
   }
  }
 }
