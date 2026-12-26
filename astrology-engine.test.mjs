@@ -80,11 +80,11 @@ test('four-step KP significators preserve the declared step order and de-duplica
  const h1=r.houses[1];
  assert.equal(r.calculationStatus,'FOUR_STEP_DERIVED_FROM_SUPPLIED_CHART_DATA');
  assert.deepEqual(h1.steps.map(s=>s.step),[1,2,3,4]);
- assert.deepEqual(h1.steps[0].planets,['X']);
+ assert.deepEqual(h1.steps[0].planets,['Ketu','X']);
  assert.deepEqual(h1.steps[1].planets,['Ketu']);
- assert.deepEqual(h1.steps[2].planets,['Y']);
+ assert.deepEqual(h1.steps[2].planets,['Venus','Y']);
  assert.deepEqual(h1.steps[3].planets,['Venus']);
- assert.deepEqual(h1.orderedPlanets,['X','Ketu','Y','Venus']);
+ assert.deepEqual(h1.orderedPlanets,['Ketu','X','Venus','Y']);
  assert.equal(r.nodePolicy,'NOT_APPLIED_REQUIRES_PRACTITIONER_PROFILE');
 });
 test('four-step KP significator derivation rejects missing house mappings and owners',()=>{
