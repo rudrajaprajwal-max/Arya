@@ -115,6 +115,7 @@ private class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHelp
  }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AIWorkforcePage() {
     var query by remember { mutableStateOf("") }
