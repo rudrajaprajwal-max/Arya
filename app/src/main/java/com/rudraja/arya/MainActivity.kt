@@ -315,7 +315,7 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
  val outstanding=remember(r){db.rows("loans").sumOf{row->((row.getOrNull(1)?.toDoubleOrNull()?:0.0)+(row.getOrNull(2)?.toDoubleOrNull()?:0.0)-(row.getOrNull(4)?.toDoubleOrNull()?:0.0)).coerceAtLeast(0.0)}}
  val wide=androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp>=760
  val pulse=rememberInfiniteTransition(label="cosmic-core")
- val glow by pulse.animateFloat(initialValue=.72f,targetValue=1f,animationSpec=infiniteRepeatable(tween(1800,easing=androidx.compose.animation.core.FastOutSlowInEasing),RepeatMode.Reverse),label="core-glow")
+ val glow by pulse.animateFloat(initial=.72f,targetValue=1f,animationSpec=infiniteRepeatable(tween(1800,easing=androidx.compose.animation.core.FastOutSlowInEasing),RepeatMode.Reverse),label="core-glow")
  Column(Modifier.fillMaxSize().background(Color(0xFF030814)).verticalScroll(rememberScrollState()).padding(bottom=20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
   Row(Modifier.fillMaxWidth().padding(top=4.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
    Column(verticalArrangement=Arrangement.spacedBy(3.dp)) {
