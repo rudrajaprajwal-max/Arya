@@ -45,6 +45,7 @@ class AgentTaskWorker(context: Context, params: WorkerParameters) : CoroutineWor
             store.addReport(taskId, task.agentId, "Delegated work returned for Owner review.\n$childSummary",
                 "Child task outputs stored locally; independent verification and Owner acceptance pending.")
             store.recordEvent(taskId, task.agentId, "AWAITING_REVIEW", "All delegated child outputs have returned.")
+            store.parentsFor(taskId).forEach { AgentTaskWorker.enqueue(applicationContext, it) }
             return@withContext Result.success()
         }
         if (!AgentProviderConfig(applicationContext).isConfigured()) {
