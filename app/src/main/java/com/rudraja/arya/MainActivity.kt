@@ -1229,7 +1229,7 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
      FilterChip(selected=accuracy==v,onClick={accuracy=v},label={Text(v,fontSize=10.sp)})
     }
    }
-   Button(enabled=name.isNotBlank()&&dob.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))&&birthTime.matches(Regex("\\d{2}:\\d{2}"))&&place.isNotBlank()&&country.isNotBlank()&&timezone.isNotBlank(),onClick={
+   Button(enabled=name.isNotBlank()&&runCatching { java.time.LocalDate.parse(dob) }.isSuccess&&runCatching { java.time.LocalTime.parse(birthTime) }.isSuccess&&place.isNotBlank()&&country.isNotBlank()&&timezone.isNotBlank(),onClick={
     db.add("birth_profiles",ContentValues().apply {
      put("name",name.trim());put("dob",dob.trim());put("birth_time",birthTime.trim());put("place",place.trim());put("country",country.trim());put("timezone",timezone.trim());put("latitude",latitude.trim());put("longitude",longitude.trim());put("time_accuracy",accuracy)
     })
