@@ -580,10 +580,12 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
  var notes by remember{mutableStateOf("")}
  var expandedClient by remember{mutableStateOf("")}
  var searchClient by remember{mutableStateOf("")}
+ var selectedClient by remember{mutableStateOf<List<String>?>(null)}
  var openedReport by remember{mutableStateOf<List<String>?>(null)}
  val rows=remember{mutableStateListOf<List<String>>().apply{addAll(db.rows("clients"))}}
  val reports=remember{mutableStateListOf<List<String>>().apply{addAll(db.savedReports())}}
  Column{
+  if(selectedClient!=null){ ClientProfileDetail(selectedClient!!,db){selectedClient=null}; return@Column }
   Heading("Client Database","জন্মতথ্য, ক্লায়েন্টের ইতিহাস ও সংরক্ষিত রিপোর্ট")
   OutlinedTextField(searchClient,{searchClient=it},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("Search client name, phone or birth place")})
   Text("${rows.count { row -> row.joinToString(" ").contains(searchClient,true) }} / ${rows.size} clients",color=Color(0xFF55D6D0),fontSize=11.sp)
@@ -611,6 +613,7 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
     val clientReports=reports.filter{it.getOrElse(2){""}.trim().equals(clientName.trim(),ignoreCase=true)}
     BoxCard{
      Text(clientName,fontWeight=FontWeight.Bold,color=Color(0xFFE9C47A))
+     Button(onClick={selectedClient=x},modifier=Modifier.fillMaxWidth()){Text("OPEN CLIENT PROFILE  ↗")}
      Text("Phone: ${x.getOrElse(1){""}} · DOB: ${x.getOrElse(2){""}} ${x.getOrElse(3){""}}")
      Text("Birth place: ${x.getOrElse(4){""}} · First seen: ${x.getOrElse(5){""}}")
      Text(x.getOrElse(6){""})
@@ -640,6 +643,44 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
    text={Column(Modifier.heightIn(max=420.dp).verticalScroll(rememberScrollState())){Text(report.getOrElse(5){""},color=Color.White,fontSize=12.sp)}},
    confirmButton={TextButton(onClick={openedReport=null}){Text("Close")}}
   )
+ }
+}
+@Composable private fun ClientProfileDetail(row:List<String>,db:RecordsDb,onBack:()->Unit) {
+ val name=row.getOrElse(0){""}
+ val appointments=db.rows("appointments").filter{it.getOrElse(1){""}.equals(name,true)}
+ val journey=db.rows("journey_sessions").filter{it.getOrElse(0){""}.equals(name,true)}
+ val notes=db.rows("healing_notes").filter{it.getOrElse(0){""}.equals(name,true)}
+ val reports=db.savedReports().filter{it.getOrElse(2){""}.equals(name,true)}
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+  OutlinedButton(onClick=onBack){Text("← BACK TO CLIENT DATABASE")}
+  Text("CLIENT DOSSIER",color=Color(0xFF55D6D0),fontSize=10.sp,letterSpacing=2.sp,fontWeight=FontWeight.Bold)
+  Text(name,color=Color.White,fontSize=27.sp,fontWeight=FontWeight.ExtraBold)
+  Text("Unified client record · Local device",color=Color(0xFF9CB1C9),fontSize=11.sp)
+  CosmicPanel("IDENTITY & BIRTH DETAILS") {
+   Text("Phone: "+row.getOrElse(1){""},color=Color.White)
+   Text("Birth: "+row.getOrElse(2){""}+" "+row.getOrElse(3){""},color=Color.White)
+   Text("Place: "+row.getOrElse(4){""},color=Color.White)
+   Text("First seen: "+row.getOrElse(5){""},color=Color(0xFF9CB1C9))
+   Text(row.getOrElse(6){""},color=Color(0xFF9CB1C9))
+  }
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+   MetricTile("Appointments",appointments.size.toString(),Color(0xFF55D6D0),Modifier.weight(1f))
+   MetricTile("Reports",reports.size.toString(),Color(0xFFE9C47A),Modifier.weight(1f))
+  }
+  CosmicPanel("APPOINTMENT HISTORY") {
+   if(appointments.isEmpty()) Text("No appointment records.",color=Color(0xFF9CB1C9))
+   appointments.forEach { Text("• "+it.getOrElse(2){""}+" "+it.getOrElse(3){""}+" · ₹"+it.getOrElse(4){""},color=Color.White) }
+  }
+  CosmicPanel("JOURNEY & SESSION RECORDS") {
+   if(journey.isEmpty()&&notes.isEmpty()) Text("No journey or session records linked by client name.",color=Color(0xFF9CB1C9))
+   journey.forEach { Text("Journey · "+it.joinToString(" · "),color=Color.White,fontSize=11.sp) }
+   notes.forEach { Text("Session · "+it.joinToString(" · "),color=Color.White,fontSize=11.sp) }
+  }
+  CosmicPanel("SAVED REPORTS") {
+   if(reports.isEmpty()) Text("No saved reports for this client.",color=Color(0xFF9CB1C9))
+   reports.forEach { Text(it.getOrElse(1){""}+" · "+it.getOrElse(4){""},color=Color.White) }
+  }
+  Text("Records are matched by client name in this build. A stable client-ID migration is still required for production-grade linking.",color=Color(0xFFFFC86B),fontSize=10.sp)
  }
 }
 @Composable private fun AppointmentPage(db:RecordsDb,changed:()->Unit){var client by remember{mutableStateOf("")};var date by remember{mutableStateOf("")};var time by remember{mutableStateOf("")};var fee by remember{mutableStateOf("")};var remedy by remember{mutableStateOf("")};var nextDate by remember{mutableStateOf("")};var nextTime by remember{mutableStateOf("")};var notes by remember{mutableStateOf("")};val rows=remember{mutableStateListOf<List<String>>().apply{addAll(db.rows("appointments"))}};Column{Heading("Appointments","Visit · Fee · Remedies · Follow-up");LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)){item{BoxCard{F("Client name",client){client=it};F("Appointment date",date){date=it};F("Appointment time",time){time=it};F("Fee ₹",fee){fee=it};F("Remedies / advice given",remedy){remedy=it};F("Next appointment date",nextDate){nextDate=it};F("Next appointment time",nextTime){nextTime=it};F("Notes",notes){notes=it};Button(onClick={if(client.isNotBlank()){db.add("appointments",ContentValues().apply{put("client",client);put("date",date);put("time",time);put("fee",fee.toDoubleOrNull()?:0.0);put("remedies",remedy);put("next_date",nextDate);put("next_time",nextTime);put("notes",notes)});client="";date="";time="";fee="";remedy="";nextDate="";nextTime="";notes="";rows.clear();rows.addAll(db.rows("appointments"));changed()}},Modifier.fillMaxWidth()){Text("Save appointment")}}};items(rows){x->BoxCard{Text(x.getOrElse(1){""},fontWeight=FontWeight.Bold);Text("${x.getOrElse(2){""}} ${x.getOrElse(3){""}} · Fee ₹${x.getOrElse(4){""}}");Text("Remedies: ${x.getOrElse(5){""}}");Text("Next: ${x.getOrElse(6){""}} ${x.getOrElse(7){""}}")}}}}}
