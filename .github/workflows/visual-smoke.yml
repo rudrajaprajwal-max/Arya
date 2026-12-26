@@ -13,10 +13,11 @@ permissions:
 
 jobs:
   emulator-screenshot:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -30,10 +31,15 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_tablet
+          emulator-boot-timeout: 600
+          disable-animations: true
+          emulator-options: "-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim"
           script: |
+            adb wait-for-device
+            adb shell getprop sys.boot_completed
             adb install app/build/outputs/apk/debug/app-debug.apk
             adb shell monkey -p com.rudraja.arya 1
-            sleep 8
+            sleep 10
             mkdir -p visual-output
             adb shell screencap -p /sdcard/rudraja-first-launch.png
             adb pull /sdcard/rudraja-first-launch.png visual-output/rudraja-first-launch.png
