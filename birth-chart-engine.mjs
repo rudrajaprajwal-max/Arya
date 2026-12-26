@@ -60,7 +60,9 @@ function vimshottariBirthBalance(moonLongitude, utcDate) {
   return { birthMahadasha: lord, totalMahadashaYears: totalYears, elapsedFraction: round(travelled), balanceYears: round(balanceYears), balanceEndsUtc: end.toISOString(), convention: '365.2425-day year; balance is approximate and should be cross-checked against practitioner convention' };
 }
 function housePositions(longitude, ascendant) {
-  return Math.floor(norm(longitude - ascendant) / 30) + 1;
+  const planetSign = Math.floor(norm(longitude) / 30);
+  const ascendantSign = Math.floor(norm(ascendant) / 30);
+  return ((planetSign - ascendantSign + 12) % 12) + 1;
 }
 function houseByCusps(longitude, cusps) {
   for (let i = 1; i <= 12; i++) {
