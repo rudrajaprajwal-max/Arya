@@ -177,3 +177,9 @@ PR #5–#8 draft অবস্থায়। Review, dependency order, tests ও ex
 - KP Workbench comparison-এর জন্য চারটি house-significator level-এর per-house set comparison যোগ হয়েছে। TARA significator না দিলে সেটি `NOT_AVAILABLE` হিসেবে থাকবে, false mismatch নয়।
 - Comparator tests-এর আগের complete backend run #173-এ 92/92 passed, 0 failed; এরপর missing-lord completeness এবং house-placement comparison tests যোগ হয়েছে। Latest comparator update commit `b86dc9d8152f39bad0707d9319e2dbdeca39e7a8`-এর CI run #177 queued ছিল।
 - Run #173-এর Android Debug APK compile তখনও চলছিল; তাই ঐ run-এর সম্পূর্ণ ARYA CI success এখনও নিশ্চিত নয়।
+
+## ১৬. Latest Golden Chart comparator CI — ২৬ ডিসেম্বর ২০২৬
+- Commit `b86dc9d8152f39bad0707d9319e2dbdeca39e7a8`-এ planet house-placement comparison এবং তার test যোগ হয়েছে।
+- ARYA CI run #178-এর Backend Unit Tests: 93/93 passed, 0 failed। এই run-এ comparator-এর profile, longitude, lords, missing metadata, house-based significator এবং planet house-placement test অন্তর্ভুক্ত।
+- একই run-এর Android Debug APK Build তখনও `Compile Android app` ধাপে চলমান ছিল; APK build final status pending।
+- External Golden Chart comparison-এর জন্য TARA ও KP Workbench থেকে একই test chart-এর captured raw values এখনও প্রয়োজন। Repository comparator নিজে কোনো external website-এ input দেয় না বা source values বানায় না।
