@@ -39,11 +39,25 @@ Repository: https://github.com/rudrajaprajwal-max/Arya
 - `b92efff82391e7a09c67836a22add95dd195147f`: current feature branch-এ backend + Android CI trigger অন্তর্ভুক্ত।
 - `d9fe3de58b4f81e18f4cc5b8442bef1386a4f3b4`: এই project status/continuity handoff নথি তৈরি।
 - `d327873e955298af2442805c44abe238f1ab1d74`: README-তে বর্তমান AI connection ও security সীমাবদ্ধতার সঠিক বিবরণ।
-- PR #8 description-এ নতুন chat, PIN ও security status এবং validation gaps হালনাগাদ করা হয়েছে; PR এখনও draft।
+- `847b42192dd4ae66e212e03002909d6ddd1913f0`: সর্বশেষ status update-এর আগের feature branch head; CI run-গুলো এই commit-এ সফল হয়েছে।
 
 Chat UI-এর history বর্তমানে screen memory-তে থাকে; app restart হলে history restore হয় না। Persistent chat history করার আগে database encryption ও retention/consent policy দরকার।
 
-## ৪. Open draft PR
+## ৪. CI / APK যাচাই — ২৬ ডিসেম্বর ২০২৬
+
+সর্বশেষ feature commit `847b42192dd4ae66e212e03002909d6ddd1913f0`-এর জন্য GitHub Actions থেকে:
+- ARYA CI run #22: **success**। Backend unit tests এবং Android debug APK build—দুই job-ই successful।
+- Astrology engine tests run #100: **success**।
+- Build RUDRAJA Android APK run #109: **success**; `gradle --no-daemon :app:assembleDebug` এবং artifact upload ধাপ সফল।
+- APK artifact: `RUDRAJA-debug-apk`, 16,560,021 bytes; artifact ID `17892216251`; expiry ২৬ মার্চ ২০২৭।
+- Run links:
+  - https://github.com/rudrajaprajwal-max/Arya/actions/runs/51897121661
+  - https://github.com/rudrajaprajwal-max/Arya/actions/runs/51897126362
+  - https://github.com/rudrajaprajwal-max/Arya/actions/runs/51897126389
+
+এই CI ফলাফল source tests ও debug build সফল হওয়া প্রমাণ করে; APK বাস্তব tablet-এ install/run, Bengali UI, live backend connectivity, security penetration বা production readiness প্রমাণ করে না।
+
+## ৫. Open draft PR
 
 - PR #8 — Local-first multi-service Android app foundation।
 - PR #7 — Cosmic Command Centre UI।
@@ -54,10 +68,10 @@ Chat UI-এর history বর্তমানে screen memory-তে থাক�
 
 PR #5–#8 draft অবস্থায়। Review, dependency order, tests ও explicit approval ছাড়া merge করা যাবে না।
 
-## ৫. পরবর্তী কাজ — অগ্রাধিকারের ক্রম
+## ৬. পরবর্তী কাজ — অগ্রাধিকারের ক্রম
 
-1. GitHub Actions-এ backend tests ও Android debug build চালিয়ে result/log যাচাই; build fail হলে fix।
-2. Android chat-এর live endpoint availability, Bengali/English response, multi-turn context ও error handling পরীক্ষা।
+1. Debug APK artifact download করে checksum/contents যাচাই এবং বাস্তব Android tablet-এ install/launch পরীক্ষা; portrait/landscape ও Bengali/English UI smoke test।
+2. Android chat-এর live endpoint availability, Bengali/English response, multi-turn context, ২০-message trimming ও error handling পরীক্ষা।
 3. Astrology engine-এর Swiss Ephemeris golden vectors, timezone/DST, ayanamsha, Placidus cusps, D1/D9/D10 এবং KP/Vedic পৃথকভাবে independent reference comparison।
 4. Numerology profile-গুলোর edge cases, name/script conventions ও independent practitioner review।
 5. PDF export-এ Bengali/English এবং বাকি ভারতীয় script-গুলোর glyph shaping, font fallback/embedding, pagination ও RTL পরীক্ষা; automatic translation আলাদা feature।
@@ -67,7 +81,7 @@ PR #5–#8 draft অবস্থায়। Review, dependency order, tests ও ex
 9. Voice assistant (deep male Bengali/English), reminders, client portal/web experience ও integrations — security gate ও user approval-এর পরে।
 10. সব QA pass হলে signed release APK তৈরি ও installation guide দেওয়া।
 
-## ৬. স্থায়ী product rules
+## ৭. স্থায়ী product rules
 
 - Tablet-first responsive Android; phone compatibility যতটা সম্ভব বজায় রাখতে হবে।
 - Bengali ও English প্রধান ভাষা।
