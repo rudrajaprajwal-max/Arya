@@ -1969,6 +1969,8 @@ private data class CouncilAgent(val name:String,val subtitle:String,val status:S
 @Composable
 private fun AgentProviderSetupPage() {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val keyboardController = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     val config = remember { AgentProviderConfig(context) }
     var endpoint by remember { mutableStateOf(config.baseUrl() ?: "https://api.openai.com") }
     var model by remember { mutableStateOf(config.modelId() ?: "") }
@@ -1997,6 +1999,8 @@ private fun AgentProviderSetupPage() {
                     apiKey = ""
                     configured = true
                     message = "Credential encrypted and saved on this device. Use TEST REAL MODEL CONNECTION to verify it."
+                    focusManager.clearFocus()
+                    keyboardController?.hide()
                 } catch (error: Exception) {
                     message = error.message ?: "Could not save provider configuration."
                 }
@@ -2006,6 +2010,8 @@ private fun AgentProviderSetupPage() {
         ) { Text("SAVE ENCRYPTED PROVIDER SETTINGS") }
         Button(
             onClick = {
+                focusManager.clearFocus()
+                keyboardController?.hide()
                 testing = true
                 message = "Testing real provider connection…"
                 scope.launch {
@@ -2036,7 +2042,43 @@ private fun AgentProviderSetupPage() {
             },
             enabled = configured && !testing,
             modifier = Modifier.fillMaxWidth()
-        ) { Text(if (testing) "TESTING PROVIDER…" else "TEST REAL MODEL CONNECTION") }
+        ) {
+            if (testing) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Color(0xFF0B1220))
+                    Text("TESTING PROVIDER…")
+                }
+            } else Text("TEST REAL MODEL CONNECTION")
+        }
+        if (message.isNotBlank()) {
+            val isSuccess = message.startsWith("Provider connection successful")
+            val isFailure = message.startsWith("Provider connection failed")
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = when {
+                    isSuccess -> Color(0xFF10352F)
+                    isFailure -> Color(0xFF3A2026)
+                    else -> Color(0xFF17283B)
+                }),
+                border = androidx.compose.foundation.BorderStroke(1.dp, when {
+                    isSuccess -> Color(0xFF55D6D0)
+                    isFailure -> Color(0xFFFF8A80)
+                    else -> Color(0xFF42617D)
+                })
+            ) {
+                Text(
+                    message,
+                    modifier = Modifier.padding(14.dp),
+                    color = when {
+                        isSuccess -> Color(0xFF8EF0D8)
+                        isFailure -> Color(0xFFFFB4AB)
+                        else -> Color(0xFFB4C4D8)
+                    },
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp
+                )
+            }
+        }
         Text("GITHUB ACTIONS · OWNER-APPROVED CONTROLS", color = Color(0xFF55D6D0), fontWeight = FontWeight.Bold)
         Text(if (githubConfigured) "GitHub Actions token encrypted on this device" else "GitHub Actions token not configured",
             color = if (githubConfigured) Color(0xFF55D6D0) else Color(0xFFFFC86B), fontSize = 11.sp)
@@ -2048,11 +2090,15 @@ private fun AgentProviderSetupPage() {
                 githubToken = ""
                 githubConfigured = true
                 message = "GitHub token encrypted locally. Actions:write permission is required for dispatch."
+                focusManager.clearFocus()
+                keyboardController?.hide()
             } catch (error: Exception) { message = error.message ?: "Could not save GitHub token." }
         }, modifier = Modifier.fillMaxWidth()) { Text("SAVE ENCRYPTED GITHUB TOKEN") }
         Text("Required token access: repository Actions read/write and Metadata read. The two buttons below dispatch only the allowlisted RUDRAJA Build APK and Emulator Visual Smoke workflows on the development branch. Pressing a button is the Owner's explicit dispatch approval.",
             color = Color(0xFF8EA9C8), fontSize = 10.sp)
         Button(enabled = githubConfigured && !workflowBusy, onClick = {
+            focusManager.clearFocus()
+            keyboardController?.hide()
             workflowBusy = true
             scope.launch {
                 try {
@@ -2063,6 +2109,8 @@ private fun AgentProviderSetupPage() {
             }
         }, modifier = Modifier.fillMaxWidth()) { Text(if (workflowBusy) "DISPATCHING…" else "OWNER APPROVE · DISPATCH ANDROID BUILD") }
         OutlinedButton(enabled = githubConfigured && !workflowBusy, onClick = {
+            focusManager.clearFocus()
+            keyboardController?.hide()
             workflowBusy = true
             scope.launch {
                 try {
@@ -2085,7 +2133,6 @@ private fun AgentProviderSetupPage() {
             githubConfigured = false
             message = "All provider and GitHub credentials cleared from this device."
         }, modifier = Modifier.fillMaxWidth()) { Text("REMOVE ALL PROVIDER CREDENTIALS") }
-        if (message.isNotBlank()) Text(message, color = Color(0xFFFFC86B), fontSize = 12.sp)
         Text("Security note: this screen stores credentials locally using Android Keystore AES-GCM. It does not make agents active by itself. Provider connectivity, tool permissions and execution tests are separate acceptance checks.", color = Color(0xFF8EA9C8), fontSize = 11.sp)
     }
 }
