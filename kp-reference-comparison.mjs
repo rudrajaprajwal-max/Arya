@@ -42,7 +42,10 @@ function comparePointMap(kind, localMap = {}, referenceMap = {}, toleranceArcsec
     if (!local || !reference) {
       return { name, status: "MISSING", missingFrom: !local ? "local" : "reference" };
     }
-    if (!Number.isFinite(Number(local.longitude)) || !Number.isFinite(Number(reference.longitude))) {\n      throw new Error(kind + ' longitude must be finite for ' + name);\n    }\n    const deltaArcseconds = angleDeltaArcseconds(local.longitude, reference.longitude);
+    if (!Number.isFinite(Number(local.longitude)) || !Number.isFinite(Number(reference.longitude))) {
+      throw new Error(kind + ' longitude must be finite for ' + name);
+    }
+    const deltaArcseconds = angleDeltaArcseconds(local.longitude, reference.longitude);
     const lordDifferences = LORD_FIELDS.filter(field =>
       local[field] !== undefined && reference[field] !== undefined &&
       local[field] !== reference[field]
