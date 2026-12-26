@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateBirthChart } from './birth-chart-engine.mjs';
+import { calculateBirthChart, wholeSignHouseNumber } from './birth-chart-engine.mjs';
 
 const birth = {
   date: '1982-06-22', time: '03:05:00', timezoneOffsetMinutes: 330,
@@ -69,5 +69,38 @@ test('Vedic whole-sign mapping wraps correctly across Pisces and Aries', () => {
   for (const [name, planet] of Object.entries(chart.planets)) {
     const distance = (signs.indexOf(planet.sign) - signs.indexOf(chart.ascendant.sign) + 12) % 12;
     assert.equal(chart.planetHouse[name], distance + 1, name + ' mapping must wrap over the zodiac boundary');
+  }
+});
+
+test('whole-sign mapping covers every ascendant and planet sign combination', () => {
+  for (let ascSign = 0; ascSign < 12; ascSign++) {
+    for (let planetSign = 0; planetSign < 12; planetSign++) {
+      const ascendantLongitude = ascSign * 30 + 12.5;
+      const planetLongitude = planetSign * 30 + 29.999;
+      const expected = ((planetSign - ascSign + 12) % 12) + 1;
+      assert.equal(wholeSignHouseNumber(planetLongitude, ascendantLongitude), expected,
+        `Asc sign ${ascSign}, planet sign ${planetSign}`);
+    }
+  }
+});
+
+test('whole-sign mapping handles exact sign boundaries and 360-degree wrap', () => {
+  assert.equal(wholeSignHouseNumber(30, 0), 2);
+  assert.equal(wholeSignHouseNumber(0, 30), 12);
+  assert.equal(wholeSignHouseNumber(359.999, 0), 12);
+  assert.equal(wholeSignHouseNumber(0, 359.999), 1);
+  assert.equal(wholeSignHouseNumber(-0.001, 359.999), 1);
+  assert.throws(() => wholeSignHouseNumber(Number.NaN, 0), /finite numbers/);
+  assert.throws(() => wholeSignHouseNumber(0, Number.POSITIVE_INFINITY), /finite numbers/);
+});
+
+test('calculated KP Placidus cusps are normalized and ordered around the zodiac', () => {
+  const chart = calculateBirthChart({ ...birth, system: 'KP' });
+  for (let house = 1; house <= 12; house++) {
+    const cusp = chart.houseCusps[house];
+    assert.ok(Number.isFinite(cusp) && cusp >= 0 && cusp < 360, `cusp ${house} is normalized`);
+    const next = chart.houseCusps[house === 12 ? 1 : house + 1];
+    const span = (next - cusp + 360) % 360;
+    assert.ok(span > 0, `cusp interval ${house} is positive`);
   }
 });
