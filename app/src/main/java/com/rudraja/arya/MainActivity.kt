@@ -37,6 +37,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.Image
@@ -312,95 +313,112 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
  val expense=remember(r){db.sum("EXPENSE")}
  val outstanding=remember(r){db.rows("loans").sumOf{row->((row.getOrNull(1)?.toDoubleOrNull()?:0.0)+(row.getOrNull(2)?.toDoubleOrNull()?:0.0)-(row.getOrNull(4)?.toDoubleOrNull()?:0.0)).coerceAtLeast(0.0)}}
  val wide=androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp>=760
- Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(16.dp)) {
-  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-   Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)) {
-    Text("RUDRAJA  /  COSMIC COMMAND",color=Color(0xFF63DDF4),fontSize=10.sp,letterSpacing=2.sp,fontWeight=FontWeight.Bold)
-    Text("Command Centre",color=Color.White,fontSize=if(wide)30.sp else 24.sp,fontWeight=FontWeight.Bold)
-    Text("তোমার কাজ, জ্ঞান ও সিদ্ধান্ত—একটি intelligent workspace-এ",color=Color(0xFF9CB1C9),fontSize=11.sp)
+ val pulse=rememberInfiniteTransition(label="cosmic-core")
+ val glow by pulse.animateFloat(initial=.72f,targetValue=1f,animationSpec=infiniteRepeatable(tween(1800,easing=androidx.compose.animation.core.FastOutSlowInEasing),RepeatMode.Reverse),label="core-glow")
+ Column(Modifier.fillMaxSize().background(Color(0xFF030814)).verticalScroll(rememberScrollState()).padding(bottom=20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
+  Row(Modifier.fillMaxWidth().padding(top=4.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
+   Column(verticalArrangement=Arrangement.spacedBy(3.dp)) {
+    Text("R U D R A J A  /  INTELLIGENCE ECOSYSTEM",color=Color(0xFF70E7F5),fontSize=9.sp,letterSpacing=1.7.sp,fontWeight=FontWeight.Bold)
+    Text("COSMIC COMMAND CENTRE",color=Color.White,fontSize=if(wide)24.sp else 19.sp,fontWeight=FontWeight.ExtraBold,letterSpacing=1.sp)
    }
-   Surface(shape=MaterialTheme.shapes.extraLarge,color=Color(0xFF10283A),border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF2D91AE))) {
-    Text("● LOCAL MODE",Modifier.padding(horizontal=10.dp,vertical=8.dp),color=Color(0xFF70E8E0),fontSize=9.sp,fontWeight=FontWeight.Bold)
-   }
-  }
-  Card(Modifier.fillMaxWidth(),shape=androidx.compose.foundation.shape.RoundedCornerShape(26.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF07182A)),border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF23617A))) {
-   Box(Modifier.fillMaxWidth().height(if(wide)250.dp else 210.dp)) {
-    Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color(0xFF173F65),Color(0xFF0A1B30),Color(0xFF071321))))) 
-    Canvas(Modifier.fillMaxSize()) {
-     val c=Offset(size.width/2,size.height/2)
-     drawCircle(Color(0x334BDCF5),radius=size.minDimension*.36f,center=c,style=androidx.compose.ui.graphics.drawscope.Stroke(width=1.5.dp.toPx()))
-     drawCircle(Color(0x5568CFFF),radius=size.minDimension*.29f,center=c,style=androidx.compose.ui.graphics.drawscope.Stroke(width=1.dp.toPx()))
-     drawCircle(Color(0x66E9C47A),radius=size.minDimension*.21f,center=c,style=androidx.compose.ui.graphics.drawscope.Stroke(width=1.dp.toPx()))
-     drawCircle(Color(0xFF63DDF4),radius=3.dp.toPx(),center=c)
-    }
-    Row(Modifier.fillMaxSize().padding(horizontal=if(wide)28.dp else 14.dp,vertical=16.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
-     Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-      Text("THE CONSCIOUS CORE",color=Color(0xFFE9C47A),fontSize=10.sp,letterSpacing=2.sp,fontWeight=FontWeight.Bold)
-      Text("One command · Many capabilities.",color=Color.White,fontSize=if(wide)25.sp else 19.sp,fontWeight=FontWeight.Bold,lineHeight=if(wide)31.sp else 24.sp)
-      Text("AI · ASTROLOGY · HEALING · BUSINESS",color=Color(0xFF9ECBE0),fontSize=9.sp,letterSpacing=1.sp)
-      Text("Important actions always require your approval.",color=Color(0xFFB7C9DD),fontSize=10.sp)
-     }
-     Image(painter=painterResource(id=R.drawable.rudraja_logo),contentDescription="RUDRAJA original logo",modifier=Modifier.width(if(wide)180.dp else 112.dp).height(if(wide)132.dp else 100.dp),contentScale=ContentScale.Fit)
-    }
+   Surface(shape=androidx.compose.foundation.shape.RoundedCornerShape(30.dp),color=Color(0xFF0A2436),border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF287D91))) {
+    Text("LOCAL SYSTEM",Modifier.padding(horizontal=10.dp,vertical=7.dp),color=Color(0xFF70E7D5),fontSize=8.sp,fontWeight=FontWeight.Bold)
    }
   }
-  val metricModifier=Modifier.weight(1f)
+  BoxWithConstraints(Modifier.fillMaxWidth().height(if(wide)390.dp else 330.dp)) {
+   val w=maxWidth
+   Canvas(Modifier.fillMaxSize()) {
+    val cx=size.width*.5f
+    val cy=size.height*.46f
+    drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF102C4B),Color(0xFF07152A),Color(0xFF030814))))
+    for(i in 0..12){
+     val x=size.width*i/12f
+     drawLine(Color(0x2237BDEB),Offset(cx+(x-cx)*.12f,cy+size.height*.02f),Offset(x,size.height),strokeWidth=1.dp.toPx())
+    }
+    for(i in 0..7){
+     val t=i/7f
+     val y=cy+size.height*.05f+t*t*size.height*.48f
+     drawLine(Color(0x2237BDEB),Offset(0f,y),Offset(size.width,y),strokeWidth=1.dp.toPx())
+    }
+    drawOval(Color(0x5542D8F4),androidx.compose.ui.geometry.Rect(cx-size.width*.39f,cy+size.height*.16f,cx+size.width*.39f,cy+size.height*.30f),style=androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+    drawOval(Color(0x6689CFFF),androidx.compose.ui.geometry.Rect(cx-size.width*.29f,cy+size.height*.18f,cx+size.width*.29f,cy+size.height*.27f),style=androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+    val radius=size.minDimension*.19f
+    drawCircle(Color(0x2247DFFF),radius*1.75f,Offset(cx,cy),style=androidx.compose.ui.graphics.drawscope.Fill)
+    drawCircle(Color(0x6634D9FF),radius*1.2f,Offset(cx,cy),style=androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+    drawCircle(Color(0xAAE5C47B),radius*.94f,Offset(cx,cy),style=androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+    drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(Color(0xFFB5F8FF),Color(0xFF2489D6),Color(0xFF241B70)),Offset(cx-radius*.25f,cy-radius*.3f),radius*1.1f),radius*.82f,Offset(cx,cy))
+    drawCircle(Color(0xFFB9F6FF),radius*.16f,Offset(cx-radius*.2f,cy-radius*.2f))
+    for(i in 0..5){
+     val angle=Math.toRadians((i*60.0)-90.0)
+     val orbit=radius*1.48f
+     val px=cx+ kotlin.math.cos(angle).toFloat()*orbit
+     val py=cy+ kotlin.math.sin(angle).toFloat()*orbit
+     drawLine(Color(0x775DEBFF),Offset(cx,cy),Offset(px,py),strokeWidth=1.dp.toPx())
+     drawCircle(Color(0xFF6FE8FF),if(i%2==0)4.dp.toPx() else 3.dp.toPx(),Offset(px,py))
+    }
+    drawOval(Color(0x99E9C47A),androidx.compose.ui.geometry.Rect(cx-radius*1.65f,cy-radius*.58f,cx+radius*1.65f,cy+radius*.58f),style=androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx()))
+   }
+   Column(Modifier.align(Alignment.TopCenter).padding(top=14.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+    Text("THE RUDRAJA CORE",color=Color(0xFFE9C47A),fontSize=9.sp,letterSpacing=2.sp,fontWeight=FontWeight.Bold)
+    Text("Intelligence · Healing · Evolution",color=Color(0xFFA7C7E3),fontSize=9.sp)
+   }
+   Column(Modifier.align(Alignment.BottomCenter).padding(bottom=12.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+    Text("ONE ECOSYSTEM  /  MANY DOMAINS",color=Color(0xFF7EEBFF),fontSize=8.sp,letterSpacing=1.4.sp,fontWeight=FontWeight.Bold)
+    Text("Your command space",color=Color.White,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
+   }
+   Image(painter=painterResource(id=R.drawable.rudraja_logo),contentDescription="RUDRAJA original logo",modifier=Modifier.align(Alignment.TopEnd).padding(top=10.dp,end=4.dp).width(if(wide)94.dp else 74.dp).height(48.dp),contentScale=ContentScale.Fit)
+  }
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+   listOf(Triple("CLIENTS",clients.size.toString(),Color(0xFF67E4F5)),Triple("LEADS",leads.size.toString(),Color(0xFFB99BFF)),Triple("SESSIONS",sessions.size.toString(),Color(0xFFE9C47A))).forEach { m ->
+    Surface(Modifier.weight(1f),shape=androidx.compose.foundation.shape.RoundedCornerShape(13.dp),color=Color(0xFF0A1B30),border=androidx.compose.foundation.BorderStroke(1.dp,m.third.copy(alpha=.45f))) {
+     Column(Modifier.padding(vertical=10.dp,horizontal=7.dp),verticalArrangement=Arrangement.spacedBy(3.dp)) { Text(m.first,color=Color(0xFF91AFCB),fontSize=8.sp,letterSpacing=.7.sp);Text(m.second,color=m.third,fontSize=20.sp,fontWeight=FontWeight.Bold) }
+    }
+   }
+  }
   Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-    MetricTile("CLIENTS",clients.size.toString(),Color(0xFF64D9F2),metricModifier)
-    MetricTile("LEADS",leads.size.toString(),Color(0xFFB99BFF),metricModifier)
-    MetricTile("SESSIONS",sessions.size.toString(),Color(0xFFFFC86B),metricModifier)
+   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
+    Text("INTELLIGENCE DOMAINS",color=Color(0xFFE9C47A),fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.5.sp)
+    Text("SELECT A PORTAL  ↗",color=Color(0xFF6DDDF0),fontSize=8.sp,letterSpacing=1.sp)
    }
-   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-    MetricTile("INCOME","₹%.0f".format(income),Color(0xFF68E0B5),metricModifier)
-    MetricTile("EXPENSE","₹%.0f".format(expense),Color(0xFFFF9A9E),metricModifier)
-    MetricTile("LOAN BALANCE","₹%.0f".format(outstanding),Color(0xFFFFC86B),metricModifier)
-   }
-  }
-  CosmicPanel("HOLOGRAPHIC WORKSPACES","Select a domain to enter its workspace") {
    val modules=listOf(
-    Triple("◎","HUMAN MAP","Client Intelligence"),
-    Triple("✧","HEALING MATRIX","Session Studio"),
-    Triple("∞","ASTRO ENGINE","Astrology"),
-    Triple("◈","WEALTH ENGINE","Finance"),
-    Triple("⌘","KNOWLEDGE NEXUS","Reports"),
-    Triple("◉","FUTURE SIMULATOR","Simulation")
+    Triple("01","HUMAN MAP","Client Intelligence"),
+    Triple("02","HEALING MATRIX","Session Studio"),
+    Triple("03","ASTRO ENGINE","Astrology"),
+    Triple("04","WEALTH ENGINE","Finance"),
+    Triple("05","KNOWLEDGE NEXUS","Reports"),
+    Triple("06","FUTURE SIMULATOR","Simulation")
    )
-   val rows=modules.chunked(if(wide)3 else 2)
-   rows.forEach { row ->
+   modules.chunked(if(wide)3 else 2).forEach { group ->
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-     row.forEach { item ->
-      Surface(
-       modifier=Modifier.weight(1f).height(if(wide)100.dp else 88.dp),
-       onClick={when(item.third){"Client Intelligence"->onClients();"Session Studio"->onSessions();"Finance"->onWealth();"Astrology"->onAstrology();"Reports"->onReports();"Simulation"->onSimulation()}},
-       shape=androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
-       color=Color(0xFF0D2137),
-       border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF24516B))
-      ) {
-       Column(Modifier.fillMaxSize().padding(10.dp),verticalArrangement=Arrangement.SpaceBetween) {
-        Text(item.first,color=Color(0xFF6DE5F1),fontSize=23.sp,fontWeight=FontWeight.Bold)
-        Text(item.second,color=Color.White,fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=.5.sp)
+     group.forEach { item ->
+      val accent=when(item.first){"01"->Color(0xFF54D8F5);"02"->Color(0xFFB98CFF);"03"->Color(0xFFE9C47A);"04"->Color(0xFF67E4C1);"05"->Color(0xFF76A8FF);else->Color(0xFFFFA66E)}
+      Surface(Modifier.weight(1f).height(if(wide)112.dp else 100.dp),onClick={when(item.third){"Client Intelligence"->onClients();"Session Studio"->onSessions();"Finance"->onWealth();"Astrology"->onAstrology();"Reports"->onReports();"Simulation"->onSimulation()}},shape=androidx.compose.foundation.shape.RoundedCornerShape(topStart=22.dp,bottomEnd=22.dp,topEnd=7.dp,bottomStart=7.dp),color=Color(0xFF09192D),border=androidx.compose.foundation.BorderStroke(1.dp,accent.copy(alpha=.72f))) {
+       Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(accent.copy(alpha=.18f),Color(0xFF0A1428),Color(0xFF102A42))))) {
+        Canvas(Modifier.fillMaxSize()) { val p=Path().apply{moveTo(size.width*.58f,0f);lineTo(size.width,0f);lineTo(size.width,size.height*.55f)};drawPath(p,accent.copy(alpha=.4f),style=androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx())) }
+        Column(Modifier.fillMaxSize().padding(11.dp),verticalArrangement=Arrangement.SpaceBetween) {
+         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) { Text(item.first,color=accent,fontSize=9.sp,fontWeight=FontWeight.Bold);Text("◈",color=accent,fontSize=18.sp) }
+         Column(verticalArrangement=Arrangement.spacedBy(3.dp)) { Text(item.second,color=Color.White,fontSize=if(wide)10.sp else 9.sp,fontWeight=FontWeight.Bold,letterSpacing=.5.sp);Text("ENTER PORTAL  ↗",color=accent,fontSize=7.sp,letterSpacing=.8.sp) }
+        }
        }
       }
      }
-     repeat((if(wide)3 else 2)-row.size) { Spacer(Modifier.weight(1f)) }
-    }
-   }
-   Text("Astrology, Reports and Simulation open their dedicated modules from the navigation menu.",color=Color(0xFF8FAAC3),fontSize=10.sp)
-  }
-  CosmicPanel("INTELLIGENCE STATUS","Verified local records only · no fabricated live signals") {
-   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-    listOf("ASTROLOGY" to "Calculation workspace","HEALING" to "Practitioner workflow","BUSINESS" to "Local operations").forEach { item ->
-     Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)) {
-      Text(item.first,color=Color(0xFF70DDEB),fontSize=9.sp,fontWeight=FontWeight.Bold)
-      Text(item.second,color=Color.White,fontSize=10.sp)
-      Text("LOCAL",color=Color(0xFFE9C47A),fontSize=8.sp)
-     }
+     repeat((if(wide)3 else 2)-group.size){Spacer(Modifier.weight(1f))}
     }
    }
   }
-  CosmicPanel("SECURITY SHIELD","Development build · local-first") {
-   Text("Live database encryption and independent security verification are still pending. Use test data only; do not store sensitive client information.",color=Color(0xFFFFC86B),fontSize=11.sp)
+  Surface(Modifier.fillMaxWidth(),shape=androidx.compose.foundation.shape.RoundedCornerShape(18.dp),color=Color(0xFF08182B),border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF35506B))) {
+   Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+    Text("WEALTH & OPERATIONS SIGNAL",color=Color(0xFFE9C47A),fontSize=9.sp,fontWeight=FontWeight.Bold,letterSpacing=1.2.sp)
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
+     Column { Text("INCOME",color=Color(0xFF8CAAC4),fontSize=8.sp);Text("₹%.0f".format(income),color=Color(0xFF6BE3C0),fontSize=14.sp,fontWeight=FontWeight.Bold) }
+     Column { Text("EXPENSE",color=Color(0xFF8CAAC4),fontSize=8.sp);Text("₹%.0f".format(expense),color=Color(0xFFFF9A9E),fontSize=14.sp,fontWeight=FontWeight.Bold) }
+     Column { Text("LOAN BALANCE",color=Color(0xFF8CAAC4),fontSize=8.sp);Text("₹%.0f".format(outstanding),color=Color(0xFFE9C47A),fontSize=14.sp,fontWeight=FontWeight.Bold) }
+    }
+    Text("Figures are calculated from records saved locally on this device.",color=Color(0xFF819BB5),fontSize=9.sp)
+   }
+  }
+  Surface(Modifier.fillMaxWidth(),shape=androidx.compose.foundation.shape.RoundedCornerShape(14.dp),color=Color(0xFF10182A),border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF493D63))) {
+   Text("SECURITY SHIELD  ·  Development build. Live database encryption and independent security verification are pending. Use test data only.",Modifier.padding(12.dp),color=Color(0xFFE9C47A),fontSize=9.sp,lineHeight=14.sp)
   }
  }
 }
