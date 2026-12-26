@@ -201,6 +201,9 @@ internal fun ReportExportPage(initialChartJson: String = "", db: RecordsDb, chan
         }
     }
 
+    val completedSections = detailedReportSections.count { sectionValues[it.key]?.isNotBlank() == true }
+    val completionRatio = completedSections.toFloat() / detailedReportSections.size.toFloat()
+
     val completeReport = buildString {
         appendLine("REPORT TYPE: $reportType")
         appendLine("CLIENT: $clientName")
@@ -238,6 +241,16 @@ internal fun ReportExportPage(initialChartJson: String = "", db: RecordsDb, chan
     ) {
         Text("Detailed Astrology & Numerology Report", color = Color(0xFFE5C98E), fontSize = 21.sp)
         Text("প্রতিটি বিভাগে বিস্তারিত তথ্য লিখে পূর্ণাঙ্গ রিপোর্ট তৈরি করো। ফাঁকা বিভাগ PDF-এ Not supplied / not assessed হিসেবে থাকবে—কোনও তথ্য বানিয়ে যোগ হবে না।", color = Color.LightGray)
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF111D30))) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("REPORT COMPLETENESS", color = Color(0xFFE9C47A), fontSize = 11.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                    Text("$completedSections / ${detailedReportSections.size} sections", color = Color(0xFF55D6D0), fontSize = 11.sp)
+                }
+                LinearProgressIndicator(progress = { completionRatio }, modifier = Modifier.fillMaxWidth(), color = Color(0xFF55D6D0), trackColor = Color(0xFF29415B))
+                Text("Only populated sections count as completed. Missing chart values and interpretation are never auto-invented.", color = Color(0xFF9BAFC7), fontSize = 10.sp)
+            }
+        }
         ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = !expanded }) {
             OutlinedTextField(
                 value = "${selected.label} — ${selected.native}",
