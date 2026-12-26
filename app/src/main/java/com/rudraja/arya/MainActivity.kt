@@ -1582,6 +1582,7 @@ private fun pinHash(pin: String, salt: ByteArray, iterations: Int = 210_000): By
 }
 @Composable private fun BirthChartResultPanel(raw:String) {
  val parsed=remember(raw){runCatching{JSONObject(raw)}.getOrNull()}
+ var selectedPlanet by remember(raw){mutableStateOf<String?>(null)}
  CosmicPanel("CALCULATED BIRTH CHART","Swiss Ephemeris · calculation output") {
   if(parsed==null) {
    Text(raw,color=Color(0xFFFFA6A6),fontSize=11.sp)
@@ -1598,9 +1599,17 @@ private fun pinHash(pin: String, salt: ByteArray, iterations: Int = 210_000): By
     Text("PLANETARY POSITIONS",color=Color(0xFFFFC86B),fontWeight=FontWeight.Bold,fontSize=12.sp)
     listOf("Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn","Rahu","Ketu").forEach { name ->
      val p=planets.optJSONObject(name)
-     if(p!=null) Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
-      Text(name,color=Color.White,fontSize=11.sp)
-      Text("${p.optString("sign")} · ${p.optDouble("longitude")}°",color=Color(0xFFB9CBE0),fontSize=11.sp)
+     if(p!=null) Surface(onClick={selectedPlanet=if(selectedPlanet==name)null else name},modifier=Modifier.fillMaxWidth(),color=if(selectedPlanet==name)Color(0xFF203B55) else Color.Transparent,shape=MaterialTheme.shapes.medium) {
+      Row(Modifier.fillMaxWidth().padding(8.dp),horizontalArrangement=Arrangement.SpaceBetween) {
+       Text(name,color=Color.White,fontSize=11.sp)
+       Text("${p.optString("sign")} · ${p.optDouble("longitude")}°  ↗",color=Color(0xFFB9CBE0),fontSize=11.sp)
+      }
+     }
+     if(selectedPlanet==name) CosmicPanel("$name · CALCULATION DETAIL") {
+      Text("Sign: ${p.optString("sign")}",color=Color.White)
+      Text("Longitude: ${p.optDouble("longitude")}°",color=Color(0xFF55D6D0))
+      Text("Retrograde: ${p.optBoolean("retrograde",false)}",color=Color.White)
+      Text("Raw engine output is shown as returned. KP star/sub-lord interpretation is not inferred unless supplied by a verified engine.",color=Color(0xFFFFC86B),fontSize=10.sp)
      }
     }
    }
