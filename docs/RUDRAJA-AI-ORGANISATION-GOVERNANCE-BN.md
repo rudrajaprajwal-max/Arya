@@ -40,7 +40,10 @@ The 5 Manager roles each supervise four Department Heads. Team Leads and Special
 - It displays the hierarchy totals, searchable/filterable role directory, department, designation, responsibility, capabilities and reporting line.
 - A local SQLite workforce store persists task records and manually entered report records.
 - The task board supports task creation, role assignment, status changes (Queued, In Progress, Blocked, Completed), and report/evidence entry.
-- A task record assigned to a role is not an executed AI task. Status and report entries must not be represented as autonomous agent output unless an actual runtime executed the work and supplied verifiable evidence.
+- Task creation is now connected to an Android WorkManager one-time worker. The worker reads the durable SQLite task and calls a configured real OpenAI-compatible chat-completions endpoint; success/failure is written back to task status and report records.
+- Provider settings are stored locally using Android Keystore AES-GCM. A provider connection test is available in the app. Credentials are not stored in source control.
+- This first execution adapter is text-only. It does not yet execute GitHub commits, Android builds, emulator operations, shell commands, or arbitrary tools. Those require separate narrowly scoped adapters and approvals.
+- A task record is not an executed AI task until the worker runs successfully and a provider response is stored as evidence. Manually entered status/report records remain distinguishable from worker results.
 - Current runtime state for all 500 roles: `not_provisioned`.
 
 ## Initial RUDRAJA delivery work allocation (planned backlog)
@@ -75,7 +78,7 @@ Not implemented yet:
 
 ## Future orchestration contract
 
-Before a role is presented as a running AI agent, it must have a real model/provider connection, scoped tools and permissions, a task execution adapter, durable status transitions, verifiable output/evidence, failure handling and audit events. Parallel execution must use bounded concurrency, dependency checks, branch/worktree isolation and integration tests to prevent conflicting edits.
+Before a role is presented as a running AI agent, it must have a real model/provider connection, scoped tools and permissions, a task execution adapter, durable status transitions, verifiable output/evidence, failure handling and audit events. Current Android WorkManager execution is a first text-only vertical slice; it does not yet satisfy the full organisation acceptance criteria. Parallel execution must use bounded concurrency, dependency checks, branch/worktree isolation and integration tests to prevent conflicting edits.
 
 ## Approval boundaries
 
