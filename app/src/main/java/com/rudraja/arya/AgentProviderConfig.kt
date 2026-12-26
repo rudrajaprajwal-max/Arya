@@ -116,10 +116,14 @@ class OpenAiCompatibleGateway(
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
             val responseText = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
             check(status in 200..299) { "AI provider returned HTTP $status: ${responseText.take(1200)}" }
-            val content = JSONObject(responseText).getJSONArray("choices")
+            val responseJson = JSONObject(responseText)
+            val content = responseJson.getJSONArray("choices")
                 .getJSONObject(0).getJSONObject("message").optString("content")
             check(content.isNotBlank()) { "AI provider returned an empty response." }
-            AgentModelResponse(content, emptyList())
+            val usage = responseJson.optJSONObject("usage")
+            AgentModelResponse(content, emptyList(),
+                promptTokens = usage?.takeIf { it.has("prompt_tokens") }?.optInt("prompt_tokens"),
+                completionTokens = usage?.takeIf { it.has("completion_tokens") }?.optInt("completion_tokens"))
         } finally {
             connection.disconnect()
         }
