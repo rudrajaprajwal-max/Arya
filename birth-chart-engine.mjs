@@ -162,7 +162,7 @@ export function calculateBirthChart(input) {
     }));
     const kpPlanetLongitudes = Object.fromEntries(Object.entries(planets).map(([k,v])=>[k,v.longitude]));
     const fourStepSignificators = deriveKPSignificators({ planets: kpPlanetLongitudes, planetHouse: base.planetHouse, cuspOwnership });
-    const publishedFourStepTheory = deriveKPFourStepTheory({ planets: kpPlanetLongitudes, planetHouse: base.planetHouse, cuspOwnership });
+    const publishedFourStepTheory = deriveKPFourStepTheory({ planets: kpPlanetLongitudes, planetHouse: base.planetHouse, cuspOwnership, nodePolicy: input.kpNodePolicy || 'none', conjunctionPolicy: input.kpConjunctionPolicy || 'none' });
     return { ...base, kp: { ...kp, cuspLordTable: kp.cusps, cuspOwnership, ownedHouses, significators: kpSignificators, fourStepSignificators, publishedFourStepTheory }, dasha: calculateVimshottari({ moonLongitude: planets.Moon.longitude, birthDateTime: utc, levels: 5, untilYears: 120 }) };
   }
   const vedic = deriveVedic({ planets: Object.fromEntries(Object.entries(planets).map(([k,v])=>[k,v.longitude])) });
