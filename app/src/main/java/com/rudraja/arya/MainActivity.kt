@@ -1349,8 +1349,7 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
   val result=signs.associateWith { mutableListOf<String>() }.toMutableMap()
   val planets=vedic.optJSONObject("planets")
   listOf("Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn","Rahu","Ketu").forEach { name ->
-   val d9=planets?.optJSONObject(name)?.optJSONObject("d9")
-   val sign=d9?.optString("sign","") ?: ""
+   val sign=planets?.optJSONObject(name)?.optJSONObject("d9")?.optString("sign","") ?: ""
    if(result.containsKey(sign)) result[sign]?.add(name.take(2))
   }
   result
@@ -1358,7 +1357,8 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
  val ascD9=ascendantVarga?.optJSONObject("d9")?.optString("sign","") ?: ""
  val ascIndex=signs.indexOf(ascD9)
  val cells=listOf(11,0,1,2,10,-1,-1,3,9,-1,-1,4,8,7,6,5)
- CosmicPanel("NAVAMSA · D9","South Indian fixed-sign and North Indian whole-sign layouts · calculated D9 placements") {
+ val houseCenters=listOf(.50f to .17f,.25f to .10f,.12f to .25f,.17f to .50f,.12f to .75f,.25f to .90f,.50f to .83f,.75f to .90f,.88f to .75f,.83f to .50f,.88f to .25f,.75f to .10f)
+ CosmicPanel("NAVAMSA · D9","Calculated divisional placements · South and North Indian layouts") {
   Column(Modifier.fillMaxWidth().aspectRatio(1f).border(1.dp,Color(0xFFE9C47A))) {
    cells.chunked(4).forEach { line -> Row(Modifier.weight(1f)) { line.forEach { index ->
     Box(Modifier.weight(1f).fillMaxHeight().border(0.5.dp,Color(0xFF8E754A)).padding(3.dp),contentAlignment=Alignment.Center) {
@@ -1371,7 +1371,6 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
    } } }
   }
   if(ascIndex>=0) {
-   val houseCenters=listOf(.50f to .17f,.25f to .10f,.12f to .25f,.17f to .50f,.12f to .75f,.25f to .90f,.50f to .83f,.75f to .90f,.88f to .75f,.83f to .50f,.88f to .25f,.75f to .10f)
    BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1f)) {
     val gold=Color(0xFFE9C47A)
     androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
@@ -1397,20 +1396,6 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
    }
    Text("D9 Ascendant: $ascD9 · House 1 top-centre; houses advance anti-clockwise.",fontSize=9.sp,color=Color(0xFFFFC86B))
   } else Text("D9 Ascendant unavailable; North Indian house mapping is not displayed.",fontSize=9.sp,color=Color(0xFFFFC86B))
- }
-  Column(Modifier.fillMaxWidth().aspectRatio(1f).border(1.dp,Color(0xFFE9C47A))) {
-   cells.chunked(4).forEach { line -> Row(Modifier.weight(1f)) { line.forEach { index ->
-    Box(Modifier.weight(1f).fillMaxHeight().border(0.5.dp,Color(0xFF8E754A)).padding(3.dp),contentAlignment=Alignment.Center) {
-     if(index>=0) Column(horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
-      Text(signs[index],fontSize=8.sp,color=Color(0xFFFFD27C),fontWeight=FontWeight.Bold)
-      if(signs[index]==ascD9) Text("D9 ASC",fontSize=8.sp,color=Color(0xFF65DDF1),fontWeight=FontWeight.ExtraBold)
-      Text(placements[signs[index]]?.joinToString(" ") ?: "—",fontSize=10.sp,color=Color.White,fontWeight=FontWeight.Bold)
-     } else Text("RUDRAJA",fontSize=8.sp,color=Color(0xFF52708D),fontWeight=FontWeight.Bold)
-    }
-   } } }
-  }
-  if(ascIndex<0) Text("D9 Ascendant unavailable in returned chart data.",fontSize=9.sp,color=Color(0xFFFFC86B))
-  else Text("D9 Ascendant: $ascD9 · Planet labels are placed by each planet's calculated Navamsa sign.",fontSize=9.sp,color=Color(0xFFFFC86B))
  }
 }
 @Composable private fun BirthChartResultPanel(raw:String) {
