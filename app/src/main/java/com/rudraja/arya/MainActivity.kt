@@ -55,7 +55,7 @@ class MainActivity : ComponentActivity() { override fun onCreate(savedInstanceSt
    Surface(Modifier.fillMaxSize(),color=Color(0xFF0B1220)) {
     Box(Modifier.fillMaxSize(),contentAlignment=androidx.compose.ui.Alignment.Center) {
      Column(horizontalAlignment=androidx.compose.ui.Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(12.dp)) {
-      Image(painter=painterResource(id=R.drawable.rudraja_logo),contentDescription="RUDRAJA original logo",modifier=Modifier.width(156.dp).height(222.dp),contentScale=ContentScale.Fit)
+      Image(painter=painterResource(id=R.drawable.rudraja_logo),contentDescription="RUDRAJA original logo",modifier=Modifier.width(240.dp).height(86.dp),contentScale=ContentScale.Fit)
       Text("YOUR JOURNEY WITHIN",color=Color(0xFFE9C47A),fontSize=10.sp,fontWeight=FontWeight.SemiBold,letterSpacing=2.sp)
       CircularProgressIndicator(color=Color(0xFFE9C47A),strokeWidth=2.dp,modifier=Modifier.size(22.dp))
      }
