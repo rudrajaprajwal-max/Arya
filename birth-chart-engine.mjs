@@ -70,15 +70,22 @@ export function wholeSignHouseNumber(planetLongitude, ascendantLongitude) {
 function housePositions(longitude, ascendant) {
   return wholeSignHouseNumber(longitude, ascendant);
 }
-function houseByCusps(longitude, cusps) {
+export function placidusHouseNumber(longitude, cusps) {
+  if (!Number.isFinite(longitude)) throw new Error('Planet longitude must be finite.');
+  if (!cusps || typeof cusps !== 'object') throw new Error('12 Placidus cusps are required.');
+  const values = [];
   for (let i = 1; i <= 12; i++) {
-    const start = norm(cusps[i]);
-    const end = norm(cusps[i === 12 ? 1 : i + 1]);
-    const span = norm(end - start);
-    const offset = norm(longitude - start);
-    if (offset < span || (span === 0 && offset === 0)) return i;
+    const value = Number(cusps[i]);
+    if (!Number.isFinite(value)) throw new Error('Placidus cusp ' + i + ' must be finite.');
+    values.push(norm(value));
   }
-  return null;
+  const spans = values.map((start, index) => norm(values[(index + 1) % 12] - start));
+  if (spans.some(span => span <= 1e-10)) throw new Error('Placidus cusps must define 12 positive intervals.');
+  for (let i = 0; i < 12; i++) {
+    const offset = norm(norm(longitude) - values[i]);
+    if (offset < spans[i]) return i + 1;
+  }
+  throw new Error('Planet longitude did not resolve to a Placidus cusp interval.');
 }
 
 export function calculateBirthChart(input) {
@@ -129,7 +136,7 @@ export function calculateBirthChart(input) {
     julianDayUT: round(jd), ayanamsha: ayanamshaKey, ayanamshaDegrees: round(ayanamsha),
     nodeMode, houseSystem: houseKey, ascendant: ascData, midheaven: mcData,
     planets, houseCusps: cusps,
-    planetHouse: Object.fromEntries(Object.entries(planets).map(([name,p])=>[name, system === 'KP' ? houseByCusps(p.longitude, cusps) : housePositions(p.longitude,asc)])),
+    planetHouse: Object.fromEntries(Object.entries(planets).map(([name,p])=>[name, system === 'KP' ? placidusHouseNumber(p.longitude, cusps) : housePositions(p.longitude,asc)])),
     notes: ['Longitude positions are geocentric apparent ecliptic positions from Swiss Ephemeris.', 'House cusps are calculated in the selected house system and shifted by the selected sidereal ayanamsha.', 'House placement labels use whole-sign counting from the sidereal Ascendant; KP house occupation must use the actual Placidus cusp intervals.']
   };
   if (system === 'KP') {
