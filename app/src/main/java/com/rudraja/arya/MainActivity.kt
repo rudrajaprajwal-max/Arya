@@ -719,8 +719,8 @@ private fun PinGate(content: @Composable () -> Unit) {
     var pin by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("Create a 6-digit PIN to protect RUDRAJA AI.") }
-    var attempts by remember { mutableIntStateOf(0) }
-    var lockedUntil by remember { mutableLongStateOf(0L) }
+    var attempts by remember { mutableIntStateOf(prefs.getInt("pin_failed_attempts", 0)) }
+    var lockedUntilEpoch by remember { mutableLongStateOf(prefs.getLong("pin_locked_until_epoch", 0L)) }
     var tick by remember { mutableIntStateOf(0) }
 
     // Re-lock the local workspace when the app leaves the foreground.
@@ -748,7 +748,7 @@ private fun PinGate(content: @Composable () -> Unit) {
     }
 
     val isSetup = !configured
-    val remaining = ((lockedUntil - android.os.SystemClock.elapsedRealtime()).coerceAtLeast(0L) / 1000L).toInt()
+    val remaining = ((lockedUntilEpoch - System.currentTimeMillis()).coerceAtLeast(0L) / 1000L).toInt()
     MaterialTheme(colorScheme = darkColorScheme(
         primary = Color(0xFFE5C98E),
         secondary = Color(0xFF83CFC0),
@@ -807,8 +807,8 @@ private fun PinGate(content: @Composable () -> Unit) {
                             confirm = ""
                         }
                     } else {
-                        val now = android.os.SystemClock.elapsedRealtime()
-                        if (now < lockedUntil) {
+                        val now = System.currentTimeMillis()
+                        if (now < lockedUntilEpoch) {
                             message = "Too many attempts. Wait ${remaining.coerceAtLeast(1)} seconds."
                         } else {
                             val salt = Base64.decode(prefs.getString("pin_salt", ""), Base64.NO_WRAP)
@@ -817,15 +817,20 @@ private fun PinGate(content: @Composable () -> Unit) {
                             if (java.security.MessageDigest.isEqual(expected, actual)) {
                                 unlocked = true
                                 attempts = 0
+                                lockedUntilEpoch = 0L
+                                prefs.edit().remove("pin_failed_attempts").remove("pin_locked_until_epoch").apply()
                                 pin = ""
                             } else {
                                 attempts++
                                 pin = ""
                                 if (attempts >= 5) {
-                                    lockedUntil = now + 30_000L
+                                    lockedUntilEpoch = now + 30_000L
                                     attempts = 0
+                                    prefs.edit().putInt("pin_failed_attempts", 0)
+                                        .putLong("pin_locked_until_epoch", lockedUntilEpoch).apply()
                                     message = "5 incorrect attempts. Access paused for 30 seconds."
                                 } else {
+                                    prefs.edit().putInt("pin_failed_attempts", attempts).apply()
                                     message = "Incorrect PIN. ${5 - attempts} attempts before a short lock."
                                 }
                             }
@@ -838,8 +843,8 @@ private fun PinGate(content: @Composable () -> Unit) {
             if (remaining > 0) {
                 Spacer(Modifier.height(8.dp))
                 Text("Try again in $remaining seconds", color = Color(0xFFE5C98E))
-                LaunchedEffect(lockedUntil) {
-                    while (android.os.SystemClock.elapsedRealtime() < lockedUntil) {
+                LaunchedEffect(lockedUntilEpoch) {
+                    while (System.currentTimeMillis() < lockedUntilEpoch) {
                         kotlinx.coroutines.delay(500)
                         tick++
                     }
