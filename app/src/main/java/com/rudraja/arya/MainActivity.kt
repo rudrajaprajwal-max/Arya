@@ -1004,6 +1004,7 @@ private fun PinGate(content: @Composable () -> Unit) {
                             prefs.edit()
                                 .putString("pin_salt", Base64.encodeToString(salt, Base64.NO_WRAP))
                                 .putString("pin_hash", Base64.encodeToString(hash, Base64.NO_WRAP))
+                                .putInt("pin_hash_iterations", 210_000)
                                 .apply()
                             configured = true
                             unlocked = true
@@ -1017,26 +1018,42 @@ private fun PinGate(content: @Composable () -> Unit) {
                         } else {
                             val salt = Base64.decode(prefs.getString("pin_salt", ""), Base64.NO_WRAP)
                             val expected = Base64.decode(prefs.getString("pin_hash", ""), Base64.NO_WRAP)
-                            val actual = pinHash(pin, salt)
+                            val storedIterations = prefs.getInt("pin_hash_iterations", 120_000)
+                            val actual = pinHash(pin, salt, storedIterations)
                             if (java.security.MessageDigest.isEqual(expected, actual)) {
+                                // Upgrade legacy PIN hashes only after a successful verification.
+                                if (storedIterations < 210_000) {
+                                    val upgraded = pinHash(pin, salt, 210_000)
+                                    prefs.edit().putString("pin_hash", Base64.encodeToString(upgraded, Base64.NO_WRAP))
+                                        .putInt("pin_hash_iterations", 210_000).apply()
+                                    upgraded.fill(0)
+                                }
                                 unlocked = true
                                 attempts = 0
                                 lockedUntilEpoch = 0L
                                 prefs.edit().remove("pin_failed_attempts").remove("pin_locked_until_epoch").apply()
                                 pin = ""
+                                actual.fill(0)
                             } else {
                                 attempts++
                                 pin = ""
                                 if (attempts >= 5) {
-                                    lockedUntilEpoch = now + 30_000L
-                                    attempts = 0
-                                    prefs.edit().putInt("pin_failed_attempts", 0)
+                                    val lockSeconds = when {
+                                        attempts >= 25 -> 3600L
+                                        attempts >= 20 -> 900L
+                                        attempts >= 15 -> 300L
+                                        attempts >= 10 -> 60L
+                                        else -> 30L
+                                    }
+                                    lockedUntilEpoch = now + lockSeconds * 1000L
+                                    prefs.edit().putInt("pin_failed_attempts", attempts)
                                         .putLong("pin_locked_until_epoch", lockedUntilEpoch).apply()
-                                    message = "5 incorrect attempts. Access paused for 30 seconds."
+                                    message = "Too many incorrect attempts. Access paused for ${lockSeconds} seconds."
                                 } else {
                                     prefs.edit().putInt("pin_failed_attempts", attempts).apply()
                                     message = "Incorrect PIN. ${5 - attempts} attempts before a short lock."
                                 }
+                                actual.fill(0)
                             }
                         }
                     }
@@ -1064,8 +1081,9 @@ private fun PinGate(content: @Composable () -> Unit) {
     }
 }
 
-private fun pinHash(pin: String, salt: ByteArray): ByteArray {
-    val spec = PBEKeySpec(pin.toCharArray(), salt, 120_000, 256)
+private fun pinHash(pin: String, salt: ByteArray, iterations: Int = 210_000): ByteArray {
+    require(iterations in 120_000..500_000) { "Unsupported PIN hash iteration count." }
+    val spec = PBEKeySpec(pin.toCharArray(), salt, iterations, 256)
     return try {
         SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
     } finally {
