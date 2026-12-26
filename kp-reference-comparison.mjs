@@ -53,6 +53,14 @@ function comparePointMap(kind, localMap = {}, referenceMap = {}, toleranceArcsec
     const missingLordFields = LORD_FIELDS.filter(field =>
       local[field] === undefined || reference[field] === undefined
     );
+    const categoryFields = kind === "planets" ? ["house"] : [];
+    const categoricalDifferences = categoryFields.filter(field =>
+      local[field] !== undefined && reference[field] !== undefined &&
+      local[field] !== reference[field]
+    ).map(field => ({ field, local: local[field], reference: reference[field] }));
+    const missingCategoricalFields = categoryFields.filter(field =>
+      local[field] === undefined || reference[field] === undefined
+    );
     return {
       name,
       localLongitude: Number(local.longitude),
@@ -61,8 +69,11 @@ function comparePointMap(kind, localMap = {}, referenceMap = {}, toleranceArcsec
       withinTolerance: deltaArcseconds <= toleranceArcseconds,
       lordDifferences,
       missingLordFields,
+      categoricalDifferences,
+      missingCategoricalFields,
       status: deltaArcseconds <= toleranceArcseconds && lordDifferences.length === 0 &&
-        missingLordFields.length === 0 ? "MATCH" : "MISMATCH"
+        missingLordFields.length === 0 && categoricalDifferences.length === 0 &&
+        missingCategoricalFields.length === 0 ? "MATCH" : "MISMATCH"
     };
   });
   return {
