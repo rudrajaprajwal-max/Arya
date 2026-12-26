@@ -101,3 +101,10 @@ test("Golden Chart comparator rejects invalid tolerance and missing snapshots", 
     referenceName: "TARA", local: null, reference: snapshot()
   }), /snapshots/);
 });
+
+
+test("Golden Chart comparator requires an explicit tolerance instead of silently choosing one", () => {
+  assert.throws(() => compareKPGoldenChart({
+    referenceName: "TARA", local: snapshot(), reference: snapshot()
+  }), /toleranceArcseconds/);
+});
