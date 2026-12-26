@@ -49,7 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 
-class MainActivity : ComponentActivity() { override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { SplashGate { ConsentGate { PinGate { AryaRecordsApp() } } } } } }
+class MainActivity : ComponentActivity() { override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { SplashGate { ConsentGate { AryaRecordsApp() } } } } }
 
 @Composable private fun SplashGate(content: @Composable () -> Unit) {
  var ready by remember { mutableStateOf(false) }
