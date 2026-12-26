@@ -1360,10 +1360,11 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
  var chartText by remember { mutableStateOf("") }
  var chartError by remember { mutableStateOf("") }
  var chartBusy by remember { mutableStateOf(false) }
- var selectedProfileName by remember { mutableStateOf("") }
+ var selectedProfileId by remember { mutableStateOf<Long?>(null) }
  val scope = rememberCoroutineScope()
- val profiles=remember(refresh){db.rows("birth_profiles")}
- val selectedProfile=profiles.firstOrNull { it.getOrElse(0){""}==selectedProfileName } ?: profiles.firstOrNull()
+ val profiles=remember(refresh){db.birthProfilesWithIds()}
+ val selectedProfile=profiles.firstOrNull { it.first==selectedProfileId } ?: profiles.firstOrNull()
+ val selectedProfileData=selectedProfile?.second
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding(),verticalArrangement=Arrangement.spacedBy(12.dp)) {
   Heading("ASTROLOGY INTELLIGENCE","Birth Profile Centre · জন্মতথ্য সংরক্ষণ")
   CosmicPanel("CREATE BIRTH PROFILE","প্রতিটি ব্যক্তির জন্য আলাদা জন্মতথ্য") {
@@ -1391,7 +1392,7 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
   CosmicPanel("SAVED BIRTH PROFILES","Local device storage · test data only until database encryption is implemented") {
    Text("Profiles saved: ${profiles.size}",color=Color(0xFF65DDF1),fontWeight=FontWeight.Bold)
    if(profiles.isEmpty()) Text("No birth profiles saved yet.",color=Color(0xFF9CB1C9),fontSize=11.sp)
-   profiles.forEach { row ->
+   profiles.forEach { (_,row) ->
     Column(Modifier.fillMaxWidth().padding(vertical=5.dp),verticalArrangement=Arrangement.spacedBy(3.dp)) {
      Text(row.getOrElse(0){""},color=Color.White,fontWeight=FontWeight.Bold)
      Text("${row.getOrElse(1){""}} · ${row.getOrElse(2){""}} · ${row.getOrElse(3){""}}, ${row.getOrElse(4){""}}",color=Color(0xFFB9CBE0),fontSize=11.sp)
@@ -1402,11 +1403,11 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
   }
   CosmicPanel("BIRTH CHART CALCULATOR","Swiss Ephemeris · Vedic") {
    Text("যে profile-এর chart তৈরি করতে চাও সেটি নির্বাচন করো। নির্বাচিত profile-এ valid Latitude ও Longitude থাকতে হবে।",color=Color(0xFFB9CBE0),fontSize=11.sp)
-   profiles.forEach { profile ->
-    FilterChip(selected=selectedProfile?.getOrElse(0){""}==profile.getOrElse(0){""},onClick={selectedProfileName=profile.getOrElse(0){""};chartText="";chartError=""},label={Text(profile.getOrElse(0){""},fontSize=10.sp)})
+   profiles.forEach { (profileId,profile) ->
+    FilterChip(selected=selectedProfile?.first==profileId,onClick={selectedProfileId=profileId;chartText="";chartError=""},label={Text("${profile.getOrElse(0){""}} · #$profileId",fontSize=10.sp)})
    }
-   Button(enabled=selectedProfile!=null && !chartBusy && selectedProfile?.getOrNull(6)?.toDoubleOrNull()!=null && selectedProfile?.getOrNull(7)?.toDoubleOrNull()!=null,onClick={
-    val p=selectedProfile ?: return@Button
+   Button(enabled=selectedProfileData!=null && !chartBusy && selectedProfileData.getOrNull(6)?.toDoubleOrNull()!=null && selectedProfileData.getOrNull(7)?.toDoubleOrNull()!=null,onClick={
+    val p=selectedProfileData ?: return@Button
     val date=p.getOrElse(1){""}; val time=p.getOrElse(2){""}; val tz=p.getOrElse(5){"Asia/Kolkata"}
     val lat=p.getOrElse(6){""}.toDoubleOrNull(); val lon=p.getOrElse(7){""}.toDoubleOrNull()
     if(lat==null || lon==null){chartError="এই profile-এ valid latitude/longitude নেই।";return@Button}
