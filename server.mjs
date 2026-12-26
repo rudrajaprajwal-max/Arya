@@ -60,7 +60,7 @@ app.post('/chat', async (req, res) => {
   try {
     const message = String(req.body?.message || '').trim();
     if (!message || message.length > 8000) return res.status(400).json({ error: 'Message is required (max 8000 characters).' });
-    const response = await client.responses.create({
+    const response = await getOpenAIClient().responses.create({
       model: process.env.OPENAI_MODEL || 'gpt-4.1-mini',
       instructions: `You are ARYA, a professional practice copilot for a practitioner whose core disciplines are KP (Krishnamurti Paddhati) astrology, Vedic astrology, and Pranic Healing, plus a personal business assistant. Reply in the user's language, especially Bengali.
 
