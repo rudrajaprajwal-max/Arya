@@ -145,19 +145,27 @@ export function deriveKPSignificators({ planets, planetHouse, cuspOwnership }) {
 
 
 /**
- * Published planet-chain Four-Step Theory (kept separate from the house-centric
- * A/B/C/D four-fold significator method above).
- *
- * Chain: planet -> its Star Lord -> its Sub Lord -> Star Lord of that Sub Lord.
- * House strength follows the published Four-Step Theory page:
- * - Step 1 and 3 use the planet's own-star/tenancy rule.
- * - Step 2 and 4 treat the agent as principal for its residence and for
- *   owned houses only when those owned houses are empty.
- *
- * Rahu/Ketu representation, conjunction agents and aspects are not inferred;
- * they require separately selected practitioner policies.
+ * Published planet-chain Four-Step Theory.
+ * Node and conjunction associations are opt-in, separately named policies.
+ * Rule reference: https://kpastrology.astrosage.com/kp-learning-home/related-systems/four-step-theory
  */
-export function deriveKPFourStepTheory({ planets, planetHouse, cuspOwnership }) {
+export const KP_FOUR_STEP_NODE_POLICIES = Object.freeze({
+  NONE: "none",
+  SIGN_LORD_AGENT: "sign_lord_agent"
+});
+export const KP_FOUR_STEP_CONJUNCTION_POLICIES = Object.freeze({
+  NONE: "none",
+  WITHIN_3_DEG_20_MIN: "within_3deg20"
+});
+export const KP_FOUR_STEP_CONJUNCTION_ORB_DEGREES = 3 + 20 / 60;
+
+export function deriveKPFourStepTheory({
+  planets,
+  planetHouse,
+  cuspOwnership,
+  nodePolicy = KP_FOUR_STEP_NODE_POLICIES.NONE,
+  conjunctionPolicy = KP_FOUR_STEP_CONJUNCTION_POLICIES.NONE
+}) {
   validateLongitudeMap(planets, "planets");
   if (!planetHouse || typeof planetHouse !== "object" || Array.isArray(planetHouse)) {
     throw new Error("planetHouse must map planet names to house numbers");
@@ -165,6 +173,13 @@ export function deriveKPFourStepTheory({ planets, planetHouse, cuspOwnership }) 
   if (!cuspOwnership || typeof cuspOwnership !== "object" || Array.isArray(cuspOwnership)) {
     throw new Error("cuspOwnership must map house numbers to owner planet names");
   }
+  if (!Object.values(KP_FOUR_STEP_NODE_POLICIES).includes(nodePolicy)) {
+    throw new Error("nodePolicy must be none or sign_lord_agent");
+  }
+  if (!Object.values(KP_FOUR_STEP_CONJUNCTION_POLICIES).includes(conjunctionPolicy)) {
+    throw new Error("conjunctionPolicy must be none or within_3deg20");
+  }
+
   const names = Object.keys(planets);
   for (const name of names) {
     if (!Number.isInteger(planetHouse[name]) || planetHouse[name] < 1 || planetHouse[name] > 12) {
@@ -195,8 +210,8 @@ export function deriveKPFourStepTheory({ planets, planetHouse, cuspOwnership }) 
   function ownRule(agent) {
     const residence = planetHouse[agent];
     const isInOwnStar = kpPlanets[agent].starLord === agent;
-    const hasNoPlanetInItsStar = inStarsOf(agent).every(name => name === agent);
-    const residencePrimary = isInOwnStar || hasNoPlanetInItsStar;
+    const hasNoOtherPlanetInItsStar = inStarsOf(agent).every(name => name === agent);
+    const residencePrimary = isInOwnStar || hasNoOtherPlanetInItsStar;
     const primary = residencePrimary ? [residence] : [];
     const secondary = residencePrimary ? [] : [residence];
     for (const house of owned[agent]) {
@@ -204,19 +219,41 @@ export function deriveKPFourStepTheory({ planets, planetHouse, cuspOwnership }) 
       else secondary.push(house);
     }
     const primarySet = new Set(primary);
-    return { primary: [...primarySet], secondary: [...new Set(secondary)].filter(house => !primarySet.has(house)) };
+    return {
+      primary: [...primarySet],
+      secondary: [...new Set(secondary)].filter(house => !primarySet.has(house))
+    };
   }
 
   function starLordRule(agent) {
-    const residence = planetHouse[agent];
-    const primary = [residence];
+    const primary = [planetHouse[agent]];
     const secondary = [];
     for (const house of owned[agent]) {
       if (emptyHouses.has(house)) primary.push(house);
       else secondary.push(house);
     }
     const primarySet = new Set(primary);
-    return { primary: [...primarySet], secondary: [...new Set(secondary)].filter(house => !primarySet.has(house)) };
+    return {
+      primary: [...primarySet],
+      secondary: [...new Set(secondary)].filter(house => !primarySet.has(house))
+    };
+  }
+
+  function conjunctionAgents(agent) {
+    if (conjunctionPolicy === KP_FOUR_STEP_CONJUNCTION_POLICIES.NONE) return [];
+    const longitude = Number(planets[agent]);
+    return names.filter(other => {
+      if (other === agent) return false;
+      const delta = Math.abs(((Number(planets[other]) - longitude + 540) % 360) - 180);
+      return delta <= KP_FOUR_STEP_CONJUNCTION_ORB_DEGREES + 1e-10;
+    });
+  }
+
+  function nodeAgents(agent) {
+    if (nodePolicy !== KP_FOUR_STEP_NODE_POLICIES.SIGN_LORD_AGENT) return [];
+    if (agent !== "Rahu" && agent !== "Ketu") return [];
+    const signLord = kpPlanets[agent].signLord;
+    return names.includes(signLord) && signLord !== agent ? [signLord] : [];
   }
 
   const results = {};
@@ -227,21 +264,39 @@ export function deriveKPFourStepTheory({ planets, planetHouse, cuspOwnership }) 
     if (!names.includes(starLord) || !names.includes(subLord) || !names.includes(subLordStarLord)) {
       throw new Error("Four-Step chain requires supplied longitudes for every planet, star lord, sub lord and sub-lord star lord");
     }
-    const agents = [planet, starLord, subLord, subLordStarLord];
+    const chainAgents = [planet, starLord, subLord, subLordStarLord];
     const rules = [ownRule, starLordRule, ownRule, starLordRule];
-    const steps = agents.map((agent, index) => ({
-      step: index + 1,
-      role: ["PLANET", "STAR_LORD", "SUB_LORD", "STAR_LORD_OF_SUB_LORD"][index],
-      agent,
-      primaryHouses: rules[index](agent).primary,
-      secondaryHouses: rules[index](agent).secondary
-    }));
+    const steps = chainAgents.map((agent, index) => {
+      const associated = [...new Set([
+        ...nodeAgents(agent),
+        ...conjunctionAgents(agent)
+      ])].filter(name => name !== agent);
+      const allAgents = [agent, ...associated];
+      const primary = new Set();
+      const secondary = new Set();
+      for (const currentAgent of allAgents) {
+        const strength = rules[index](currentAgent);
+        strength.primary.forEach(house => primary.add(house));
+        strength.secondary.forEach(house => secondary.add(house));
+      }
+      secondary.forEach(house => { if (primary.has(house)) secondary.delete(house); });
+      return {
+        step: index + 1,
+        role: ["PLANET", "STAR_LORD", "SUB_LORD", "STAR_LORD_OF_SUB_LORD"][index],
+        agent,
+        associatedAgents: associated,
+        primaryHouses: [...primary].sort((a, b) => a - b),
+        secondaryHouses: [...secondary].sort((a, b) => a - b)
+      };
+    });
     results[planet] = {
       planet,
       chain: { planet, starLord, subLord, starLordOfSubLord: subLordStarLord },
       steps,
       primaryHouses: [...new Set(steps.flatMap(step => step.primaryHouses))].sort((a, b) => a - b),
-      secondaryHouses: [...new Set(steps.flatMap(step => step.secondaryHouses))].sort((a, b) => a - b)
+      secondaryHouses: [...new Set(steps.flatMap(step => step.secondaryHouses))]
+        .filter(house => !steps.some(step => step.primaryHouses.includes(house)))
+        .sort((a, b) => a - b)
     };
   }
   return {
@@ -249,8 +304,12 @@ export function deriveKPFourStepTheory({ planets, planetHouse, cuspOwnership }) 
     method: "PUBLISHED_PLANET_CHAIN_FOUR_STEP_THEORY",
     calculationStatus: "FOUR_STEP_THEORY_DERIVED_FROM_SUPPLIED_CHART_DATA",
     sourceRuleProfile: "AstroSage/Sunil Gondhalekar published Four Step Theory",
-    nodePolicy: "NOT_APPLIED_REQUIRES_PRACTITIONER_PROFILE",
-    conjunctionPolicy: "NOT_APPLIED",
+    sourceUrl: "https://kpastrology.astrosage.com/kp-learning-home/related-systems/four-step-theory",
+    nodePolicy,
+    conjunctionPolicy,
+    conjunctionOrbDegrees: conjunctionPolicy === KP_FOUR_STEP_CONJUNCTION_POLICIES.NONE
+      ? null : KP_FOUR_STEP_CONJUNCTION_ORB_DEGREES,
+    practitionerApproval: "PENDING",
     houses: results
   };
 }
