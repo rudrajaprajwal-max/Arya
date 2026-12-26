@@ -98,7 +98,7 @@ test('four-step KP significator derivation rejects missing house mappings and ow
 import { deriveKPFourStepTheory } from './astrology-engine.mjs';
 
 test('published KP Four-Step Theory returns the distinct planet-Star-Sub-Sub-Star chain', () => {
-  const planets = { P: 16, Venus: 13.4, Sun: 40 };
+  const planets = { P: 16, Venus: 13.4, Sun: 35 };
   const planetHouse = { P: 1, Venus: 2, Sun: 3 };
   const cuspOwnership = {
     1: 'P', 2: 'Venus', 3: 'Sun', 4: 'P', 5: 'Venus', 6: 'Sun',
@@ -123,7 +123,7 @@ test('published KP Four-Step Theory returns the distinct planet-Star-Sub-Sub-Sta
 
 test('published KP Four-Step Theory keeps its planet chain separate from house-centric four-fold output', () => {
   const input = {
-    planets: { P: 16, Venus: 13.4, Sun: 40 },
+    planets: { P: 16, Venus: 13.4, Sun: 35 },
     planetHouse: { P: 1, Venus: 2, Sun: 3 },
     cuspOwnership: {
       1: 'P', 2: 'Venus', 3: 'Sun', 4: 'P', 5: 'Venus', 6: 'Sun',
