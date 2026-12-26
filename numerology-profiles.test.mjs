@@ -17,3 +17,17 @@ test('Kabbalah profile distinguishes separate gematria methods',()=>{
  const p=NUMEROLOGY_PROFILES.kabbalah;
  assert.ok(p.conventions.some(x=>x.includes('separate selectable method')));
 });
+
+test('partially implemented profiles expose exact scope and pending interpretation',()=>{
+ const ank=NUMEROLOGY_PROFILES.indian_vedic;
+ assert.equal(ank.status,'partially-implemented');
+ assert.ok(ank.calculation.includes('Mulank from birth day'));
+ assert.ok(ank.pending.includes('lineage-specific planetary associations'));
+ const lo=NUMEROLOGY_PROFILES.lo_shu;
+ assert.equal(lo.status,'partially-implemented');
+ assert.ok(lo.pending.includes('lineage-specific pattern interpretation'));
+ const gem=NUMEROLOGY_PROFILES.kabbalah;
+ assert.equal(gem.status,'partially-implemented');
+ assert.ok(gem.calculation.includes('standard Hebrew letter-value sum'));
+ assert.ok(gem.pending.includes('atbash'));
+});
