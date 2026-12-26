@@ -133,7 +133,7 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
  var tab by remember{mutableStateOf("Command Centre")}
  var refresh by remember{mutableIntStateOf(0)}
  val nav=listOf("Command Centre","AI","Practice Desk","Client Intelligence","Leads","Astrology","Journey Nexus","Appointments","Session Studio","Finance","Simulation","Analytics","Automation Centre","Vault","Security Centre")
- val isWide=androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp>=760
+ val isWide=androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp>=600
  val drawerState=rememberDrawerState(initialValue=DrawerValue.Closed)
  val scope=rememberCoroutineScope()
  MaterialTheme(colorScheme=darkColorScheme(primary=Color(0xFFE9C47A),secondary=Color(0xFF55D6D0),background=Color(0xFF0B1220),surface=Color(0xFF111D30))) {
@@ -175,7 +175,7 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
     )
    }) { p ->
     BoxWithConstraints(Modifier.fillMaxSize().padding(p)) {
-     val wide=maxWidth>=760.dp
+     val wide=maxWidth>=600.dp
      Row(Modifier.fillMaxSize()) {
       if(wide) Column(Modifier.width(224.dp).fillMaxHeight().padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
        Text("WORKSPACE",Modifier.padding(start=10.dp,bottom=5.dp),color=Color(0xFF55D6D0),fontSize=9.sp,letterSpacing=1.8.sp,fontWeight=FontWeight.Bold)
