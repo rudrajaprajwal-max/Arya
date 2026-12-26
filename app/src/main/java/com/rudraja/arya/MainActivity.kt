@@ -47,6 +47,7 @@ import androidx.compose.foundation.background
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.font.FontWeight
 
 class MainActivity : ComponentActivity() { override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { SplashGate { ConsentGate { AryaRecordsApp() } } } } }
@@ -1988,7 +1989,7 @@ private fun AgentProviderSetupPage() {
         Text(if (configured) "Credential saved on this device" else "Provider not configured", color = if (configured) Color(0xFF55D6D0) else Color(0xFFFFC86B), fontWeight = FontWeight.SemiBold)
         OutlinedTextField(endpoint, { endpoint = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Provider base URL (HTTPS)") }, singleLine = true)
         OutlinedTextField(model, { model = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Model ID") }, singleLine = true)
-        OutlinedTextField(apiKey, { apiKey = it }, modifier = Modifier.fillMaxWidth(), label = { Text("API Key (input only; never displayed)") }, singleLine = true)
+        OutlinedTextField(apiKey, { apiKey = it }, modifier = Modifier.fillMaxWidth(), label = { Text("API Key") }, visualTransformation = PasswordVisualTransformation(), singleLine = true)
         Button(
             onClick = {
                 try {
@@ -2040,7 +2041,7 @@ private fun AgentProviderSetupPage() {
         Text(if (githubConfigured) "GitHub Actions token encrypted on this device" else "GitHub Actions token not configured",
             color = if (githubConfigured) Color(0xFF55D6D0) else Color(0xFFFFC86B), fontSize = 11.sp)
         OutlinedTextField(githubToken, { githubToken = it }, modifier = Modifier.fillMaxWidth(),
-            label = { Text("Fine-grained GitHub token · never displayed") }, singleLine = true)
+            label = { Text("Fine-grained GitHub token") }, visualTransformation = PasswordVisualTransformation(), singleLine = true)
         Button(enabled = githubToken.isNotBlank(), onClick = {
             try {
                 config.saveGitHubToken(githubToken)
