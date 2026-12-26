@@ -1212,7 +1212,7 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
  var chartBusy by remember { mutableStateOf(false) }
  val scope = rememberCoroutineScope()
  val profiles=remember(refresh){db.rows("birth_profiles")}
- Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding(),verticalArrangement=Arrangement.spacedBy(12.dp)) {
   Heading("ASTROLOGY INTELLIGENCE","Birth Profile Centre · জন্মতথ্য সংরক্ষণ")
   CosmicPanel("CREATE BIRTH PROFILE","প্রতিটি ব্যক্তির জন্য আলাদা জন্মতথ্য") {
    F("Full name *",name){name=it}
