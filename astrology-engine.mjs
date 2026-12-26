@@ -214,7 +214,8 @@ export function deriveKPFourStepTheory({ planets, planetHouse, cuspOwnership }) 
       if (emptyHouses.has(house)) primary.push(house);
       else secondary.push(house);
     }
-    return { primary: [...new Set(primary)], secondary: [...new Set(secondary)] };
+    const primarySet = new Set(primary);
+    return { primary: [...primarySet], secondary: [...new Set(secondary)].filter(house => !primarySet.has(house)) };
   }
 
   const results = {};
