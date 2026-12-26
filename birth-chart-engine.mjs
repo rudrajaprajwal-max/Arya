@@ -94,7 +94,9 @@ export function calculateBirthChart(input) {
   if (!['KP', 'VEDIC'].includes(system)) throw new Error('system must be KP or VEDIC.');
   const ayanamshaKey = input.ayanamsha || (system === 'KP' ? 'krishnamurti' : 'lahiri');
   if (!AYANAMSHAS[ayanamshaKey]) throw new Error('Unsupported ayanamsha. Choose lahiri, krishnamurti or raman.');
-  const nodeMode = input.nodeMode || 'mean';
+  // TARA's published KP chart profile uses the true node. Keep Vedic default mean-node,
+  // while allowing an explicit nodeMode override for reproducible cross-source comparisons.
+  const nodeMode = input.nodeMode || (system === 'KP' ? 'true' : 'mean');
   if (!NODE_MODES[nodeMode]) throw new Error('nodeMode must be mean or true');
   const houseKey = system === 'KP' ? (input.houseSystem || 'placidus') : (input.houseSystem || 'whole_sign');
   if (!HOUSE_SYSTEMS[houseKey]) throw new Error('Unsupported houseSystem.');
