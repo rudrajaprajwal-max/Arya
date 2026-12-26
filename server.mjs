@@ -12,6 +12,7 @@ import { getNumerologyProfiles } from './numerology-profiles.mjs';
 import { calculateIndianAnkJyotish, calculateLoShu, calculateHebrewGematria } from './numerology-extended-engine.mjs';
 import { deriveParashariGrahaDrishti, deriveJaiminiRashiDrishti, deriveJaiminiCharaKarakas } from './parashari-jaimini-engine.mjs';
 import { getIndianReportLanguages, resolveIndianReportLanguage } from './report-languages.mjs';
+import { getAgentOrganisation, validateAgentTaskRequest } from './agent-organisation.mjs';
 
 const app = express();
 app.use(helmet());
@@ -30,6 +31,8 @@ function getOpenAIClient() {
 
 app.get('/health', (_req, res) => res.json({ ok: true, service: 'ARYA AI backend' }));
 app.get('/v1/modules', (_req, res) => res.json({ modules: BRAIN_MODULES }));
+app.get('/v1/agents/organisation', (_req, res) => res.json(getAgentOrganisation()));
+app.post('/v1/agents/tasks/validate', (req, res) => { const result = validateAgentTaskRequest(req.body || {}); if (!result.ok) return res.status(400).json({ error: result.error }); res.status(202).json({ task: result.task, message: 'Validated task request only; no agent has been assigned or executed.' }); });
 app.get('/v1/reports/languages', (_req, res) => res.json({ languages: getIndianReportLanguages(), count: getIndianReportLanguages().length }));
 app.post('/v1/reports/language/resolve', (req, res) => { try { res.json({ language: resolveIndianReportLanguage(req.body?.language) }); } catch (error) { res.status(400).json({ error: error.message }); } });
 app.get('/v1/numerology/profiles', (_req, res) => res.json({ profiles: getNumerologyProfiles() }));
