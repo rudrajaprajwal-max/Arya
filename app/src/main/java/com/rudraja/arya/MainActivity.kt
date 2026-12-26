@@ -71,7 +71,7 @@ class MainActivity : ComponentActivity() { override fun onCreate(savedInstanceSt
  }
 }
 
-private class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appContext,"arya_records.db",null,4) {
+private class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appContext,"arya_records.db",null,5) {
  fun restoreEncryptedBackup(bytes: ByteArray, passphrase: String) {
   val magic="RUDRAJA-BACKUP-1".toByteArray(Charsets.US_ASCII)
   require(bytes.size>magic.size+28 && bytes.copyOfRange(0,magic.size).contentEquals(magic)) { "Not a RUDRAJA encrypted backup." }
@@ -108,10 +108,14 @@ private class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appCo
   db.execSQL("CREATE TABLE transactions(id INTEGER PRIMARY KEY AUTOINCREMENT,kind TEXT,category TEXT,amount REAL,date TEXT,notes TEXT)")
   db.execSQL("CREATE TABLE journey_sessions(id INTEGER PRIMARY KEY AUTOINCREMENT,client TEXT NOT NULL,journey_id TEXT,category TEXT NOT NULL,service TEXT NOT NULL,practitioner TEXT,date TEXT,time TEXT,timezone TEXT,duration_minutes INTEGER,mode TEXT,fee REAL,status TEXT,booking_ack INTEGER,objective TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
   db.execSQL("CREATE TABLE birth_profiles(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,dob TEXT NOT NULL,birth_time TEXT NOT NULL,place TEXT NOT NULL,country TEXT NOT NULL,timezone TEXT NOT NULL,latitude TEXT,longitude TEXT,time_accuracy TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
+  db.execSQL("CREATE TABLE healing_notes(id INTEGER PRIMARY KEY AUTOINCREMENT,client TEXT NOT NULL,session_date TEXT,focus TEXT NOT NULL,goal TEXT,consent INTEGER NOT NULL DEFAULT 0,notes TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
+  db.execSQL("CREATE TABLE future_scenarios(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,monthly_revenue REAL NOT NULL,monthly_expenses REAL NOT NULL,monthly_growth REAL NOT NULL,months INTEGER NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
  }
  override fun onUpgrade(db:SQLiteDatabase,o:Int,n:Int) {
   if(o<2) db.execSQL("CREATE TABLE IF NOT EXISTS journey_sessions(id INTEGER PRIMARY KEY AUTOINCREMENT,client TEXT NOT NULL,journey_id TEXT,category TEXT NOT NULL,service TEXT NOT NULL,practitioner TEXT,date TEXT,time TEXT,timezone TEXT,duration_minutes INTEGER,mode TEXT,fee REAL,status TEXT,booking_ack INTEGER,objective TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
   if(o<3) db.execSQL("CREATE TABLE IF NOT EXISTS birth_profiles(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,dob TEXT NOT NULL,birth_time TEXT NOT NULL,place TEXT NOT NULL,country TEXT NOT NULL,timezone TEXT NOT NULL,latitude TEXT,longitude TEXT,time_accuracy TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
+  if(o<4) db.execSQL("CREATE TABLE IF NOT EXISTS healing_notes(id INTEGER PRIMARY KEY AUTOINCREMENT,client TEXT NOT NULL,session_date TEXT,focus TEXT NOT NULL,goal TEXT,consent INTEGER NOT NULL DEFAULT 0,notes TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
+  if(o<5) db.execSQL("CREATE TABLE IF NOT EXISTS future_scenarios(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,monthly_revenue REAL NOT NULL,monthly_expenses REAL NOT NULL,monthly_growth REAL NOT NULL,months INTEGER NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
  }
  fun add(table:String,v:ContentValues)=writableDatabase.insert(table,null,v)
  fun rows(table:String):List<List<String>> { val c=readableDatabase.rawQuery("SELECT * FROM $table ORDER BY id DESC",null);val a=mutableListOf<List<String>>();c.use { while(it.moveToNext()) a.add((1 until it.columnCount).map { i->it.getString(i)?:"" }) };return a }
@@ -151,7 +155,7 @@ private class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appCo
        "Session Sphere" -> AppointmentPage(db){refresh++}
        "Wealth Engine" -> FinancePage(db){refresh++}
        "Healing Matrix" -> HealingMatrixPage(db){refresh++}
-       "Future Simulator" -> CosmicModulePage("Future Simulator","Scenario exploration engine","Compare possible business pathways; every forecast is labelled as a scenario, never a guarantee.",listOf("Income scenario planner","Capacity and time model","Decision comparison"))
+       "Future Simulator" -> FutureSimulatorPage(db){refresh++}
        "Knowledge Nexus" -> CosmicModulePage("Knowledge Nexus","Connected knowledge workspace","Organise approved knowledge, reference material and explainable AI insights.",listOf("Knowledge library","Evidence-linked insights","Cross-topic connections"))
        else -> SecurityBackupCentre(db)
       }
@@ -1184,6 +1188,56 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
   }
   CosmicPanel("SAFETY & BOUNDARIES") {
    Text("RUDRAJA records practitioner-led wellbeing sessions only. It does not diagnose, treat or cure medical or mental-health conditions. Participants may decline note storage. Never delay professional care.",color=Color(0xFFFFC86B),fontSize=11.sp)
+  }
+ }
+}
+
+
+@Composable private fun FutureSimulatorPage(db:RecordsDb,changed:()->Unit) {
+ var title by remember { mutableStateOf("Base case") }
+ var revenue by remember { mutableStateOf("25000") }
+ var expenses by remember { mutableStateOf("15000") }
+ var growth by remember { mutableStateOf("3") }
+ var months by remember { mutableStateOf("12") }
+ var refresh by remember { mutableIntStateOf(0) }
+ val saved=remember(refresh){db.rows("future_scenarios")}
+ val r=revenue.toDoubleOrNull()?:0.0
+ val e=expenses.toDoubleOrNull()?:0.0
+ val g=(growth.toDoubleOrNull()?:0.0).coerceIn(-50.0,100.0)/100.0
+ val n=(months.toIntOrNull()?:12).coerceIn(1,60)
+ val projected=(1..n).fold(0.0){sum,m->sum+(r-e)*Math.pow(1.0+g,m.toDouble()-1.0)}
+ val endingRevenue=r*Math.pow(1.0+g,n.toDouble())
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+  Heading("FUTURE SIMULATOR","Business scenario planner · Not a prediction or guarantee")
+  CosmicPanel("CREATE A SCENARIO","নিজের অনুমান দিয়ে আয়-ব্যয়ের সম্ভাব্য হিসাব") {
+   F("Scenario name",title){title=it}
+   F("Starting monthly revenue ₹",revenue){revenue=it}
+   F("Monthly expenses ₹",expenses){expenses=it}
+   F("Assumed monthly revenue growth %",growth){growth=it}
+   F("Projection months (1–60)",months){months=it}
+   Text("Projection uses monthly revenue growth, fixed monthly expenses and assumes no taxes, debt, seasonality or one-off costs.",color=Color(0xFFFFC86B),fontSize=10.sp)
+   Button(enabled=title.isNotBlank()&&revenue.toDoubleOrNull()!=null&&expenses.toDoubleOrNull()!=null&&growth.toDoubleOrNull()!=null&&months.toIntOrNull()!=null,onClick={
+    db.add("future_scenarios",ContentValues().apply {
+     put("title",title.trim());put("monthly_revenue",r);put("monthly_expenses",e);put("monthly_growth",growth.toDoubleOrNull()?:0.0);put("months",n)
+    })
+    refresh++;changed()
+   },modifier=Modifier.fillMaxWidth()){Text("SAVE SCENARIO")}
+  }
+  CosmicPanel("LIVE CALCULATION","Illustrative cash operating surplus before tax and financing") {
+   MetricTile("Monthly surplus", "₹%.0f".format(r-e),Color(0xFF83CFC0))
+   MetricTile("Revenue in month $n", "₹%.0f".format(endingRevenue),Color(0xFF65DDF1))
+   MetricTile("Cumulative projected surplus", "₹%.0f".format(projected),if(projected>=0)Color(0xFF83CFC0) else Color(0xFFFFB4A9))
+   Text("This is a mathematical scenario based entirely on entered assumptions. It is not financial advice, a forecast, or a promise of income.",color=Color(0xFFFFC86B),fontSize=10.sp)
+  }
+  CosmicPanel("SAVED SCENARIOS","Stored on this device") {
+   if(saved.isEmpty()) Text("No scenarios saved yet.",color=Color(0xFF9CB1C9),fontSize=11.sp)
+   saved.forEach { row ->
+    Column(verticalArrangement=Arrangement.spacedBy(3.dp)) {
+     Text(row.getOrElse(0){""},color=Color.White,fontWeight=FontWeight.Bold)
+     Text("Revenue ₹\${row.getOrElse(1){""}} · Expenses ₹\${row.getOrElse(2){""}} · Growth \${row.getOrElse(3){""}}% · \${row.getOrElse(4){""}} months",color=Color(0xFFB9CBE0),fontSize=10.sp)
+     HorizontalDivider(color=Color(0xFF28425D))
+    }
+   }
   }
  }
 }
