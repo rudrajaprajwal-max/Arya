@@ -215,7 +215,7 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
  var tab by remember{mutableStateOf("Command Centre")}
  var refresh by remember{mutableIntStateOf(0)}
  var reportChartJson by remember{mutableStateOf("")}
- val nav=listOf("Command Centre","AI Command Core","Multi-Agent Council","AI Workforce","Practice Desk","Client Intelligence","Leads","Astrology","Reports","Journey Nexus","Appointments","Session Studio","Finance","Simulation","Analytics","Automation Centre","Vault","Security Centre")
+ val nav=listOf("Command Centre","AI Command Core","Multi-Agent Council","AI Workforce","AI Provider Setup","Practice Desk","Client Intelligence","Leads","Astrology","Reports","Journey Nexus","Appointments","Session Studio","Finance","Simulation","Analytics","Automation Centre","Vault","Security Centre")
  val isWide=androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp>=840
  val drawerState=rememberDrawerState(initialValue=DrawerValue.Closed)
  val scope=rememberCoroutineScope()
@@ -270,6 +270,7 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
         "AI" , "AI Command Core" -> ChatPage()
         "Multi-Agent Council" -> MultiAgentCouncilPage({tab="Astrology"},{tab="Session Studio"},{tab="Finance"},{tab="Security Centre"})
         "AI Workforce" -> AIWorkforcePage()
+        "AI Provider Setup" -> AgentProviderSetupPage()
         "Practice Desk" -> PracticeDesk()
         "Client Intelligence" -> ClientPage(db){refresh++}
         "Leads" -> LeadsWorkspace(db){refresh++}
@@ -1961,4 +1962,49 @@ private data class CouncilAgent(val name:String,val subtitle:String,val status:S
   }
   Text("Council agents do not act autonomously on client records or external services. Each workspace opens its current app module; pending capabilities are labelled instead of simulated.",color=Color(0xFFFFC86B),fontSize=10.sp,lineHeight=15.sp)
  }
+}
+
+
+@Composable
+private fun AgentProviderSetupPage() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val config = remember { AgentProviderConfig(context) }
+    var endpoint by remember { mutableStateOf(config.baseUrl() ?: "https://api.openai.com") }
+    var model by remember { mutableStateOf(config.modelId() ?: "") }
+    var apiKey by remember { mutableStateOf("") }
+    var configured by remember { mutableStateOf(config.isConfigured()) }
+    var message by remember { mutableStateOf("") }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("RUDRAJA · AI PROVIDER CONNECTION", color = Color(0xFFE9C47A), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text("একটি বাস্তব AI Model Provider সংযোগ করলে Agent Runtime ব্যবহার করা যাবে। API Key এই ডিভাইসের Android Keystore দিয়ে encrypt করে রাখা হবে; GitHub-এ পাঠানো হবে না।", color = Color(0xFFB4C4D8), fontSize = 12.sp)
+        Text(if (configured) "Credential saved on this device" else "Provider not configured", color = if (configured) Color(0xFF55D6D0) else Color(0xFFFFC86B), fontWeight = FontWeight.SemiBold)
+        OutlinedTextField(endpoint, { endpoint = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Provider base URL (HTTPS)") }, singleLine = true)
+        OutlinedTextField(model, { model = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Model ID") }, singleLine = true)
+        OutlinedTextField(apiKey, { apiKey = it }, modifier = Modifier.fillMaxWidth(), label = { Text("API Key (input only; never displayed)") }, singleLine = true)
+        Button(
+            onClick = {
+                try {
+                    config.save(endpoint, model, apiKey)
+                    apiKey = ""
+                    configured = true
+                    message = "Credential encrypted and saved on this device. A provider request still needs to be tested."
+                } catch (error: Exception) {
+                    message = error.message ?: "Could not save provider configuration."
+                }
+            },
+            enabled = endpoint.startsWith("https://") && model.isNotBlank() && apiKey.isNotBlank(),
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("SAVE ENCRYPTED PROVIDER SETTINGS") }
+        OutlinedButton(onClick = {
+            config.clear()
+            apiKey = ""
+            configured = false
+            message = "Provider credentials cleared from this device."
+        }, modifier = Modifier.fillMaxWidth()) { Text("REMOVE PROVIDER CREDENTIALS") }
+        if (message.isNotBlank()) Text(message, color = Color(0xFFFFC86B), fontSize = 12.sp)
+        Text("Security note: this screen stores credentials locally using Android Keystore AES-GCM. It does not make agents active by itself. Provider connectivity, tool permissions and execution tests are separate acceptance checks.", color = Color(0xFF8EA9C8), fontSize = 11.sp)
+    }
 }
