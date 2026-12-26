@@ -141,3 +141,15 @@ PR #5–#8 draft অবস্থায়। Review, dependency order, tests ও ex
 - Rahu/Ketu representation, conjunction agent এবং aspect rules এখনও সক্রিয় নয়; output-এ policy `NOT_APPLIED` হিসেবে স্পষ্ট রাখা হয়েছে। Practitioner-selected policy ও review ছাড়া এগুলো অনুমান করে চালু হবে না।
 - Latest implementation commit: `be2d73a00ad91c7c152c9a2be94056c774cb0260`। Astrology engine tests run #143 সফল: 76/76 tests passed, 0 failed। ARYA CI run #148-এ backend tests সফল; Android debug APK build তখনও চলমান ছিল। Earlier failures থেকে syntax, chain-closure fixture এবং empty-house key normalization issue শনাক্ত করে সংশোধন করা হয়েছে।
 - এই implementation published theory-এর house-strength rules-এর software translation; এটি এখনও TARA/KP Workbench reference chart comparison বা practitioner-approved production prediction নয়।
+
+
+## ১২. KP Four-Step Node ও Conjunction Policy — ২৬ ডিসেম্বর ২০২৬
+- Published source audit: AstroSage/Sunil Gondhalekar Four-Step page অনুযায়ী Rahu/Ketu-র ক্ষেত্রেও একই চার-ধাপের নিয়ম প্রযোজ্য; পাশাপাশি তারা অবস্থানরত রাশির অধিপতির প্রতিনিধি হিসেবে কাজ করে। একই পৃষ্ঠায় conjunction agent-এর জন্য 3.33° উল্লেখ আছে, যা 3°20′-এর সমান।
+- `deriveKPFourStepTheory`-তে আলাদা selectable policy যোগ হয়েছে:
+  - Node: `none` (default/off), `sign_lord_agent` (node-এর নিজস্ব chain-এর পাশাপাশি sign lord agent)।
+  - Conjunction: `none` (default/off), `within_3deg20` (inclusive 3°20′ angular separation; 0°/360° wrap সমর্থিত)।
+- প্রতিটি step-এ মূল chain agent এবং `associatedAgents` আলাদা output হয়; primary/secondary house strengths merge ও deduplicate হয়। অজানা policy ID reject করা হয়।
+- KP birth-chart API-তে `kpNodePolicy` এবং `kpConjunctionPolicy` input দিয়ে policy নির্বাচন করা যায়। Default দুটিই off; output-এ `practitionerApproval: PENDING` থাকে।
+- Automated tests: node sign-lord agent on/off, 3°20′ exact boundary, orb-এর বাইরে, 0°/360° wrap, invalid policy এবং birth-chart integration।
+- Reference: https://kpastrology.astrosage.com/kp-learning-home/related-systems/four-step-theory (Four Step Theory, lines 46, 63)। TARA significator engine দেয় না; KP Workbench house-based four-level output দেয়, তাই এই দুই উৎসকে published planet-chain policy-এর সরাসরি authority হিসেবে ব্যবহার করা হবে না।
+- Commit `19942f3f4e6d6ea6b1923d592ffc17b1c090864b`-এর test run queued ছিল; CI pass না হওয়া পর্যন্ত এই policy-কে tested বলা হবে না। Node/conjunction policy এখনও practitioner-approved নয়।
