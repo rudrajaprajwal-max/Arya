@@ -213,7 +213,7 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
  var tab by remember{mutableStateOf("Command Centre")}
  var refresh by remember{mutableIntStateOf(0)}
  var reportChartJson by remember{mutableStateOf("")}
- val nav=listOf("Command Centre","AI","Practice Desk","Client Intelligence","Leads","Astrology","Reports","Journey Nexus","Appointments","Session Studio","Finance","Simulation","Analytics","Automation Centre","Vault","Security Centre")
+ val nav=listOf("Command Centre","AI Command Core","Multi-Agent Council","Practice Desk","Client Intelligence","Leads","Astrology","Reports","Journey Nexus","Appointments","Session Studio","Finance","Simulation","Analytics","Automation Centre","Vault","Security Centre")
  val isWide=androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp>=840
  val drawerState=rememberDrawerState(initialValue=DrawerValue.Closed)
  val scope=rememberCoroutineScope()
@@ -264,8 +264,9 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
       }
       Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal=if(wide) 16.dp else 12.dp, vertical=10.dp)) {
        when(tab) {
-        "Command Centre" -> CosmicCommandCentre(db,refresh,{tab="Client Intelligence"},{tab="Appointments"},{tab="Finance"},{tab="Astrology"},{tab="Reports"},{tab="Simulation"})
-        "AI" -> ChatPage()
+        "Command Centre" -> CosmicCommandCentre(db,refresh,{tab="AI Command Core"},{tab="Client Intelligence"},{tab="Multi-Agent Council"},{tab="Astrology"},{tab="Simulation"},{tab="Session Studio"})
+        "AI" , "AI Command Core" -> ChatPage()
+        "Multi-Agent Council" -> MultiAgentCouncilPage({tab="Astrology"},{tab="Session Studio"},{tab="Finance"},{tab="Security Centre"})
         "Practice Desk" -> PracticeDesk()
         "Client Intelligence" -> ClientPage(db){refresh++}
         "Leads" -> LeadsWorkspace(db){refresh++}
@@ -306,7 +307,7 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
   }
  }
 }
-@Composable private fun CosmicCommandCentre(db:RecordsDb,r:Int,onClients:()->Unit,onSessions:()->Unit,onWealth:()->Unit,onAstrology:()->Unit,onReports:()->Unit,onSimulation:()->Unit) {
+@Composable private fun CosmicCommandCentre(db:RecordsDb,r:Int,onAI:()->Unit,onClients:()->Unit,onCouncil:()->Unit,onAstrology:()->Unit,onSimulation:()->Unit,onSessions:()->Unit) {
  val clients=remember(r){db.rows("clients")}
  val sessions=remember(r){db.rows("appointments")}
  val leads=remember(r){db.rows("leads")}
@@ -382,18 +383,18 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
     Text("SELECT A PORTAL  ↗",color=Color(0xFF6DDDF0),fontSize=8.sp,letterSpacing=1.sp)
    }
    val modules=listOf(
-    Triple("01","HUMAN MAP","Client Intelligence"),
-    Triple("02","HEALING MATRIX","Session Studio"),
-    Triple("03","ASTRO ENGINE","Astrology"),
-    Triple("04","WEALTH ENGINE","Finance"),
-    Triple("05","KNOWLEDGE NEXUS","Reports"),
-    Triple("06","FUTURE SIMULATOR","Simulation")
+    Triple("01","AI COMMAND CORE","AI Command Core"),
+    Triple("02","HUMAN JOURNEY MAP","Client Intelligence"),
+    Triple("03","MULTI-AGENT COUNCIL","Multi-Agent Council"),
+    Triple("04","ASTRO INTELLIGENCE","Astrology"),
+    Triple("05","FUTURE SIMULATOR","Simulation"),
+    Triple("06","HEALING MATRIX","Session Studio")
    )
    modules.chunked(if(wide)3 else 2).forEach { group ->
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
      group.forEach { item ->
       val accent=when(item.first){"01"->Color(0xFF54D8F5);"02"->Color(0xFFB98CFF);"03"->Color(0xFFE9C47A);"04"->Color(0xFF67E4C1);"05"->Color(0xFF76A8FF);else->Color(0xFFFFA66E)}
-      Surface(onClick={when(item.third){"Client Intelligence"->onClients();"Session Studio"->onSessions();"Finance"->onWealth();"Astrology"->onAstrology();"Reports"->onReports();"Simulation"->onSimulation()}},modifier=Modifier.weight(1f).height(if(wide)112.dp else 100.dp),shape=androidx.compose.foundation.shape.RoundedCornerShape(topStart=22.dp,bottomEnd=22.dp,topEnd=7.dp,bottomStart=7.dp),color=Color(0xFF09192D),border=androidx.compose.foundation.BorderStroke(1.dp,accent.copy(alpha=.72f))) {
+      Surface(onClick={when(item.third){"AI Command Core"->onAI();"Client Intelligence"->onClients();"Multi-Agent Council"->onCouncil();"Astrology"->onAstrology();"Simulation"->onSimulation();"Session Studio"->onSessions()}},modifier=Modifier.weight(1f).height(if(wide)112.dp else 100.dp),shape=androidx.compose.foundation.shape.RoundedCornerShape(topStart=22.dp,bottomEnd=22.dp,topEnd=7.dp,bottomStart=7.dp),color=Color(0xFF09192D),border=androidx.compose.foundation.BorderStroke(1.dp,accent.copy(alpha=.72f))) {
        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(accent.copy(alpha=.18f),Color(0xFF0A1428),Color(0xFF102A42))))) {
         Canvas(Modifier.fillMaxSize()) { val p=Path().apply{moveTo(size.width*.58f,0f);lineTo(size.width,0f);lineTo(size.width,size.height*.55f)};drawPath(p,accent.copy(alpha=.4f),style=androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx())) }
         Column(Modifier.fillMaxSize().padding(11.dp),verticalArrangement=Arrangement.SpaceBetween) {
@@ -1802,5 +1803,54 @@ private fun pinHash(pin: String, salt: ByteArray, iterations: Int = 210_000): By
   CosmicPanel("RESEARCH INTEGRITY") {
    Text("Keep source details with every research note. Mark a note reviewed only after checking the original reference. The app does not independently verify astrology, healing or business claims.",color=Color(0xFFFFC86B),fontSize=11.sp)
   }
+ }
+}
+
+@Composable private fun MultiAgentCouncilPage(
+ onAstrology:()->Unit,
+ onHealing:()->Unit,
+ onBusiness:()->Unit,
+ onSecurity:()->Unit
+) {
+ val agents=listOf(
+  Triple("ASTROLOGY INTELLIGENCE","KP · Vedic · Parashari · Jaimini","LIVE WORKSPACE","Verified calculation engines only; unfinished systems remain pending.",Color(0xFFE9C47A),onAstrology),
+  Triple("PRACTICE & HEALING","Pranic practice · Session workflow","LIVE WORKSPACE","Client journey and session records are available locally.",Color(0xFFB98CFF),onHealing),
+  Triple("BUSINESS & FINANCE","Clients · Leads · Revenue · Scenarios","LIVE WORKSPACE","Uses locally stored records and explicit scenario assumptions.",Color(0xFF67E4C1),onBusiness),
+  Triple("PRIVACY & SECURITY","Consent · Backup · Local data","LIMITED / PENDING","Encrypted backup exists; live database encryption and production security review are pending.",Color(0xFF69BCEB),onSecurity)
+ )
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(14.dp)) {
+  Text("MULTI-AGENT COUNCIL",color=Color(0xFFE9C47A),fontSize=23.sp,fontWeight=FontWeight.ExtraBold,letterSpacing=1.sp)
+  Text("Specialist workspaces · Human-approved actions · Transparent capability status",color=Color(0xFF9CB1C9),fontSize=11.sp)
+  Box(Modifier.fillMaxWidth().height(155.dp),contentAlignment=Alignment.Center) {
+   Canvas(Modifier.fillMaxSize()) {
+    val center=Offset(size.width/2,size.height/2)
+    drawCircle(Color(0x2239D9F5),52.dp.toPx(),center)
+    drawCircle(Color(0x8859DDF5),39.dp.toPx(),center,style=androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
+    for(i in 0..3) {
+     val angle=Math.toRadians(i*90.0-90.0)
+     val p=Offset(center.x+kotlin.math.cos(angle).toFloat()*size.width*.34f,center.y+kotlin.math.sin(angle).toFloat()*size.height*.36f)
+     drawLine(Color(0x6659DDF5),center,p,strokeWidth=1.5.dp.toPx())
+     drawCircle(Color(0xFFE9C47A),5.dp.toPx(),p)
+    }
+   }
+   Column(horizontalAlignment=Alignment.CenterHorizontally) {
+    Text("RUDRAJA",color=Color.White,fontWeight=FontWeight.ExtraBold,fontSize=20.sp)
+    Text("COORDINATION CORE",color=Color(0xFF70E7F5),fontSize=8.sp,letterSpacing=1.5.sp)
+   }
+  }
+  agents.forEach { a ->
+   Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Color(0xFF101D32)),border=androidx.compose.foundation.BorderStroke(1.dp,a.fifth.copy(alpha=.6f))) {
+    Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
+     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
+      Text(a.first,color=a.fifth,fontWeight=FontWeight.Bold,fontSize=13.sp)
+      Text(a.third,color=if(a.third=="LIVE WORKSPACE")Color(0xFF75E2C3) else Color(0xFFFFC86B),fontSize=8.sp,fontWeight=FontWeight.Bold)
+     }
+     Text(a.second,color=Color.White,fontSize=12.sp)
+     Text(a.fourth,color=Color(0xFF9CB1C9),fontSize=10.sp,lineHeight=15.sp)
+     Button(onClick=a.sixth,modifier=Modifier.fillMaxWidth()) { Text("OPEN WORKSPACE  ↗") }
+    }
+   }
+  }
+  Text("Council agents do not act autonomously on client records or external services. Each workspace opens its current app module; pending capabilities are labelled instead of simulated.",color=Color(0xFFFFC86B),fontSize=10.sp,lineHeight=15.sp)
  }
 }
