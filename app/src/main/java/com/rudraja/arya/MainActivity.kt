@@ -723,6 +723,25 @@ private fun PinGate(content: @Composable () -> Unit) {
     var lockedUntil by remember { mutableLongStateOf(0L) }
     var tick by remember { mutableIntStateOf(0) }
 
+    // Re-lock the local workspace when the app leaves the foreground.
+    // Ignore configuration changes so rotating a tablet does not force a PIN.
+    val hostActivity = context as? ComponentActivity
+    val hostLifecycle = hostActivity?.lifecycle
+    DisposableEffect(hostLifecycle) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP &&
+                configured && hostActivity?.isChangingConfigurations != true
+            ) {
+                unlocked = false
+                pin = ""
+                confirm = ""
+                message = "Welcome back. Enter your 6-digit PIN to continue."
+            }
+        }
+        hostLifecycle?.addObserver(observer)
+        onDispose { hostLifecycle?.removeObserver(observer) }
+    }
+
     if (unlocked) {
         content()
         return
