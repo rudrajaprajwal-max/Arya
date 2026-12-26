@@ -50,3 +50,8 @@ This repository includes `.github/workflows/build-apk.yml`.
 This workflow creates a **debug-signed APK for testing**, not a Play Store release. It does not require an API key to compile. The app's AI service still needs a deployed HTTPS backend and its server-side API credentials before cloud AI chat can work. Do not put an OpenAI API key in the Android app or commit it to GitHub.
 
 For a production release, configure a private signing keystore and GitHub Actions secrets, then add a separate release-signing workflow. Keep the keystore and passwords private.
+
+
+## AI Organisation registry (initial foundation)
+
+The backend exposes `GET /v1/agents/organisation` with ten planned specialist departments and explicit connection/capability status. `POST /v1/agents/tasks/validate` validates a proposed department task but does not assign or execute it. The owner-visible task queue, real specialist model/tool connections, reporting history, cost telemetry and approval/audit UI remain **PENDING**. See `docs/RUDRAJA-AI-ORGANISATION-GOVERNANCE-BN.md`.
