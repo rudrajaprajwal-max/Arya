@@ -61,6 +61,6 @@
 
 ## ৫. Comparison acceptance
 
-The repository comparator is `kp-reference-comparison.mjs`. It reports profile mismatch/incompleteness separately from numerical/lord mismatches. The default tolerance is 2 arcseconds only as a configurable comparator default; the reviewer must approve the tolerance for each source and data field.
+The repository comparator is `kp-reference-comparison.mjs`. It reports profile mismatch/incompleteness separately from numerical/lord mismatches. The comparator requires an explicit tolerance in arcseconds; it does not silently select a tolerance. The reviewer must approve the tolerance for each source and data field. TARA's published two-arcsecond cusp comparison note is not automatically applied to planetary longitudes or other references.
 
 No Golden Chart is considered matched until the source screenshots/exports, normalized profile, raw data and discrepancy disposition are attached to the review record. Practitioner approval remains a separate final gate.
