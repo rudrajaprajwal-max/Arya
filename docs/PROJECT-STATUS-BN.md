@@ -153,3 +153,12 @@ PR #5–#8 draft অবস্থায়। Review, dependency order, tests ও ex
 - Automated tests: node sign-lord agent on/off, 3°20′ exact boundary, orb-এর বাইরে, 0°/360° wrap, invalid policy এবং birth-chart integration।
 - Reference: https://kpastrology.astrosage.com/kp-learning-home/related-systems/four-step-theory (Four Step Theory, lines 46, 63)। TARA significator engine দেয় না; KP Workbench house-based four-level output দেয়, তাই এই দুই উৎসকে published planet-chain policy-এর সরাসরি authority হিসেবে ব্যবহার করা হবে না।
 - Commit `19942f3f4e6d6ea6b1923d592ffc17b1c090864b`-এর test run queued ছিল; CI pass না হওয়া পর্যন্ত এই policy-কে tested বলা হবে না। Node/conjunction policy এখনও practitioner-approved নয়।
+
+
+## ১৩. Golden Chart comparison harness ও policy CI — ২৬ ডিসেম্বর ২০২৬
+- `kp-reference-comparison.mjs` তৈরি: একই schema-তে local chart বনাম TARA / Swiss Ephemeris / KP Workbench snapshot তুলনা করে। Planetary longitude, 12 cusp longitude, Star/Sub/Sub-Sub Lords, missing fields এবং profile mismatch আলাদা দেখায়।
+- Longitude delta shortest angular path ধরে arcseconds-এ গণনা হয়; 0°/360° wrap সমর্থিত। Tolerance caller-কে explicit দিতে হয়; comparator নিজে কোনো source-specific tolerance অনুমান করে না।
+- Golden Chart capture guide: `docs/KP-GOLDEN-CHART-CAPTURE-TEMPLATE-BN.md`। কোনো external source snapshot এখনও repository-তে নেই; তাই বাস্তব TARA/KP Workbench comparison এখনও PENDING।
+- Policy code-সহ Astrology engine tests run #147 সফল। ARYA CI run #155-এ Backend Unit Tests এবং Android Debug APK Build উভয়ই সফল।
+- Golden comparator-এর test suite যোগ হয়েছে; পরবর্তী run #157–#159 তখনও in progress/queued ছিল। নতুন comparator suite সফল না হওয়া পর্যন্ত তার test pass দাবি করা হবে না।
+- Practitioner Review, লিখিত node/conjunction policy selection এবং final acceptance এখনও PENDING।
