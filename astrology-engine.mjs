@@ -189,7 +189,7 @@ export function deriveKPFourStepTheory({ planets, planetHouse, cuspOwnership }) 
     name,
     Object.entries(cuspOwnership).filter(([, owner]) => owner === name).map(([house]) => Number(house))
   ]));
-  const emptyHouses = new Set(Object.keys(occupants).filter(house => occupants[house].length === 0));
+  const emptyHouses = new Set(Object.keys(occupants).filter(house => occupants[house].length === 0).map(Number));
   const inStarsOf = lord => names.filter(name => kpPlanets[name].starLord === lord);
 
   function ownRule(agent) {
