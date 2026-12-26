@@ -104,7 +104,7 @@ class AgentTaskWorker(context: Context, params: WorkerParameters) : CoroutineWor
                 message.contains("timeout", true) || message.contains("temporarily unavailable", true) ||
                 message.contains("connection reset", true)
             if (transient && runAttemptCount < 5) {
-                store.setStatus(taskId, "Queued", message)
+                store.setStatus(taskId, "Queued", "")
                 store.recordEvent(taskId, task.agentId, "RETRY_SCHEDULED", "Transient provider error; WorkManager retry $runAttemptCount: ${message.take(500)}")
                 Result.retry()
             } else {
