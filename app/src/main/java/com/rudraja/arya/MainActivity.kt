@@ -25,6 +25,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -340,8 +341,8 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
      val y=cy+size.height*.05f+t*t*size.height*.48f
      drawLine(Color(0x2237BDEB),Offset(0f,y),Offset(size.width,y),strokeWidth=1.dp.toPx())
     }
-    drawOval(Color(0x5542D8F4),androidx.compose.ui.geometry.Rect(cx-size.width*.39f,cy+size.height*.16f,cx+size.width*.39f,cy+size.height*.30f),style=androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
-    drawOval(Color(0x6689CFFF),androidx.compose.ui.geometry.Rect(cx-size.width*.29f,cy+size.height*.18f,cx+size.width*.29f,cy+size.height*.27f),style=androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+    drawOval(Color(0x5542D8F4),topLeft=Offset(cx-size.width*.39f,cy+size.height*.16f),size=androidx.compose.ui.geometry.Size(size.width*.78f,size.height*.14f),style=androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+    drawOval(Color(0x6689CFFF),topLeft=Offset(cx-size.width*.29f,cy+size.height*.18f),size=androidx.compose.ui.geometry.Size(size.width*.58f,size.height*.09f),style=androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
     val radius=size.minDimension*.19f
     drawCircle(Color(0x2247DFFF),radius*1.75f,Offset(cx,cy),style=androidx.compose.ui.graphics.drawscope.Fill)
     drawCircle(Color(0x6634D9FF),radius*1.2f,Offset(cx,cy),style=androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
@@ -356,7 +357,7 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
      drawLine(Color(0x775DEBFF),Offset(cx,cy),Offset(px,py),strokeWidth=1.dp.toPx())
      drawCircle(Color(0xFF6FE8FF),if(i%2==0)4.dp.toPx() else 3.dp.toPx(),Offset(px,py))
     }
-    drawOval(Color(0x99E9C47A),androidx.compose.ui.geometry.Rect(cx-radius*1.65f,cy-radius*.58f,cx+radius*1.65f,cy+radius*.58f),style=androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx()))
+    drawOval(Color(0x99E9C47A),topLeft=Offset(cx-radius*1.65f,cy-radius*.58f),size=androidx.compose.ui.geometry.Size(radius*3.3f,radius*1.16f),style=androidx.compose.ui.graphics.drawscope.Stroke(1.2.dp.toPx()))
    }
    Column(Modifier.align(Alignment.TopCenter).padding(top=14.dp),horizontalAlignment=Alignment.CenterHorizontally) {
     Text("THE RUDRAJA CORE",color=Color(0xFFE9C47A),fontSize=9.sp,letterSpacing=2.sp,fontWeight=FontWeight.Bold)
@@ -392,7 +393,7 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
      group.forEach { item ->
       val accent=when(item.first){"01"->Color(0xFF54D8F5);"02"->Color(0xFFB98CFF);"03"->Color(0xFFE9C47A);"04"->Color(0xFF67E4C1);"05"->Color(0xFF76A8FF);else->Color(0xFFFFA66E)}
-      Surface(Modifier.weight(1f).height(if(wide)112.dp else 100.dp),onClick={when(item.third){"Client Intelligence"->onClients();"Session Studio"->onSessions();"Finance"->onWealth();"Astrology"->onAstrology();"Reports"->onReports();"Simulation"->onSimulation()}},shape=androidx.compose.foundation.shape.RoundedCornerShape(topStart=22.dp,bottomEnd=22.dp,topEnd=7.dp,bottomStart=7.dp),color=Color(0xFF09192D),border=androidx.compose.foundation.BorderStroke(1.dp,accent.copy(alpha=.72f))) {
+      Surface(onClick={when(item.third){"Client Intelligence"->onClients();"Session Studio"->onSessions();"Finance"->onWealth();"Astrology"->onAstrology();"Reports"->onReports();"Simulation"->onSimulation()}},modifier=Modifier.weight(1f).height(if(wide)112.dp else 100.dp),shape=androidx.compose.foundation.shape.RoundedCornerShape(topStart=22.dp,bottomEnd=22.dp,topEnd=7.dp,bottomStart=7.dp),color=Color(0xFF09192D),border=androidx.compose.foundation.BorderStroke(1.dp,accent.copy(alpha=.72f))) {
        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(accent.copy(alpha=.18f),Color(0xFF0A1428),Color(0xFF102A42))))) {
         Canvas(Modifier.fillMaxSize()) { val p=Path().apply{moveTo(size.width*.58f,0f);lineTo(size.width,0f);lineTo(size.width,size.height*.55f)};drawPath(p,accent.copy(alpha=.4f),style=androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx())) }
         Column(Modifier.fillMaxSize().padding(11.dp),verticalArrangement=Arrangement.SpaceBetween) {
