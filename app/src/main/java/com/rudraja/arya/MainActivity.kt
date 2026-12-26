@@ -71,7 +71,7 @@ class MainActivity : ComponentActivity() { override fun onCreate(savedInstanceSt
  }
 }
 
-private class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appContext,"arya_records.db",null,5) {
+private class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appContext,"arya_records.db",null,6) {
  fun restoreEncryptedBackup(bytes: ByteArray, passphrase: String) {
   val magic="RUDRAJA-BACKUP-1".toByteArray(Charsets.US_ASCII)
   require(bytes.size>magic.size+28 && bytes.copyOfRange(0,magic.size).contentEquals(magic)) { "Not a RUDRAJA encrypted backup." }
@@ -110,12 +110,14 @@ private class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appCo
   db.execSQL("CREATE TABLE birth_profiles(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,dob TEXT NOT NULL,birth_time TEXT NOT NULL,place TEXT NOT NULL,country TEXT NOT NULL,timezone TEXT NOT NULL,latitude TEXT,longitude TEXT,time_accuracy TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
   db.execSQL("CREATE TABLE healing_notes(id INTEGER PRIMARY KEY AUTOINCREMENT,client TEXT NOT NULL,session_date TEXT,focus TEXT NOT NULL,goal TEXT,consent INTEGER NOT NULL DEFAULT 0,notes TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
   db.execSQL("CREATE TABLE future_scenarios(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,monthly_revenue REAL NOT NULL,monthly_expenses REAL NOT NULL,monthly_growth REAL NOT NULL,months INTEGER NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
+  db.execSQL("CREATE TABLE knowledge_entries(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,category TEXT NOT NULL,body TEXT NOT NULL,source TEXT,reviewed INTEGER NOT NULL DEFAULT 0,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
  }
  override fun onUpgrade(db:SQLiteDatabase,o:Int,n:Int) {
   if(o<2) db.execSQL("CREATE TABLE IF NOT EXISTS journey_sessions(id INTEGER PRIMARY KEY AUTOINCREMENT,client TEXT NOT NULL,journey_id TEXT,category TEXT NOT NULL,service TEXT NOT NULL,practitioner TEXT,date TEXT,time TEXT,timezone TEXT,duration_minutes INTEGER,mode TEXT,fee REAL,status TEXT,booking_ack INTEGER,objective TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
   if(o<3) db.execSQL("CREATE TABLE IF NOT EXISTS birth_profiles(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,dob TEXT NOT NULL,birth_time TEXT NOT NULL,place TEXT NOT NULL,country TEXT NOT NULL,timezone TEXT NOT NULL,latitude TEXT,longitude TEXT,time_accuracy TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
   if(o<4) db.execSQL("CREATE TABLE IF NOT EXISTS healing_notes(id INTEGER PRIMARY KEY AUTOINCREMENT,client TEXT NOT NULL,session_date TEXT,focus TEXT NOT NULL,goal TEXT,consent INTEGER NOT NULL DEFAULT 0,notes TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
   if(o<5) db.execSQL("CREATE TABLE IF NOT EXISTS future_scenarios(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,monthly_revenue REAL NOT NULL,monthly_expenses REAL NOT NULL,monthly_growth REAL NOT NULL,months INTEGER NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
+  if(o<6) db.execSQL("CREATE TABLE IF NOT EXISTS knowledge_entries(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,category TEXT NOT NULL,body TEXT NOT NULL,source TEXT,reviewed INTEGER NOT NULL DEFAULT 0,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
  }
  fun add(table:String,v:ContentValues)=writableDatabase.insert(table,null,v)
  fun rows(table:String):List<List<String>> { val c=readableDatabase.rawQuery("SELECT * FROM $table ORDER BY id DESC",null);val a=mutableListOf<List<String>>();c.use { while(it.moveToNext()) a.add((1 until it.columnCount).map { i->it.getString(i)?:"" }) };return a }
@@ -156,7 +158,7 @@ private class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appCo
        "Wealth Engine" -> FinancePage(db){refresh++}
        "Healing Matrix" -> HealingMatrixPage(db){refresh++}
        "Future Simulator" -> FutureSimulatorPage(db){refresh++}
-       "Knowledge Nexus" -> CosmicModulePage("Knowledge Nexus","Connected knowledge workspace","Organise approved knowledge, reference material and explainable AI insights.",listOf("Knowledge library","Evidence-linked insights","Cross-topic connections"))
+       "Knowledge Nexus" -> KnowledgeNexusPage(db){refresh++}
        else -> SecurityBackupCentre(db)
       }
      }
@@ -1238,6 +1240,61 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
      HorizontalDivider(color=Color(0xFF28425D))
     }
    }
+  }
+ }
+}
+
+@Composable private fun KnowledgeNexusPage(db:RecordsDb,changed:()->Unit) {
+ var title by remember { mutableStateOf("") }
+ var category by remember { mutableStateOf("Astrology") }
+ var body by remember { mutableStateOf("") }
+ var source by remember { mutableStateOf("") }
+ var reviewed by remember { mutableStateOf(false) }
+ var query by remember { mutableStateOf("") }
+ var refresh by remember { mutableIntStateOf(0) }
+ val entries=remember(refresh){db.rows("knowledge_entries")}
+ val filtered=entries.filter { row -> query.isBlank() || row.any { it.contains(query,true) } }
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+  Heading("KNOWLEDGE NEXUS","Personal reference vault · Source-aware notes")
+  CosmicPanel("ADD KNOWLEDGE","নিজের যাচাইকৃত নোট ও রেফারেন্স সংরক্ষণ করো") {
+   F("Title *",title){title=it}
+   Text("Category",color=Color(0xFF9CB1C9),fontSize=11.sp)
+   listOf("Astrology","KP Astrology","Vedic Astrology","Healing Practice","Numerology","Business","Research","Other").forEach { item ->
+    FilterChip(selected=category==item,onClick={category=item},label={Text(item,fontSize=10.sp)})
+   }
+   OutlinedTextField(value=body,onValueChange={body=it},modifier=Modifier.fillMaxWidth().heightIn(min=110.dp),label={Text("Knowledge note *")},minLines=4,maxLines=8)
+   F("Source / book / URL (optional)",source){source=it}
+   Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
+    Checkbox(checked=reviewed,onCheckedChange={reviewed=it})
+    Text("I have checked this note against the cited source.",color=Color.White,fontSize=11.sp)
+   }
+   Button(enabled=title.isNotBlank()&&body.isNotBlank(),onClick={
+    db.add("knowledge_entries",ContentValues().apply {
+     put("title",title.trim());put("category",category);put("body",body.trim());put("source",source.trim());put("reviewed",if(reviewed)1 else 0)
+    })
+    title="";body="";source="";reviewed=false;refresh++;changed()
+   },modifier=Modifier.fillMaxWidth()){Text("SAVE TO KNOWLEDGE VAULT")}
+   Text("Unreviewed notes are labelled as unverified. This library does not automatically validate sources or generate citations.",color=Color(0xFFFFC86B),fontSize=10.sp)
+  }
+  CosmicPanel("KNOWLEDGE LIBRARY","Saved entries · stored locally") {
+   OutlinedTextField(value=query,onValueChange={query=it},modifier=Modifier.fillMaxWidth(),label={Text("Search title, category, note or source")},singleLine=true)
+   Text("${filtered.size} matching entries",color=Color(0xFF65DDF1),fontSize=10.sp)
+   if(filtered.isEmpty()) Text("No matching knowledge entries.",color=Color(0xFF9CB1C9),fontSize=11.sp)
+   filtered.forEach { row ->
+    Column(verticalArrangement=Arrangement.spacedBy(5.dp)) {
+     Text(row.getOrElse(0){""},color=Color.White,fontWeight=FontWeight.Bold,fontSize=15.sp)
+     Row(horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
+      Text(row.getOrElse(1){""},color=Color(0xFF65DDF1),fontSize=10.sp)
+      Text(if(row.getOrElse(4){""}=="1") "SOURCE REVIEWED" else "UNVERIFIED NOTE",color=if(row.getOrElse(4){""}=="1") Color(0xFF83CFC0) else Color(0xFFFFC86B),fontSize=9.sp)
+     }
+     Text(row.getOrElse(2){""},color=Color(0xFFB9CBE0),fontSize=11.sp)
+     if(row.getOrElse(3){""}.isNotBlank()) Text("Source: ${row[3]}",color=Color(0xFF8EA9C8),fontSize=10.sp)
+     HorizontalDivider(color=Color(0xFF28425D))
+    }
+   }
+  }
+  CosmicPanel("RESEARCH INTEGRITY") {
+   Text("Keep source details with every research note. Mark a note reviewed only after checking the original reference. The app does not independently verify astrology, healing or business claims.",color=Color(0xFFFFC86B),fontSize=11.sp)
   }
  }
 }
