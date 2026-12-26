@@ -1205,9 +1205,9 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
    Text(raw,color=Color(0xFFFFA6A6),fontSize=11.sp)
   } else {
    val asc=parsed.optJSONObject("ascendant")
-   Text("SYSTEM  \${parsed.optString("system")}  ·  \${parsed.optString("ayanamsha")}  ·  \${parsed.optString("houseSystem")}",color=Color(0xFF55D6D0),fontSize=11.sp,fontWeight=FontWeight.Bold)
-   Text("জন্ম: \${parsed.optString("birthLocal")}  |  UTC: \${parsed.optString("birthUtc")}",color=Color(0xFFB9CBE0),fontSize=10.sp)
-   if(asc!=null) Text("লগ্ন: \${asc.optString("sign")} \${asc.optInt("degree")}° \${asc.optInt("minute")}' · \${asc.optDouble("longitude")}",color=Color(0xFFFFC86B),fontSize=14.sp,fontWeight=FontWeight.Bold)
+   Text("SYSTEM  ${parsed.optString("system")}  ·  ${parsed.optString("ayanamsha")}  ·  ${parsed.optString("houseSystem")}",color=Color(0xFF55D6D0),fontSize=11.sp,fontWeight=FontWeight.Bold)
+   Text("জন্ম: ${parsed.optString("birthLocal")}  |  UTC: ${parsed.optString("birthUtc")}",color=Color(0xFFB9CBE0),fontSize=10.sp)
+   if(asc!=null) Text("লগ্ন: ${asc.optString("sign")} ${asc.optInt("degree")}° ${asc.optInt("minute")}' · ${asc.optDouble("longitude")}",color=Color(0xFFFFC86B),fontSize=14.sp,fontWeight=FontWeight.Bold)
    val planets=parsed.optJSONObject("planets")
    if(planets!=null) {
     Text("PLANETARY POSITIONS",color=Color(0xFFFFC86B),fontWeight=FontWeight.Bold,fontSize=12.sp)
@@ -1215,11 +1215,11 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
      val p=planets.optJSONObject(name)
      if(p!=null) Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
       Text(name,color=Color.White,fontSize=11.sp)
-      Text("\${p.optString("sign")} · \${p.optDouble("longitude")}°",color=Color(0xFFB9CBE0),fontSize=11.sp)
+      Text("${p.optString("sign")} · ${p.optDouble("longitude")}°",color=Color(0xFFB9CBE0),fontSize=11.sp)
      }
     }
    }
-   Text("Calculation status: \${parsed.optString("calculationStatus")}",color=Color(0xFF68E0B5),fontSize=10.sp)
+   Text("Calculation status: ${parsed.optString("calculationStatus")}",color=Color(0xFF68E0B5),fontSize=10.sp)
    Text("এই ফলাফলটি নির্বাচিত আয়নাংশ ও house system অনুযায়ী গণনা করা হয়েছে। Practitioner cross-check প্রয়োজন।",color=Color(0xFFFFC86B),fontSize=10.sp)
   }
  }
