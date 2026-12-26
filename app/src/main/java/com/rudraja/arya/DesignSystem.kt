@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalConfiguration
 
 private val CosmicNavy = Color(0xFF0B1220)
 private val CosmicSurface = Color(0xFF111D30)
@@ -25,22 +26,24 @@ private val CosmicMuted = Color(0xFF9BAFC7)
 
 @Composable
 private fun DesignPageHeader(eyebrow: String, title: String, subtitle: String) {
+    val compact = LocalConfiguration.current.screenWidthDp < 600
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Text(eyebrow.uppercase(), color = CosmicTeal, fontSize = 10.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
-        Text(title, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        Text(title, color = Color.White, fontSize = if (compact) 22.sp else 27.sp, fontWeight = FontWeight.Bold)
         Text(subtitle, color = CosmicMuted, fontSize = 12.sp, lineHeight = 18.sp)
     }
 }
 
 @Composable
 private fun DesignGlassPanel(title: String, subtitle: String = "", content: @Composable ColumnScope.() -> Unit) {
+    val compact = LocalConfiguration.current.screenWidthDp < 600
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = CosmicSurface),
         border = BorderStroke(1.dp, Color(0xFF29415B))
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(if (compact) 13.dp else 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(title, color = CosmicGold, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             if (subtitle.isNotBlank()) Text(subtitle, color = CosmicMuted, fontSize = 11.sp)
             content()
@@ -50,7 +53,7 @@ private fun DesignGlassPanel(title: String, subtitle: String = "", content: @Com
 
 @Composable
 private fun DesignMetric(label: String, value: String, accent: Color = CosmicTeal, modifier: Modifier = Modifier) {
-    Card(modifier, shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF14243A)), border = BorderStroke(1.dp, Color(0xFF29415B))) {
+    Card(modifier.widthIn(min = 126.dp), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF14243A)), border = BorderStroke(1.dp, Color(0xFF29415B))) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(label.uppercase(), color = CosmicMuted, fontSize = 9.sp, letterSpacing = 1.sp)
             Text(value, color = accent, fontSize = 21.sp, fontWeight = FontWeight.Bold)
@@ -71,10 +74,10 @@ internal fun LeadsWorkspace(db: RecordsDb, onChanged: () -> Unit) {
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         DesignPageHeader("Operator workspace · CRM", "Lead Pipeline", "নতুন enquiry থেকে follow-up—প্রতিটি lead-এর অগ্রগতি এক জায়গায় রাখো।")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            DesignMetric("Total leads", leads.size.toString(), modifier = Modifier.weight(1f))
-            DesignMetric("New", leads.count { it.getOrNull(3) == "New" }.toString(), CosmicGold, Modifier.weight(1f))
-            DesignMetric("Converted", leads.count { it.getOrNull(3) == "Converted" }.toString(), Color(0xFF70D6A8), Modifier.weight(1f))
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            DesignMetric("Total leads", leads.size.toString(), modifier = Modifier.width(142.dp))
+            DesignMetric("New", leads.count { it.getOrNull(3) == "New" }.toString(), CosmicGold, Modifier.width(142.dp))
+            DesignMetric("Converted", leads.count { it.getOrNull(3) == "Converted" }.toString(), Color(0xFF70D6A8), Modifier.width(142.dp))
         }
         DesignGlassPanel("ADD NEW LEAD", "শুধু অনুমতি-প্রাপ্ত test/demo contact information ব্যবহার করো।") {
             OutlinedTextField(name, { name = it }, label = { Text("Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -133,14 +136,14 @@ internal fun AnalyticsWorkspace(db: RecordsDb) {
     }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         DesignPageHeader("Operator workspace · Insights", "Analytics", "তোমার local records থেকে business overview; external platform বা live market data নয়।")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            DesignMetric("Clients", clients.size.toString(), modifier = Modifier.weight(1f))
-            DesignMetric("Leads", leads.size.toString(), CosmicGold, Modifier.weight(1f))
-            DesignMetric("Sessions", appointments.size.toString(), modifier = Modifier.weight(1f))
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            DesignMetric("Clients", clients.size.toString(), modifier = Modifier.width(142.dp))
+            DesignMetric("Leads", leads.size.toString(), CosmicGold, Modifier.width(142.dp))
+            DesignMetric("Sessions", appointments.size.toString(), modifier = Modifier.width(142.dp))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            DesignMetric("Income", "₹%.0f".format(income), Color(0xFF70D6A8), Modifier.weight(1f))
-            DesignMetric("Expenses", "₹%.0f".format(expense), Color(0xFFFFA0A0), Modifier.weight(1f))
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            DesignMetric("Income", "₹%.0f".format(income), Color(0xFF70D6A8), Modifier.width(160.dp))
+            DesignMetric("Expenses", "₹%.0f".format(expense), Color(0xFFFFA0A0), Modifier.width(160.dp))
         }
         DesignGlassPanel("CASH FLOW SNAPSHOT", "Based on transactions saved in this app.") {
             val net = income - expense
