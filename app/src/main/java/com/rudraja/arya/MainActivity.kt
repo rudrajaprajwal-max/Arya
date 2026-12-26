@@ -243,7 +243,7 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
   }
  }
 }
-@Composable private fun CosmicPanel(title:String,subtitle:String="",content:@Composable ColumnScope.()->Unit) {
+@Composable internal fun CosmicPanel(title:String,subtitle:String="",content:@Composable ColumnScope.()->Unit) {
  Card(Modifier.fillMaxWidth(),shape=MaterialTheme.shapes.extraLarge,colors=CardDefaults.cardColors(containerColor=Color(0xFF101D32)),border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF244A68))) {
   Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
    Text(title,color=Color(0xFFFFC86B),fontSize=15.sp,fontWeight=FontWeight.Bold)
