@@ -1216,8 +1216,8 @@ private fun pinHash(pin: String, salt: ByteArray): ByteArray {
   Heading("ASTROLOGY INTELLIGENCE","Birth Profile Centre · জন্মতথ্য সংরক্ষণ")
   CosmicPanel("CREATE BIRTH PROFILE","প্রতিটি ব্যক্তির জন্য আলাদা জন্মতথ্য") {
    F("Full name *",name){name=it}
-   F("Date of birth (YYYY-MM-DD) *",dob){dob=it}
-   F("Birth time (HH:MM, 24-hour) *",birthTime){birthTime=it}
+   BirthDateField(dob){dob=it}
+   BirthTimeField(birthTime){birthTime=it}
    F("Birth place / city *",place){place=it}
    F("Country *",country){country=it}
    F("Time zone *",timezone){timezone=it}
