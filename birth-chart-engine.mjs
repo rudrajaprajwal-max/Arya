@@ -137,11 +137,26 @@ export function calculateBirthChart(input) {
     nodeMode, houseSystem: houseKey, ascendant: ascData, midheaven: mcData,
     planets, houseCusps: cusps,
     planetHouse: Object.fromEntries(Object.entries(planets).map(([name,p])=>[name, system === 'KP' ? placidusHouseNumber(p.longitude, cusps) : housePositions(p.longitude,asc)])),
-    notes: ['Longitude positions are geocentric apparent ecliptic positions from Swiss Ephemeris.', 'House cusps are calculated in the selected house system and shifted by the selected sidereal ayanamsha.', 'House placement labels use whole-sign counting from the sidereal Ascendant; KP house occupation must use the actual Placidus cusp intervals.']
+    notes: ['Longitude positions are geocentric apparent ecliptic positions from Swiss Ephemeris.', 'House cusps are calculated in the selected house system and shifted by the selected sidereal ayanamsha.', system === 'KP' ? 'KP planet house occupation uses Placidus cusp-to-cusp intervals; Vedic planet houses use whole-sign counting from the sidereal Ascendant.' : 'Vedic planet houses use whole-sign counting from the sidereal Ascendant.']
   };
   if (system === 'KP') {
     const kp = deriveKP({ planets: Object.fromEntries(Object.entries(planets).map(([k,v])=>[k,v.longitude])), cusps });
-    return { ...base, kp: { ...kp, cuspLordTable: kp.cusps }, dasha: calculateVimshottari({ moonLongitude: planets.Moon.longitude, birthDateTime: utc, levels: 5, untilYears: 120 }) };
+    const signLordByIndex = ['Mars','Venus','Mercury','Moon','Sun','Mercury','Venus','Mars','Jupiter','Saturn','Saturn','Jupiter'];
+    const cuspOwnership = Object.fromEntries(Object.entries(cusps).map(([house,longitude]) => [house, signLordByIndex[Math.floor(norm(longitude)/30)]]));
+    const ownedHouses = Object.fromEntries(Object.keys(planets).map(name => [name, Object.entries(cuspOwnership).filter(([,lord]) => lord === planets[name].signLord).map(([house]) => Number(house))]));
+    const kpSignificators = Object.fromEntries(Object.entries(kp.planets).map(([name,data]) => {
+      const star = data.starLord;
+      return [name, {
+        occupies: [base.planetHouse[name]],
+        owns: ownedHouses[name],
+        starLord: star,
+        starLordOccupies: base.planetHouse[star] ? [base.planetHouse[star]] : [],
+        starLordOwns: ownedHouses[star] || [],
+        subLord: data.subLord,
+        method: 'Basic occupancy/ownership and star-lord linkage only; not the complete four-step KP significator algorithm.'
+      }];
+    }));
+    return { ...base, kp: { ...kp, cuspLordTable: kp.cusps, cuspOwnership, ownedHouses, significators: kpSignificators }, dasha: calculateVimshottari({ moonLongitude: planets.Moon.longitude, birthDateTime: utc, levels: 5, untilYears: 120 }) };
   }
   const vedic = deriveVedic({ planets: Object.fromEntries(Object.entries(planets).map(([k,v])=>[k,v.longitude])) });
   return { ...base, vedic: { ...vedic, ascendantVarga: deriveVedic({ planets: { Ascendant: asc } }).planets.Ascendant }, dasha: calculateVimshottari({ moonLongitude: planets.Moon.longitude, birthDateTime: utc, levels: 5, untilYears: 120 }), dashaAtBirth: vimshottariBirthBalance(planets.Moon.longitude, utc) };
