@@ -31,3 +31,24 @@ test("custom year length is used consistently for sub-period durationYears",()=>
   assert.ok(Math.abs(period.durationYears-period.durationDays/360)<1e-7);
  }
 });
+
+test('does not expose periods beyond the requested calculation horizon',()=>{
+ const limited=calculateVimshottari({moonLongitude:12.5,birthDateTime:"1982-06-21T21:35:00.000Z",untilYears:1});
+ const horizon=new Date(limited.coverageEndUtc);
+ const justBefore=new Date(horizon.getTime()-1);
+ const before=getActiveVimshottari(limited,justBefore);
+ const at=getActiveVimshottari(limited,horizon);
+ assert.equal(before.rangeStatus,'WITHIN_CALCULATED_HORIZON');
+ assert.ok(before.active.length>0);
+ assert.equal(at.rangeStatus,'OUTSIDE_CALCULATED_HORIZON');
+ assert.deepEqual(at.active,[]);
+ assert.equal(at.complete,false);
+});
+test('Mahadasha and nested periods use half-open boundaries',()=>{
+ const first=dasha.mahadashas[0];
+ const boundary=first.endUtc;
+ const atBoundary=getActiveVimshottari(dasha,boundary);
+ assert.notEqual(atBoundary.active[0]?.lord,first.lord);
+ const before=getActiveVimshottari(dasha,new Date(new Date(boundary).getTime()-1).toISOString());
+ assert.equal(before.active[0]?.lord,first.lord);
+});
