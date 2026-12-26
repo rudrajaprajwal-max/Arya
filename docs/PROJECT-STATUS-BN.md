@@ -113,3 +113,11 @@ PR #5–#8 draft অবস্থায়। Review, dependency order, tests ও ex
 - Artifact: `RUDRAJA-debug-apk`, 16,600,892 bytes (ZIP); APK extracted size 17,074,273 bytes।
 - APK SHA-256: `566332a14104fdb99801b9d477bb81d8f51cf12db9c510c0243b28d3d5f3d495`
 - এটি debug build; বাস্তব Android tablet/phone install, portrait/landscape, Bengali/English এবং navigation smoke test এখনও করা হয়নি।
+
+
+## ৯. KP পাঁচ-উৎস Verification Framework — ২৬ ডিসেম্বর ২০২৬
+- ব্যবহারকারীর নির্দেশে পাঁচটি উৎস একসঙ্গে নির্ধারিত: TARA (primary KP chart comparison), Swiss Ephemeris (independent mathematical engine), published KP Four-Step Theory (rule reference), KP Workbench (secondary comparison), Practitioner Review (final acceptance gate)।
+- বিস্তারিত protocol: `docs/KP-REFERENCE-VERIFICATION-FRAMEWORK-BN.md`।
+- গুরুত্বপূর্ণ পার্থক্য: বর্তমান `deriveKPSignificators` house-based four-level method; published Four-Step Theory planet → star lord → sub lord → star lord of sub lord chain। এগুলো পৃথক method/profile হিসেবে রাখতে হবে।
+- TARA-র public page significator calculation করে না; তাই TARA-কে planetary longitude, 12 Placidus cusps এবং star/sub lord comparison-এ ব্যবহার করতে হবে। KP Workbench-এ তার advertised KP New ayanamsa আলাদাভাবে record করতে হবে।
+- পাঁচ-উৎস framework নথিভুক্ত হয়েছে; কোনো live reference chart comparison বা practitioner sign-off এখনও সম্পন্ন হয়নি। Final VERIFIED status PENDING।
