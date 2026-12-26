@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 
 private data class WorkforceAgent(
     val id: String, val name: String, val title: String, val tier: String,
@@ -117,7 +118,7 @@ private class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHelp
   },modifier=Modifier.fillMaxWidth()){Text(if(workflowLoading) "CHECKING GITHUB ACTIONS…" else "REFRESH GITHUB BUILD / EMULATOR STATUS")}
   Text(workflowMessage,color=Color(0xFFFFC86B),fontSize=10.sp)
   workflowRuns.forEach { run ->
-   Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF172A40)),modifier=Modifier.fillMaxWidth().clickable { if(run.htmlUrl.isNotBlank()) { /* URL shown below for owner inspection */ } }) {
+   Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF172A40)),modifier=Modifier.fillMaxWidth()) {
     Column(Modifier.padding(8.dp),verticalArrangement=Arrangement.spacedBy(2.dp)) {
      Text(run.name,color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=11.sp)
      Text("${run.status} · ${run.conclusion?: "pending"} · ${run.commit}",color=Color(0xFF55D6D0),fontSize=10.sp)
