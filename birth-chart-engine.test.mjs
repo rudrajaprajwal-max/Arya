@@ -217,3 +217,15 @@ test('KP allows explicit mean-node override and Vedic keeps mean-node default', 
   assert.equal(kpMean.nodeMode, 'mean');
   assert.equal(vedic.nodeMode, 'mean');
 });
+
+
+test('KP birth chart exposes both distinct four-step significator algorithms', () => {
+  const chart = calculateBirthChart({ ...birth, system: 'KP' });
+  assert.equal(chart.kp.fourStepSignificators.calculationStatus, 'FOUR_STEP_DERIVED_FROM_SUPPLIED_CHART_DATA');
+  assert.equal(chart.kp.publishedFourStepTheory.method, 'PUBLISHED_PLANET_CHAIN_FOUR_STEP_THEORY');
+  assert.equal(chart.kp.publishedFourStepTheory.calculationStatus, 'FOUR_STEP_THEORY_DERIVED_FROM_SUPPLIED_CHART_DATA');
+  assert.deepEqual(
+    chart.kp.publishedFourStepTheory.houses.Sun.steps.map(step => step.role),
+    ['PLANET', 'STAR_LORD', 'SUB_LORD', 'STAR_LORD_OF_SUB_LORD']
+  );
+});
