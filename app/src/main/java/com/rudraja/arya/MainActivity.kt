@@ -431,6 +431,7 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
  var passphrase by remember { mutableStateOf("") }
  var status by remember { mutableStateOf("No backup created yet.") }
  var busy by remember { mutableStateOf(false) }
+ var showSecurityDetails by remember { mutableStateOf(false) }
  val scope=rememberCoroutineScope()
  val restorePicker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
   if(uri==null){status="Restore cancelled.";busy=false}
@@ -479,7 +480,23 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
   }
  }
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+  if(showSecurityDetails) {
+   OutlinedButton(onClick={showSecurityDetails=false}){Text("← BACK TO SECURITY CENTRE")}
+   Heading("SECURITY SETTINGS","Development build · PIN deferred until final release")
+   CosmicPanel("DEVICE DATA PROTECTION") {
+    Text("App login PIN: Temporarily disabled for design approval. Six-digit PIN and foreground re-lock are scheduled for final release.",color=Color(0xFFFFC86B),fontSize=12.sp)
+    Text("Live database encryption: PENDING (SQLCipher migration and verification required).",color=Color.White,fontSize=12.sp)
+    Text("Encrypted export: AES-256-GCM backup available.",color=Color(0xFF65DDF1),fontSize=12.sp)
+   }
+   CosmicPanel("RESTORE & RECOVERY POLICY") {
+    Text("Restore replaces the current local database. Always create a backup before restore. Keep the passphrase offline and safe.",color=Color.White,fontSize=12.sp)
+    Text("Production security review, backup/restore device matrix and data migration tests remain PENDING.",color=Color(0xFFFFC86B),fontSize=11.sp)
+   }
+   CosmicPanel("PRIVACY GUIDANCE") { Text("Do not store real medical, psychology or highly sensitive client data in this development build. No cloud provisioning is required for this local-first stage.",color=Color.White,fontSize=12.sp) }
+   return@Column
+  }
   Heading("SECURITY COMMAND CENTRE","Local privacy · Encrypted export")
+  OutlinedButton(onClick={showSecurityDetails=true},modifier=Modifier.fillMaxWidth()){Text("OPEN SECURITY SETTINGS & POLICY  ↗")}
   CosmicPanel("ENCRYPTED DATABASE BACKUP","AES-256-GCM · PBKDF2-HMAC-SHA256 · 210,000 iterations") {
    Text("এটি বর্তমান SQLite database-এর encrypted export তৈরি করবে। Backup খুলতে একই passphrase লাগবে। Passphrase হারালে backup উদ্ধার করা যাবে না।",color=Color(0xFFB9CBE0),fontSize=11.sp)
    OutlinedTextField(passphrase,{passphrase=it},modifier=Modifier.fillMaxWidth(),label={Text("Backup passphrase (minimum 12 characters)")},singleLine=true)
