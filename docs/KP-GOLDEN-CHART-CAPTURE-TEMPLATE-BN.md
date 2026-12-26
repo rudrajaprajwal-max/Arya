@@ -64,3 +64,25 @@
 The repository comparator is `kp-reference-comparison.mjs`. It reports profile mismatch/incompleteness separately from numerical/lord mismatches. The comparator requires an explicit tolerance in arcseconds; it does not silently select a tolerance. The reviewer must approve the tolerance for each source and data field. TARA's published two-arcsecond cusp comparison note is not automatically applied to planetary longitudes or other references.
 
 No Golden Chart is considered matched until the source screenshots/exports, normalized profile, raw data and discrepancy disposition are attached to the review record. Practitioner approval remains a separate final gate.
+
+
+## ৪. House-based significators (KP Workbench comparison only)
+
+KP Workbench-এর চারটি level আলাদা করে capture করুন:
+
+| House | Level 1: star of occupants | Level 2: occupants | Level 3: star of owner | Level 4: owner |
+|---|---|---|---|---|
+| 1 | | | | |
+| 2 | | | | |
+| 3 | | | | |
+| 4 | | | | |
+| 5 | | | | |
+| 6 | | | | |
+| 7 | | | | |
+| 8 | | | | |
+| 9 | | | | |
+| 10 | | | | |
+| 11 | | | | |
+| 12 | | | | |
+
+TARA-র public chart page-এ significator table নেই; তাই TARA comparison-এ এই section `NOT_AVAILABLE_IN_REFERENCE` থাকবে, এটি mismatch হিসেবে গণ্য হবে না।
