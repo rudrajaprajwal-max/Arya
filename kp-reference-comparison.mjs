@@ -51,7 +51,7 @@ function comparePointMap(kind, localMap = {}, referenceMap = {}, toleranceArcsec
       local[field] !== reference[field]
     ).map(field => ({ field, local: local[field], reference: reference[field] }));
     const missingLordFields = LORD_FIELDS.filter(field =>
-      (local[field] === undefined) !== (reference[field] === undefined)
+      local[field] === undefined || reference[field] === undefined
     );
     return {
       name,
