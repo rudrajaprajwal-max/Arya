@@ -262,7 +262,7 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
       }
       Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal=if(wide) 16.dp else 12.dp, vertical=10.dp)) {
        when(tab) {
-        "Command Centre" -> CosmicCommandCentre(db,refresh,{tab="Client Intelligence"},{tab="Appointments"},{tab="Finance"})
+        "Command Centre" -> CosmicCommandCentre(db,refresh,{tab="Client Intelligence"},{tab="Appointments"},{tab="Finance"},{tab="Astrology"},{tab="Reports"},{tab="Simulation"})
         "AI" -> ChatPage()
         "Practice Desk" -> PracticeDesk()
         "Client Intelligence" -> ClientPage(db){refresh++}
@@ -304,7 +304,7 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
   }
  }
 }
-@Composable private fun CosmicCommandCentre(db:RecordsDb,r:Int,onClients:()->Unit,onSessions:()->Unit,onWealth:()->Unit) {
+@Composable private fun CosmicCommandCentre(db:RecordsDb,r:Int,onClients:()->Unit,onSessions:()->Unit,onWealth:()->Unit,onAstrology:()->Unit,onReports:()->Unit,onSimulation:()->Unit) {
  val clients=remember(r){db.rows("clients")}
  val sessions=remember(r){db.rows("appointments")}
  val leads=remember(r){db.rows("leads")}
@@ -373,7 +373,7 @@ Many capabilities.",color=Color.White,fontSize=if(wide)25.sp else 19.sp,fontWeig
      row.forEach { item ->
       Surface(
        modifier=Modifier.weight(1f).height(if(wide)100.dp else 88.dp),
-       onClick={when(item.third){"Client Intelligence"->onClients();"Session Studio"->onSessions();"Finance"->onWealth();else->{} }},
+       onClick={when(item.third){"Client Intelligence"->onClients();"Session Studio"->onSessions();"Finance"->onWealth();"Astrology"->onAstrology();"Reports"->onReports();"Simulation"->onSimulation()}},
        shape=androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
        color=Color(0xFF0D2137),
        border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF24516B))
