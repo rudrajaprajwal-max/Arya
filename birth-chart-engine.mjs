@@ -3,7 +3,7 @@ import {
   setSiderealMode, Planet, LunarPoint, HouseSystem, SiderealMode,
   CalculationFlag
 } from '@swisseph/node';
-import { deriveKP, deriveVedic } from './astrology-engine.mjs';
+import { deriveKP, deriveKPSignificators, deriveVedic } from './astrology-engine.mjs';
 import { calculateVimshottari } from './vimshottari-engine.mjs';
 
 const PLANETS = [
@@ -158,7 +158,8 @@ export function calculateBirthChart(input) {
         method: 'Basic occupancy/ownership and star-lord linkage only; not the complete four-step KP significator algorithm.'
       }];
     }));
-    return { ...base, kp: { ...kp, cuspLordTable: kp.cusps, cuspOwnership, ownedHouses, significators: kpSignificators }, dasha: calculateVimshottari({ moonLongitude: planets.Moon.longitude, birthDateTime: utc, levels: 5, untilYears: 120 }) };
+    const fourStepSignificators = deriveKPSignificators({ planets: Object.fromEntries(Object.entries(planets).map(([k,v])=>[k,v.longitude])), planetHouse: base.planetHouse, cuspOwnership });
+    return { ...base, kp: { ...kp, cuspLordTable: kp.cusps, cuspOwnership, ownedHouses, significators: kpSignificators, fourStepSignificators }, dasha: calculateVimshottari({ moonLongitude: planets.Moon.longitude, birthDateTime: utc, levels: 5, untilYears: 120 }) };
   }
   const vedic = deriveVedic({ planets: Object.fromEntries(Object.entries(planets).map(([k,v])=>[k,v.longitude])) });
   return { ...base, vedic: { ...vedic, ascendantVarga: deriveVedic({ planets: { Ascendant: asc } }).planets.Ascendant }, dasha: calculateVimshottari({ moonLongitude: planets.Moon.longitude, birthDateTime: utc, levels: 5, untilYears: 120 }), dashaAtBirth: vimshottariBirthBalance(planets.Moon.longitude, utc) };
