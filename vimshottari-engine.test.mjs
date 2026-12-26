@@ -22,3 +22,12 @@ test("evaluates Dasha activation separately from event promise",()=>{
 test("rejects invalid Moon longitude",()=>{
  assert.throws(()=>calculateVimshottari({moonLongitude:361,birthDateTime:"1982-01-01T00:00:00Z"}),/moonLongitude/);
 });
+
+test("custom year length is used consistently for sub-period durationYears",()=>{
+ const custom=calculateVimshottari({moonLongitude:12.5,birthDateTime:"1982-06-21T21:35:00.000Z",yearDays:360,levels:5});
+ const active=getActiveVimshottari(custom,"1983-06-21T21:35:00.000Z");
+ assert.equal(custom.yearConvention.days,360);
+ for(const period of active.active.slice(1)) {
+  assert.ok(Math.abs(period.durationYears-period.durationDays/360)<1e-7);
+ }
+});
