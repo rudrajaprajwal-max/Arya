@@ -90,7 +90,8 @@ export function placidusHouseNumber(longitude, cusps) {
 
 export function calculateBirthChart(input) {
   const { utc, local, jd } = validateBirthInput(input);
-  const system = input.system === 'KP' ? 'KP' : 'VEDIC';
+  const system = String(input.system ?? 'VEDIC').toUpperCase();
+  if (!['KP', 'VEDIC'].includes(system)) throw new Error('system must be KP or VEDIC.');
   const ayanamshaKey = input.ayanamsha || (system === 'KP' ? 'krishnamurti' : 'lahiri');
   if (!AYANAMSHAS[ayanamshaKey]) throw new Error('Unsupported ayanamsha. Choose lahiri, krishnamurti or raman.');
   const nodeMode = input.nodeMode || 'mean';
