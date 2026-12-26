@@ -38,7 +38,38 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 
-class MainActivity : ComponentActivity() { override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { PinGate { AryaRecordsApp() } } } }
+class MainActivity : ComponentActivity() { override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { ConsentGate { PinGate { AryaRecordsApp() } } } } }
+
+@Composable private fun ConsentGate(content: @Composable () -> Unit) {
+ val context = androidx.compose.ui.platform.LocalContext.current
+ var accepted by remember {
+  mutableStateOf(context.getSharedPreferences("rudraja_privacy", Context.MODE_PRIVATE).getBoolean("privacy_notice_v1", false))
+ }
+ if (accepted) {
+  content()
+ } else {
+  MaterialTheme(colorScheme = darkColorScheme(primary=Color(0xFFFFC86B),background=Color(0xFF050B18),surface=Color(0xFF101C31))) {
+   Surface(Modifier.fillMaxSize(), color=Color(0xFF050B18)) {
+    Column(Modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState()), verticalArrangement=Arrangement.Center) {
+     Text("RUDRAJA · PRIVACY & CONSENT", color=Color(0xFFFFC86B), fontSize=22.sp, fontWeight=FontWeight.Bold)
+     Text("তোমার তথ্যের নিয়ন্ত্রণ তোমার হাতে", color=Color.White, fontSize=17.sp, fontWeight=FontWeight.SemiBold)
+     Text("এই সংস্করণে তথ্য ডিভাইসের local SQLite database-এ রাখা হয়। Live database এখনও SQLCipher দিয়ে encrypted নয়। Encrypted backup আলাদা ফাইলে তৈরি হয়; সেটি live database encryption-এর বিকল্প নয়।", color=Color(0xFFB9CBE0), fontSize=13.sp)
+     Text("বাস্তব medical, mental-health, payment বা অন্য highly sensitive client information এখনই সংরক্ষণ কোরো না। Client-এর অনুমতি ছাড়া ব্যক্তিগত তথ্য, ছবি বা নথি যোগ কোরো না। AI-তে পাঠানো তথ্য backend ও configured AI provider-এর কাছে প্রক্রিয়াকরণের জন্য যেতে পারে।", color=Color(0xFFFFC86B), fontSize=13.sp)
+     Text("এই acknowledgement কোনো আইনগত consent form বা পূর্ণ production security ব্যবস্থা নয়। Sensitive-data controls, database encryption এবং external service deployment যাচাই না হওয়া পর্যন্ত demo/test data ব্যবহার করো।", color=Color(0xFFB9CBE0), fontSize=12.sp)
+     var checked by remember { mutableStateOf(false) }
+     Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
+      Checkbox(checked=checked,onCheckedChange={checked=it})
+      Text("আমি এই সীমাবদ্ধতা বুঝেছি এবং আপাতত শুধু test/demo data ব্যবহার করব।", color=Color.White, fontSize=12.sp)
+     }
+     Button(onClick={
+      context.getSharedPreferences("rudraja_privacy", Context.MODE_PRIVATE).edit().putBoolean("privacy_notice_v1",true).apply()
+      accepted=true
+     }, enabled=checked, modifier=Modifier.fillMaxWidth()) { Text("CONTINUE") }
+    }
+   }
+  }
+ }
+}
 
 private class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appContext,"arya_records.db",null,3) {
  fun restoreEncryptedBackup(bytes: ByteArray, passphrase: String) {
