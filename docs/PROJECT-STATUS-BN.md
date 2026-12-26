@@ -130,3 +130,14 @@ PR #5–#8 draft অবস্থায়। Review, dependency order, tests ও ex
 - `.github/workflows/astrology-engine.yml`-এ active branch `feature/arya-life-journey-nexus-v1`-এ push trigger যোগ করা হয়েছে।
 - CI run #131–#133 queued; ফলাফল আসা পর্যন্ত এই পরিবর্তনগুলোকে CI-passed বলা যাবে না।
 - এই পরিবর্তন TARA-এর সঙ্গে পূর্ণ Golden Chart comparison নয়। Swiss Ephemeris version, ayanamsa, node mode, timezone/UTC, coordinates ও Placidus cusps-এর independent reference evidence এখনও সংগ্রহ ও তুলনা করতে হবে।
+
+
+## ১১. Published KP Planet-chain Four-Step Theory — ২৬ ডিসেম্বর ২০২৬
+- `deriveKPFourStepTheory` নামে পৃথক engine function যোগ করা হয়েছে। এটি আগের house-centric `deriveKPSignificators` থেকে আলাদা।
+- চার ধাপের chain: Planet → Star Lord → Sub Lord → Star Lord of Sub Lord।
+- Published rule অনুযায়ী Step 1/3-এ own-star ও star-tenancy rule; Step 2/4-এ Star Lord-এর residence এবং empty owned houses-এর principal significance প্রয়োগ করা হয়েছে। একই house একাধিক পথে principal হলে principal classification অগ্রাধিকার পায়।
+- KP birth-chart response-এ এখন `kp.publishedFourStepTheory` নামে এই পৃথক ফলাফল প্রকাশ করার integration যোগ করা হয়েছে।
+- `astrology-engine.test.mjs`-এ chain, step order, principal/secondary classification, পৃথক method এবং invalid/missing input-এর test যোগ করা হয়েছে। `birth-chart-engine.test.mjs`-এ KP birth-chart integration test যোগ হয়েছে।
+- Rahu/Ketu representation, conjunction agent এবং aspect rules এখনও সক্রিয় নয়; output-এ policy `NOT_APPLIED` হিসেবে স্পষ্ট রাখা হয়েছে। Practitioner-selected policy ও review ছাড়া এগুলো অনুমান করে চালু হবে না।
+- Latest code commit: `226c58cd886c6991106a6e2235c7175712f035cf`। সংশ্লিষ্ট GitHub Actions run #141 (Astrology engine tests) এবং #145 (ARYA CI) তখন queued; সফল ফলাফল না আসা পর্যন্ত test pass বলা যাবে না।
+- এই implementation published theory-এর house-strength rules-এর software translation; এটি এখনও TARA/KP Workbench reference chart comparison বা practitioner-approved production prediction নয়।
