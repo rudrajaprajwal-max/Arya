@@ -1,0 +1,51 @@
+package com.rudraja.arya
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+
+data class GitHubWorkflowRun(
+    val id: Long, val name: String, val branch: String, val commit: String,
+    val status: String, val conclusion: String?, val htmlUrl: String
+)
+
+/** Read-only public GitHub Actions adapter. No dispatch, write, or secret access. */
+class GitHubWorkflowStatusAdapter(
+    private val owner: String = "rudrajaprajwal-max",
+    private val repository: String = "Arya",
+    private val connectTimeoutMillis: Int = 10_000,
+    private val readTimeoutMillis: Int = 20_000
+) {
+    suspend fun latestRuns(limit: Int = 10): List<GitHubWorkflowRun> = withContext(Dispatchers.IO) {
+        require(limit in 1..30) { "Run limit must be between 1 and 30." }
+        val endpoint = "https://api.github.com/repos/$owner/$repository/actions/runs?per_page=$limit"
+        val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = connectTimeoutMillis
+            readTimeout = readTimeoutMillis
+            setRequestProperty("Accept", "application/vnd.github+json")
+            setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+            setRequestProperty("User-Agent", "RUDRAJA-Android-Workflow-Status")
+        }
+        try {
+            val statusCode = connection.responseCode
+            val stream = if (statusCode in 200..299) connection.inputStream else connection.errorStream
+            val payload = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            check(statusCode in 200..299) { "GitHub Actions status request failed: HTTP $statusCode ${payload.take(400)}" }
+            val runs = JSONObject(payload).optJSONArray("workflow_runs")
+                ?: error("GitHub response did not contain workflow_runs.")
+            (0 until runs.length()).map { index ->
+                val item = runs.getJSONObject(index)
+                GitHubWorkflowRun(
+                    id = item.optLong("id"), name = item.optString("name"),
+                    branch = item.optString("head_branch"), commit = item.optString("head_sha").take(7),
+                    status = item.optString("status"),
+                    conclusion = item.optString("conclusion").takeIf { it.isNotBlank() && it != "null" },
+                    htmlUrl = item.optString("html_url")
+                )
+            }
+        } finally { connection.disconnect() }
+    }
+}
