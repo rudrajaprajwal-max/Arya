@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateBirthChart, wholeSignHouseNumber } from './birth-chart-engine.mjs';
+import { calculateBirthChart, wholeSignHouseNumber, placidusHouseNumber } from './birth-chart-engine.mjs';
 
 const birth = {
   date: '1982-06-22', time: '03:05:00', timezoneOffsetMinutes: 330,
@@ -113,4 +113,29 @@ test('Vedic D9 chart contains a valid Navamsa sign for Ascendant and every plane
   assert.ok(valid.has(planet.d9.sign),name+' must have a valid D9 sign');
   assert.ok(Number.isInteger(planet.d9.part)&&planet.d9.part>=1&&planet.d9.part<=9,name+' D9 segment must be 1..9');
  }
+});
+
+test('Placidus cusp intervals include their starting cusp and exclude the next cusp', () => {
+ const cusps={1:350,2:20,3:50,4:80,5:110,6:140,7:170,8:200,9:230,10:260,11:290,12:320};
+ assert.equal(placidusHouseNumber(350,cusps),1);
+ assert.equal(placidusHouseNumber(19.999999,cusps),1);
+ assert.equal(placidusHouseNumber(20,cusps),2);
+ assert.equal(placidusHouseNumber(320,cusps),12);
+ assert.equal(placidusHouseNumber(349.999999,cusps),12);
+ assert.equal(placidusHouseNumber(0,cusps),1);
+});
+
+test('Placidus cusp mapper rejects missing, non-finite and zero-width intervals', () => {
+ assert.throws(()=>placidusHouseNumber(12,{}),/cusp 1/);
+ assert.throws(()=>placidusHouseNumber(Number.NaN,{1:0}),/finite/);
+ const duplicate={1:0,2:0,3:60,4:90,5:120,6:150,7:180,8:210,9:240,10:270,11:300,12:330};
+ assert.throws(()=>placidusHouseNumber(10,duplicate),/positive intervals/);
+});
+
+test('KP sub-lord changes at the exact Ashwini Ketu-to-Venus boundary', () => {
+ const firstSubEnd=(360/27)*7/120;
+ const result=deriveKP({planets:{Before:firstSubEnd-1e-8,At:firstSubEnd,After:firstSubEnd+1e-8},cusps:{1:0}});
+ assert.equal(result.planets.Before.subLord,'Ketu');
+ assert.equal(result.planets.At.subLord,'Venus');
+ assert.equal(result.planets.After.subLord,'Venus');
 });
