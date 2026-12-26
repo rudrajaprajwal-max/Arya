@@ -12,6 +12,7 @@ import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
 import android.util.Base64
 import java.security.SecureRandom
 import javax.crypto.SecretKeyFactory
@@ -38,7 +39,26 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 
-class MainActivity : ComponentActivity() { override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { ConsentGate { PinGate { AryaRecordsApp() } } } } }
+class MainActivity : ComponentActivity() { override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { SplashGate { ConsentGate { PinGate { AryaRecordsApp() } } } } } }
+
+@Composable private fun SplashGate(content: @Composable () -> Unit) {
+ var ready by remember { mutableStateOf(false) }
+ LaunchedEffect(Unit) { delay(850); ready = true }
+ if (ready) content() else {
+  MaterialTheme(colorScheme=darkColorScheme(primary=Color(0xFFE9C47A),background=Color(0xFF0B1220),surface=Color(0xFF111D30))) {
+   Surface(Modifier.fillMaxSize(),color=Color(0xFF0B1220)) {
+    Box(Modifier.fillMaxSize(),contentAlignment=androidx.compose.ui.Alignment.Center) {
+     Column(horizontalAlignment=androidx.compose.ui.Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(12.dp)) {
+      Text("✧",color=Color(0xFF55D6D0),fontSize=42.sp)
+      Text("RUDRAJA",color=Color(0xFFE9C47A),fontSize=30.sp,fontWeight=FontWeight.ExtraBold,letterSpacing=5.sp)
+      Text("SPIRITUAL HEALING MIRACLES",color=Color(0xFF9BAFC7),fontSize=9.sp,letterSpacing=2.sp)
+      CircularProgressIndicator(color=Color(0xFFE9C47A),strokeWidth=2.dp,modifier=Modifier.size(22.dp))
+     }
+    }
+   }
+  }
+ }
+}
 
 @Composable private fun ConsentGate(content: @Composable () -> Unit) {
  val context = androidx.compose.ui.platform.LocalContext.current
