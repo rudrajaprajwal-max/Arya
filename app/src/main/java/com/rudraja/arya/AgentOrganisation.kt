@@ -89,6 +89,10 @@ private class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHelp
  var title by remember{mutableStateOf("")};var instruction by remember{mutableStateOf("")}
  var selectedAgent by remember{mutableStateOf("MGR-01")};var reportTask by remember{mutableStateOf<WorkforceTaskRow?>(null)}
  var summary by remember{mutableStateOf("")};var evidence by remember{mutableStateOf("")}
+ var workflowRuns by remember{mutableStateOf<List<GitHubWorkflowRun>>(emptyList())}
+ var workflowMessage by remember{mutableStateOf("GitHub Actions status not loaded.")}
+ var workflowLoading by remember{mutableStateOf(false)}
+ val scope=rememberCoroutineScope()
  val tasks=remember(refresh){store.tasks()}
  Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
   Text("TASK ASSIGNMENT & REPORTING",color=Color(0xFF55D6D0),fontWeight=FontWeight.Bold,fontSize=15.sp)
@@ -103,6 +107,24 @@ private class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHelp
    }
   }
   Button(onClick={if(title.isNotBlank()){val taskId=store.addTask(title.trim(),selectedAgent,instruction.trim());AgentTaskWorker.enqueue(context,taskId);title="";instruction="";refresh++}},enabled=title.isNotBlank(),modifier=Modifier.fillMaxWidth()){Text("CREATE & QUEUE AI TASK")}
+  OutlinedButton(enabled=!workflowLoading,onClick={
+   workflowLoading=true;workflowMessage="Loading public GitHub Actions status…"
+   scope.launch {
+    try { workflowRuns=GitHubWorkflowStatusAdapter().latestRuns(10);workflowMessage="Read-only GitHub Actions status · public repository" }
+    catch(error:Exception){workflowMessage="GitHub status unavailable: "+(error.message?:error::class.java.simpleName)}
+    finally { workflowLoading=false }
+   }
+  },modifier=Modifier.fillMaxWidth()){Text(if(workflowLoading) "CHECKING GITHUB ACTIONS…" else "REFRESH GITHUB BUILD / EMULATOR STATUS")}
+  Text(workflowMessage,color=Color(0xFFFFC86B),fontSize=10.sp)
+  workflowRuns.forEach { run ->
+   Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF172A40)),modifier=Modifier.fillMaxWidth().clickable { if(run.htmlUrl.isNotBlank()) { /* URL shown below for owner inspection */ } }) {
+    Column(Modifier.padding(8.dp),verticalArrangement=Arrangement.spacedBy(2.dp)) {
+     Text(run.name,color=Color.White,fontWeight=FontWeight.SemiBold,fontSize=11.sp)
+     Text("${run.status} · ${run.conclusion?: "pending"} · ${run.commit}",color=Color(0xFF55D6D0),fontSize=10.sp)
+     Text(run.branch,color=Color(0xFF9EB4CE),fontSize=9.sp)
+    }
+   }
+  }
   Text("Saved tasks: "+tasks.size,color=Color.White,fontWeight=FontWeight.SemiBold)
   tasks.forEach{task->Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF111F32)),modifier=Modifier.fillMaxWidth()){
    Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
