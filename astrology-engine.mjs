@@ -28,13 +28,13 @@ function subAt(longitude) {
   for (let i = 0; i < 9; i++) {
     const entry = VIMSHOTTARI[(first + i) % 9];
     const span = NAK_LEN * entry[1] / TOTAL;
-    if (within < cursor + span || i === 8) {
+    if (within < cursor + span - 1e-10 || i === 8) {
       const insideSub = within - cursor;
       let subSubCursor = 0, subSub = null;
       for (let j = 0; j < 9; j++) {
         const child = VIMSHOTTARI[(first + i + j) % 9];
         const childSpan = span * child[1] / TOTAL;
-        if (insideSub < subSubCursor + childSpan || j === 8) {
+        if (insideSub < subSubCursor + childSpan - 1e-10 || j === 8) {
           subSub = { lord: child[0], startWithinSub: round(subSubCursor), endWithinSub: round(subSubCursor + childSpan) };
           break;
         }
