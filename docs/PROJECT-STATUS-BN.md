@@ -49,7 +49,7 @@ Chat UI-এর history বর্তমানে screen memory-তে থাক�
 - ARYA CI run #22: **success**। Backend unit tests এবং Android debug APK build—দুই job-ই successful।
 - Astrology engine tests run #100: **success**।
 - Build RUDRAJA Android APK run #109: **success**; `gradle --no-daemon :app:assembleDebug` এবং artifact upload ধাপ সফল।
-- APK artifact: `RUDRAJA-debug-apk`, 16,560,021 bytes; artifact ID `17892216251`; expiry ২৬ মার্চ ২০২৭।
+- APK artifact: `RUDRAJA-debug-apk`, ZIP 16,560,021 bytes; artifact ID `17892216251`; expiry ২৬ মার্চ ২০২৭। ZIP থেকে `app-debug.apk` (17,041,505 bytes) extract করা হয়েছে এবং ফাইলটি Android APK হিসেবে শনাক্ত হয়েছে। SHA-256: `4f3571eb3ac9fbb6b5903b657c5ed4961062faeb4d69f5ca778dc8fa2ba1aba5`।
 - Run links:
   - https://github.com/rudrajaprajwal-max/Arya/actions/runs/51897121661
   - https://github.com/rudrajaprajwal-max/Arya/actions/runs/51897126362
@@ -70,7 +70,7 @@ PR #5–#8 draft অবস্থায়। Review, dependency order, tests ও ex
 
 ## ৬. পরবর্তী কাজ — অগ্রাধিকারের ক্রম
 
-1. Debug APK artifact download করে checksum/contents যাচাই এবং বাস্তব Android tablet-এ install/launch পরীক্ষা; portrait/landscape ও Bengali/English UI smoke test।
+1. Extracted debug APK বাস্তব Android tablet-এ install/launch পরীক্ষা; portrait/landscape ও Bengali/English UI smoke test।
 2. Android chat-এর live endpoint availability, Bengali/English response, multi-turn context, ২০-message trimming ও error handling পরীক্ষা।
 3. Astrology engine-এর Swiss Ephemeris golden vectors, timezone/DST, ayanamsha, Placidus cusps, D1/D9/D10 এবং KP/Vedic পৃথকভাবে independent reference comparison।
 4. Numerology profile-গুলোর edge cases, name/script conventions ও independent practitioner review।
