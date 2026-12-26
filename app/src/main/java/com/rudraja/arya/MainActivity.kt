@@ -1705,8 +1705,24 @@ private fun pinHash(pin: String, salt: ByteArray, iterations: Int = 210_000): By
  var notes by remember { mutableStateOf("") }
  var consent by remember { mutableStateOf(false) }
  var refresh by remember { mutableIntStateOf(0) }
+ var selectedEntry by remember { mutableStateOf<List<String>?>(null) }
  val entries=remember(refresh){db.rows("healing_notes")}
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+  if(selectedEntry!=null){
+   val entry=selectedEntry!!
+   OutlinedButton(onClick={selectedEntry=null}){Text("← BACK TO SESSION JOURNAL")}
+   Text("SESSION DETAIL",color=Color(0xFF55D6D0),fontSize=10.sp,letterSpacing=2.sp,fontWeight=FontWeight.Bold)
+   Text(entry.getOrElse(0){""},color=Color.White,fontSize=25.sp,fontWeight=FontWeight.Bold)
+   CosmicPanel("SESSION OVERVIEW") {
+    Text("Date: "+entry.getOrElse(1){""},color=Color.White)
+    Text("Focus: "+entry.getOrElse(2){""},color=Color(0xFFE9C47A))
+    Text("Participant goal: "+entry.getOrElse(3){""},color=Color.White)
+    Text("Consent recorded: "+entry.getOrElse(4){""},color=Color(0xFF70D6A8))
+   }
+   CosmicPanel("PRACTITIONER JOURNAL") { Text(entry.getOrElse(5){""}.ifBlank{"No practitioner notes."},color=Color.White) }
+   Text("Local non-clinical session record. Avoid storing sensitive medical or trauma information.",color=Color(0xFFFFC86B),fontSize=10.sp)
+   return@Column
+  }
   Heading("HEALING MATRIX","Consent-led session journal · Local device only")
   CosmicPanel("NEW WELLBEING SESSION","শুধু non-clinical session notes; medical diagnosis নয়") {
    F("Client / participant name *",client){client=it}
@@ -1735,6 +1751,7 @@ private fun pinHash(pin: String, salt: ByteArray, iterations: Int = 210_000): By
     Column(verticalArrangement=Arrangement.spacedBy(4.dp)) {
      Text(row.getOrElse(0){""},color=Color.White,fontWeight=FontWeight.Bold)
      Text("${row.getOrElse(1){""}} · ${row.getOrElse(2){""}}",color=Color(0xFF65DDF1),fontSize=11.sp)
+     TextButton(onClick={selectedEntry=row}){Text("OPEN SESSION DETAIL  ↗")}
      if(row.getOrElse(3){""}.isNotBlank()) Text("Goal: ${row[3]}",color=Color(0xFFB9CBE0),fontSize=11.sp)
      if(row.getOrElse(5){""}.isNotBlank()) Text("Notes: ${row[5]}",color=Color(0xFFB9CBE0),fontSize=11.sp)
      HorizontalDivider(color=Color(0xFF28425D))
