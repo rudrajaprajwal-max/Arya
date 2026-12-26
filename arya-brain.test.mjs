@@ -18,4 +18,6 @@ test('rejects empty, oversized and invalid-role conversations', () => {
 test('keeps future modules approval-gated and disabled', () => {
   assert.ok(BRAIN_MODULES.filter(x => x.id !== 'brain.chat').every(x => x.status === 'approval_required' && x.requiresApproval));
   assert.match(BRAIN_INSTRUCTIONS, /Do not autonomously enable modules/);
+  assert.match(BRAIN_INSTRUCTIONS, /STRICT SYSTEM SEPARATION/);
+  assert.match(BRAIN_INSTRUCTIONS, /Indian Ank Jyotish/);
 });

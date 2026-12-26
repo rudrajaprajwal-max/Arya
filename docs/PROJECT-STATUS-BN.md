@@ -1,0 +1,115 @@
+# ARYA / RUDRAJA প্রকল্পের বর্তমান অবস্থা
+
+শেষ পর্যালোচনা: ২৬ ডিসেম্বর ২০২৬
+মূল কাজের branch: `feature/arya-life-journey-nexus-v1`
+Repository: https://github.com/rudrajaprajwal-max/Arya
+
+এই নথি নতুন ChatGPT conversation শুরু হলেও প্রকল্পের অগ্রগতি, সিদ্ধান্ত ও বাকি কাজ দ্রুত পুনরুদ্ধারের জন্য রাখা হয়েছে। GitHub source ও CI result-ই চূড়ান্ত প্রমাণ; কোনো কাজকে tested/production-ready বলা যাবে না যতক্ষণ না তার build, test ও device validation সফল হয়।
+
+## ১. Merge হওয়া কাজ
+
+### PR #3 — KP, Vedic ও Pranic Healing knowledge foundation
+- KP ও Vedic পদ্ধতির আলাদা specification ও assistant guardrails।
+- Swiss Ephemeris-ভিত্তিক birth-chart engine এবং KP/Vedic derivation, Vimshottari ও prediction foundation।
+- সতর্কতা: এটি সম্পূর্ণ expert-verified astrology system নয়; independent golden vectors ও practitioner review বাকি।
+
+### PR #4 — Advanced AI Brain v1
+- Bengali/English multi-turn backend API: `POST /v1/brain/chat`।
+- Approval-gated module registry।
+- Numerology profiles: Pythagorean, Chaldean, Indian Ank Jyotish, Lo Shu, Hebrew Gematria।
+- Parashari/Jaimini foundation, Indian 22-language report catalogue এবং local PDF report authoring/export।
+- সতর্কতা: ভাষা selector মানেই automatic translation নয়। PDF font embedding, complex-script shaping, Urdu RTL ও device QA বাকি। Astrology/numerology rules independent verification বাকি।
+
+## ২. Android app-এ ইতিমধ্যে থাকা foundation
+
+- Local SQLite client, appointments, finance/loans ও journey-session data foundations।
+- ৬-সংখ্যার PIN setup/verification; salted PBKDF2 hash।
+- Privacy acknowledgement এবং Security Backup Centre-এ AES-GCM encrypted backup/restore implementation।
+- Backup/restore ও security flows-এর independent security review এবং device testing বাকি।
+- Health & Wellness, Journey Nexus, Healing Matrix, Knowledge Nexus, Future Simulator এবং Command Centre-এর কিছু UI/workflow foundation আছে; সব production service নয়।
+- Database এখনও live অবস্থায় SQLCipher-এ encrypted নয়। তাই real sensitive client, medical, psychology বা payment data ব্যবহার করা যাবে না।
+
+## ৩. এই কাজের session-এ নতুন commit
+
+- `c85b22bc5c777c66501b9a0691d9c613f4a349f9`: app foreground ছাড়লে PIN lock।
+- `8e1dcd6d0fde1ec94a738177ce32f9f5cfa74f7c`: PIN retry count ও ৩০-সেকেন্ড lockout restart-এর পরও বজায় রাখা।
+- `14cc910bf291cb15d8512c04e63ffc372754925a`: Android chat-কে `/v1/brain/chat`-এ যুক্ত; Auto/Bengali/English নির্বাচন; সর্বোচ্চ ২০টি conversation message পাঠানো।
+- `fe78460bcc83b5b63a9485368c6feeba0b8009ca`: AI Brain-এ KP/Vedic system separation ও numerology guardrails বাড়ানো।
+- `a510278298b0aba3aa3210de26423c392ebd2bdc`: astrology/numerology guardrails-এর test assertion।
+- `b92efff82391e7a09c67836a22add95dd195147f`: current feature branch-এ backend + Android CI trigger অন্তর্ভুক্ত।
+- `d9fe3de58b4f81e18f4cc5b8442bef1386a4f3b4`: এই project status/continuity handoff নথি তৈরি।
+- `d327873e955298af2442805c44abe238f1ab1d74`: README-তে বর্তমান AI connection ও security সীমাবদ্ধতার সঠিক বিবরণ।
+- `847b42192dd4ae66e212e03002909d6ddd1913f0`: সর্বশেষ status update-এর আগের feature branch head; CI run-গুলো এই commit-এ সফল হয়েছে।
+
+Chat UI-এর history বর্তমানে screen memory-তে থাকে; app restart হলে history restore হয় না। Persistent chat history করার আগে database encryption ও retention/consent policy দরকার।
+
+## ৪. CI / APK যাচাই — ২৬ ডিসেম্বর ২০২৬
+
+সর্বশেষ feature commit `847b42192dd4ae66e212e03002909d6ddd1913f0`-এর জন্য GitHub Actions থেকে:
+- ARYA CI run #22: **success**। Backend unit tests এবং Android debug APK build—দুই job-ই successful।
+- Astrology engine tests run #100: **success**।
+- Build RUDRAJA Android APK run #109: **success**; `gradle --no-daemon :app:assembleDebug` এবং artifact upload ধাপ সফল।
+- APK artifact: `RUDRAJA-debug-apk`, ZIP 16,560,021 bytes; artifact ID `17892216251`; expiry ২৬ মার্চ ২০২৭। ZIP থেকে `app-debug.apk` (17,041,505 bytes) extract করা হয়েছে এবং ফাইলটি Android APK হিসেবে শনাক্ত হয়েছে। SHA-256: `4f3571eb3ac9fbb6b5903b657c5ed4961062faeb4d69f5ca778dc8fa2ba1aba5`।
+- Run links:
+  - https://github.com/rudrajaprajwal-max/Arya/actions/runs/51897121661
+  - https://github.com/rudrajaprajwal-max/Arya/actions/runs/51897126362
+  - https://github.com/rudrajaprajwal-max/Arya/actions/runs/51897126389
+
+এই CI ফলাফল source tests ও debug build সফল হওয়া প্রমাণ করে; APK বাস্তব tablet-এ install/run, Bengali UI, live backend connectivity, security penetration বা production readiness প্রমাণ করে না।
+
+## ৫. Open draft PR
+
+- PR #8 — Local-first multi-service Android app foundation।
+- PR #7 — Cosmic Command Centre UI।
+- PR #6 — ARYA Operator + Client Space architecture/plan।
+- PR #5 — Client Intelligence/CRM architecture ও SQLite schema draft।
+- PR #2 — Dashboard/APK workflow।
+- PR #1 — Phased roadmap।
+
+PR #5–#8 draft অবস্থায়। Review, dependency order, tests ও explicit approval ছাড়া merge করা যাবে না।
+
+## ৬. পরবর্তী কাজ — অগ্রাধিকারের ক্রম
+
+1. Extracted debug APK বাস্তব Android tablet-এ install/launch পরীক্ষা; portrait/landscape ও Bengali/English UI smoke test।
+2. Android chat-এর live endpoint availability, Bengali/English response, multi-turn context, ২০-message trimming ও error handling পরীক্ষা।
+3. Astrology engine-এর Swiss Ephemeris golden vectors, timezone/DST, ayanamsha, Placidus cusps, D1/D9/D10 এবং KP/Vedic পৃথকভাবে independent reference comparison।
+4. Numerology profile-গুলোর edge cases, name/script conventions ও independent practitioner review।
+5. PDF export-এ Bengali/English এবং বাকি ভারতীয় script-গুলোর glyph shaping, font fallback/embedding, pagination ও RTL পরীক্ষা; automatic translation আলাদা feature।
+6. Live SQLite database encryption, secure key management, PIN/biometric lifecycle, backup/restore atomicity, consent, access control ও audit log security review।
+7. CRM Client 360, lead pipeline, appointment/session workflows, finance ledger/invoices এবং reports-কে বাস্তব local data model-এ সম্পূর্ণ করা।
+8. Tablet portrait/landscape, বিভিন্ন resolution/aspect ratio, Bengali/English typography ও Android versions-এ emulator এবং real-device QA।
+9. Voice assistant (deep male Bengali/English), reminders, client portal/web experience ও integrations — security gate ও user approval-এর পরে।
+10. সব QA pass হলে signed release APK তৈরি ও installation guide দেওয়া।
+
+## ৭. স্থায়ী product rules
+
+- Tablet-first responsive Android; phone compatibility যতটা সম্ভব বজায় রাখতে হবে।
+- Bengali ও English প্রধান ভাষা।
+- KP, Vedic, Jaimini, Numerology এবং Pranic Healing workflow-এ পদ্ধতি ও সীমাবদ্ধতা স্পষ্ট রাখতে হবে।
+- নতুন module, account connection, cloud deployment, payment, outbound message বা consequential action-এর আগে user approval নিতে হবে।
+- এই পর্যায়ের app local-first; cloud/server provisioning বা external integration নীরবে activate করা যাবে না।
+- API key কখনো Android APK বা Git repository-তে রাখা যাবে না।
+- Build/test/device QA ছাড়া production-ready, complete বা verified বলা যাবে না।
+
+
+## ৮. Cosmic Luxury Design Surface — নতুন UI increment
+
+২৬ ডিসেম্বর ২০২৬-এ একই design language বজায় রেখে নতুন screen increment যোগ করা হয়েছে:
+- Shared design tokens/components: Navy `#0B1220`, Champagne Gold, Teal, glass-effect panels, consistent typography and spacing.
+- Adaptive navigation: tablet landscape-এ persistent left sidebar; compact/portrait layout-এ hamburger-triggered navigation drawer।
+- App navigation-এ Command Centre, AI, Practice Desk, Client Intelligence, Leads, Astrology, Journey Nexus, Appointments, Session Studio, Finance, Simulation, Analytics, Automation Centre, Vault এবং Security Centre entry point।
+- Leads workspace: local SQLite `leads` table (database version 7 migration), lead create/list এবং source/status fields।
+- Analytics workspace: local client/lead/appointment counts, transaction income/expense, estimated loan balance; external analytics connected নয়।
+- Automation Centre: approval-request UI only; কোনো schedule, outbound message বা external action execute করে না।
+- Splash/PIN gate আগের security flow-তে রয়েছে; Vault/Security entry point বিদ্যমান backup/security workspace-এ যায়।
+
+সতর্কতা: এই increment source-level implementation; GitHub Actions-এর নতুন build/test ফলাফল এবং বাস্তব tablet/phone portrait/landscape QA সম্পন্ন না হওয়া পর্যন্ত design surface-কে fully verified বলা যাবে না। Existing screen content-গুলোর কিছু workflow এখনও prototype/foundation স্তরে; Client Space Web UI-ও এখনও তৈরি হয়নি।
+
+
+### নতুন ডিজাইন বিল্ড ভেরিফিকেশন — ২৬ ডিসেম্বর ২০২৬
+- Commit: `2a94d5320ab82a6f2ee67700b1ca3cc286255b28`
+- ARYA CI: backend unit tests এবং Android debug APK build — সফল।
+- Standalone Android APK workflow: সফল।
+- Artifact: `RUDRAJA-debug-apk`, 16,600,892 bytes (ZIP); APK extracted size 17,074,273 bytes।
+- APK SHA-256: `566332a14104fdb99801b9d477bb81d8f51cf12db9c510c0243b28d3d5f3d495`
+- এটি debug build; বাস্তব Android tablet/phone install, portrait/landscape, Bengali/English এবং navigation smoke test এখনও করা হয়নি।
