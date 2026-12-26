@@ -75,7 +75,7 @@ private data class WorkforceTaskRow(val id:Long,val title:String,val agentId:Str
 private class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHelper(context,"rudraja_workforce.db",null,1){
  override fun onCreate(db:SQLiteDatabase){db.execSQL("CREATE TABLE tasks(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,agent_id TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'Queued',notes TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)");db.execSQL("CREATE TABLE reports(id INTEGER PRIMARY KEY AUTOINCREMENT,task_id INTEGER NOT NULL,agent_id TEXT NOT NULL,summary TEXT NOT NULL,evidence TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(task_id) REFERENCES tasks(id))")}
  override fun onUpgrade(db:SQLiteDatabase,oldVersion:Int,newVersion:Int){}
- fun addTask(title:String,agent:String,notes:String){writableDatabase.insertOrThrow("tasks",null,ContentValues().apply{put("title",title);put("agent_id",agent);put("notes",notes)})}
+ fun addTask(title:String,agent:String,notes:String):Long{ return writableDatabase.insertOrThrow("tasks",null,ContentValues().apply{put("title",title);put("agent_id",agent);put("notes",notes)}) }
  fun updateTask(id:Long,status:String){writableDatabase.update("tasks",ContentValues().apply{put("status",status)},"id=?",arrayOf(id.toString()))}
  fun tasks():List<WorkforceTaskRow>{val out=mutableListOf<WorkforceTaskRow>();readableDatabase.rawQuery("SELECT id,title,agent_id,status,COALESCE(notes,'') FROM tasks ORDER BY id DESC",null).use{while(it.moveToNext())out.add(WorkforceTaskRow(it.getLong(0),it.getString(1),it.getString(2),it.getString(3),it.getString(4)))};return out}
  fun addReport(taskId:Long,agent:String,summary:String,evidence:String){writableDatabase.insertOrThrow("reports",null,ContentValues().apply{put("task_id",taskId);put("agent_id",agent);put("summary",summary);put("evidence",evidence)})}
@@ -91,7 +91,7 @@ private class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHelp
  val tasks=remember(refresh){store.tasks()}
  Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
   Text("TASK ASSIGNMENT & REPORTING",color=Color(0xFF55D6D0),fontWeight=FontWeight.Bold,fontSize=15.sp)
-  Text("এটি persistent task register। Agent runtime সংযুক্ত না হওয়া পর্যন্ত task assignment একটি নির্দেশ/রেকর্ড; স্বয়ংক্রিয় AI execution নয়।",color=Color(0xFFFFC86B),fontSize=11.sp)
+  Text("Task তৈরি হলে Android WorkManager durable queue-তে পাঠায়। বাস্তব AI execution-এর জন্য AI Provider Setup-এ credential configure করতে হবে; tool execution এখনও আলাদা integration প্রয়োজন।",color=Color(0xFFFFC86B),fontSize=11.sp)
   OutlinedTextField(title,{title=it},modifier=Modifier.fillMaxWidth(),label={Text("Task title")},singleLine=true)
   OutlinedTextField(instruction,{instruction=it},modifier=Modifier.fillMaxWidth(),label={Text("Instruction / context")})
   var expanded by remember{mutableStateOf(false)}
@@ -101,7 +101,7 @@ private class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHelp
     workforceAgents.forEach{agent->DropdownMenuItem(text={Text(agent.id+" · "+agent.name)},onClick={selectedAgent=agent.id;expanded=false})}
    }
   }
-  Button(onClick={if(title.isNotBlank()){store.addTask(title.trim(),selectedAgent,instruction.trim());title="";instruction="";refresh++}},enabled=title.isNotBlank(),modifier=Modifier.fillMaxWidth()){Text("CREATE TASK")}
+  Button(onClick={if(title.isNotBlank()){val taskId=store.addTask(title.trim(),selectedAgent,instruction.trim());AgentTaskWorker.enqueue(context,taskId);title="";instruction="";refresh++}},enabled=title.isNotBlank(),modifier=Modifier.fillMaxWidth()){Text("CREATE & QUEUE AI TASK")}
   Text("Saved tasks: "+tasks.size,color=Color.White,fontWeight=FontWeight.SemiBold)
   tasks.forEach{task->Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF111F32)),modifier=Modifier.fillMaxWidth()){
    Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
