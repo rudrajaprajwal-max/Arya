@@ -1,5 +1,9 @@
 package com.rudraja.arya
 
+import android.content.ContentValues
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -67,6 +71,49 @@ private val workforceAgents: List<WorkforceAgent> by lazy {
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
+private data class WorkforceTaskRow(val id:Long,val title:String,val agentId:String,val status:String,val notes:String)
+private class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHelper(context,"rudraja_workforce.db",null,1){
+ override fun onCreate(db:SQLiteDatabase){db.execSQL("CREATE TABLE tasks(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,agent_id TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'Queued',notes TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)");db.execSQL("CREATE TABLE reports(id INTEGER PRIMARY KEY AUTOINCREMENT,task_id INTEGER NOT NULL,agent_id TEXT NOT NULL,summary TEXT NOT NULL,evidence TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(task_id) REFERENCES tasks(id))")}
+ override fun onUpgrade(db:SQLiteDatabase,oldVersion:Int,newVersion:Int){}
+ fun addTask(title:String,agent:String,notes:String){writableDatabase.insertOrThrow("tasks",null,ContentValues().apply{put("title",title);put("agent_id",agent);put("notes",notes)})}
+ fun updateTask(id:Long,status:String){writableDatabase.update("tasks",ContentValues().apply{put("status",status)},"id=?",arrayOf(id.toString()))}
+ fun tasks():List<WorkforceTaskRow>{val out=mutableListOf<WorkforceTaskRow>();readableDatabase.rawQuery("SELECT id,title,agent_id,status,COALESCE(notes,'') FROM tasks ORDER BY id DESC",null).use{while(it.moveToNext())out.add(WorkforceTaskRow(it.getLong(0),it.getString(1),it.getString(2),it.getString(3),it.getString(4)))};return out}
+ fun addReport(taskId:Long,agent:String,summary:String,evidence:String){writableDatabase.insertOrThrow("reports",null,ContentValues().apply{put("task_id",taskId);put("agent_id",agent);put("summary",summary);put("evidence",evidence)})}
+}
+@Composable private fun WorkforceTaskBoard(){
+ val context=androidx.compose.ui.platform.LocalContext.current
+ val store=remember{WorkforceTaskStore(context)}
+ var refresh by remember{mutableIntStateOf(0)}
+ var title by remember{mutableStateOf("")};var instruction by remember{mutableStateOf("")}
+ var selectedAgent by remember{mutableStateOf("MGR-01")};var reportTask by remember{mutableStateOf<WorkforceTaskRow?>(null)}
+ var summary by remember{mutableStateOf("")};var evidence by remember{mutableStateOf("")}
+ val tasks=remember(refresh){store.tasks()}
+ Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+  Text("TASK ASSIGNMENT & REPORTING",color=Color(0xFF55D6D0),fontWeight=FontWeight.Bold,fontSize=15.sp)
+  Text("এটি persistent task register। Agent runtime সংযুক্ত না হওয়া পর্যন্ত task assignment একটি নির্দেশ/রেকর্ড; স্বয়ংক্রিয় AI execution নয়।",color=Color(0xFFFFC86B),fontSize=11.sp)
+  OutlinedTextField(title,{title=it},modifier=Modifier.fillMaxWidth(),label={Text("Task title")},singleLine=true)
+  OutlinedTextField(instruction,{instruction=it},modifier=Modifier.fillMaxWidth(),label={Text("Instruction / context")})
+  var expanded by remember{mutableStateOf(false)}
+  ExposedDropdownMenuBox(expanded=expanded,onExpandedChange={expanded=!expanded}){
+   OutlinedTextField(selectedAgent,{selectedAgent=it},readOnly=true,modifier=Modifier.menuAnchor().fillMaxWidth(),label={Text("Assigned Agent ID")})
+   ExposedDropdownMenu(expanded=expanded,onDismissRequest={expanded=false}){
+    workforceAgents.forEach{agent->DropdownMenuItem(text={Text(agent.id+" · "+agent.name)},onClick={selectedAgent=agent.id;expanded=false})}
+   }
+  }
+  Button(onClick={if(title.isNotBlank()){store.addTask(title.trim(),selectedAgent,instruction.trim());title="";instruction="";refresh++}},enabled=title.isNotBlank(),modifier=Modifier.fillMaxWidth()){Text("CREATE TASK")}
+  Text("Saved tasks: "+tasks.size,color=Color.White,fontWeight=FontWeight.SemiBold)
+  tasks.forEach{task->Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF111F32)),modifier=Modifier.fillMaxWidth()){
+   Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
+    Text("#"+task.id+" · "+task.title,color=Color.White,fontWeight=FontWeight.Bold)
+    Text(task.agentId+" · "+task.status,color=Color(0xFFFFC86B),fontSize=11.sp)
+    if(task.notes.isNotBlank())Text(task.notes,color=Color(0xFFB9CBE0),fontSize=11.sp)
+    Row{listOf("Queued","In Progress","Blocked","Completed").forEach{status->TextButton(onClick={store.updateTask(task.id,status);refresh++}){Text(status,fontSize=9.sp)}};TextButton(onClick={reportTask=task}){Text("REPORT",fontSize=9.sp,color=Color(0xFF55D6D0))}}
+   }
+  }}
+  reportTask?.let{task->AlertDialog(onDismissRequest={reportTask=null},title={Text("Agent report · #"+task.id)},text={Column{OutlinedTextField(summary,{summary=it},label={Text("Summary")});OutlinedTextField(evidence,{evidence=it},label={Text("Evidence / commit / test")})}},confirmButton={TextButton(onClick={if(summary.isNotBlank()){store.addReport(task.id,task.agentId,summary,evidence);summary="";evidence="";reportTask=null;refresh++}}){Text("SAVE REPORT")}},dismissButton={TextButton(onClick={reportTask=null}){Text("CANCEL")}})}
+ }
+}
+
 @Composable
 fun AIWorkforcePage() {
     var query by remember { mutableStateOf("") }
@@ -84,6 +131,7 @@ fun AIWorkforcePage() {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("RUDRAJA · AI ORGANISATION", color = Color(0xFFFFC86B), fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
         Text("Master Workforce Registry · Owner visibility", color = Color(0xFF9EB4CE), fontSize = 12.sp)
+        WorkforceTaskBoard()
         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF12243A)), border = BorderStroke(1.dp, Color(0xFF2B5269))) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("ARYA · Chief AI Coordinator", color = Color(0xFF55D6D0), fontWeight = FontWeight.Bold)
