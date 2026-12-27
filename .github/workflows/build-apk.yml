@@ -9,6 +9,8 @@ on:
       - "gradle.properties"
       - "server.mjs"
       - "package.json"
+      - "numerology-profiles.mjs"
+      - "numerology-profiles.test.mjs"
       - "*-engine.mjs"
       - "*-engine.test.mjs"
       - ".github/workflows/**"
