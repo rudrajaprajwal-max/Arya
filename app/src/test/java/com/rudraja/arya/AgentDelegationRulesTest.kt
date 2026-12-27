@@ -19,7 +19,7 @@ class AgentDelegationRulesTest {
     @Test fun departmentHeadCanOnlyDelegateToItsTeamLeads() {
         val leads = AgentDelegationRules.immediateReports("HOD-02")
         assertTrue(leads.isNotEmpty())
-        assertTrue(leads.all { it.startsWith("TL-") })
+        assertTrue(leads.all { it.matches(Regex("TL-[0-9]{3}")) })
         assertTrue(leads.all { it.substringAfter('-').toInt() in (2..75 step 20) })
     }
 
