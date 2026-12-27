@@ -30,6 +30,28 @@ function validateHouseList(xs, name) {
   if (!Array.isArray(xs) || xs.some(x => !Number.isInteger(x) || x < 1 || x > 12)) throw new Error(name+" must be an array of house numbers 1-12");
   return uniq(xs);
 }
+function validateSignificatorMap(significators) {
+  if (!significators || typeof significators !== "object" || Array.isArray(significators)) {
+    throw new Error("significators map is required");
+  }
+  for (const [planet, item] of Object.entries(significators)) {
+    if (!item || typeof item !== "object" || !Array.isArray(item.houses)) {
+      throw new Error("Significator houses[] are required for " + planet);
+    }
+    validateHouseList(item.houses, "significators." + planet + ".houses");
+  }
+  return significators;
+}
+function validateDashaPlanets(names, significators) {
+  if (names == null) return [];
+  if (!Array.isArray(names) || names.some(name => typeof name !== "string" || !name.trim())) {
+    throw new Error("dashaPlanets must be an array of non-empty planet names");
+  }
+  for (const name of names) {
+    if (!significators[name]) throw new Error("Significator data for Dasha planet is missing: " + name);
+  }
+  return uniq(names);
+}
 function normalizePlanetMap(planets) {
   if (!planets || typeof planets !== "object" || Array.isArray(planets)) throw new Error("planets must be a named object");
   for (const [name,p] of Object.entries(planets)) {
@@ -63,8 +85,7 @@ export function deriveKPSignificators({planets}) {
 export function evaluateKPPrediction(input) {
   const profile=EVENT_PROFILES[input?.topic];
   if (!profile) throw new Error("Unsupported topic. Choose: "+Object.keys(EVENT_PROFILES).join(", "));
-  const significators=input.significators;
-  if (!significators || typeof significators!=="object" || Array.isArray(significators)) throw new Error("significators map is required");
+  const significators=validateSignificatorMap(input.significators);
   const positive=validateHouseList(input.supportiveHouses||profile.houses,"supportiveHouses");
   const caution=validateHouseList(input.cautionHouses||profile.caution,"cautionHouses");
   const cuspNumber=input.cuspNumber??profile.cusp;
@@ -76,7 +97,7 @@ export function evaluateKPPrediction(input) {
   const linked=uniq(cuspSig.houses);
   const favourable=linked.filter(h=>positive.includes(h));
   const adverse=linked.filter(h=>caution.includes(h));
-  const dasha=(input.dashaPlanets||[]).filter(Boolean);
+  const dasha=validateDashaPlanets(input.dashaPlanets, significators);
   const dashaLinks=dasha.map(name=>({planet:name,houses:significators[name]?.houses||[],supports:(significators[name]?.houses||[]).some(h=>positive.includes(h))}));
   const score=favourable.length-adverse.length;
   let verdict="MIXED_OR_INSUFFICIENT";
@@ -101,8 +122,7 @@ export function evaluateKPLifePromise(input) {
  if(!Number.isInteger(cuspNumber)||cuspNumber<1||cuspNumber>12)throw new Error("cuspNumber must be 1-12");
  const cusp=input.cusp;
  if(!cusp||typeof cusp.starLord!=="string"||typeof cusp.subLord!=="string")throw new Error("cusp.starLord and cusp.subLord are required");
- const significators=input.significators;
- if(!significators||typeof significators!=="object"||Array.isArray(significators))throw new Error("significators map is required");
+ const significators=validateSignificatorMap(input.significators);
  const supportive=validateHouseList(input.supportiveHouses||profile.houses,"supportiveHouses");
  const caution=validateHouseList(input.cautionHouses||profile.caution,"cautionHouses");
  const chain=[{role:"cusp star lord",planet:cusp.starLord},{role:"cusp sub lord",planet:cusp.subLord}];
