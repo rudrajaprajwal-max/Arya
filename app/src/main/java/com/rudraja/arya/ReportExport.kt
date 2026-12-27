@@ -380,6 +380,57 @@ internal fun ReportExportPage(initialChartJson: String = "", db: RecordsDb, chan
     }
 }
 
+/**
+ * Builds PDF page ranges from complete shaped-text lines. The returned ranges are
+ * half-open vertical intervals [startTop, endTop), preserving line boundaries.
+ * A single line taller than the available page body fails explicitly rather than
+ * silently overflowing into the footer or being clipped.
+ */
+internal fun paginatePdfLines(
+    lineTops: List<Int>,
+    lineBottoms: List<Int>,
+    maxPageHeight: Float
+): List<Pair<Int, Int>> {
+    require(maxPageHeight.isFinite() && maxPageHeight > 0f) {
+        "maxPageHeight must be a finite positive value."
+    }
+    require(lineTops.size == lineBottoms.size) {
+        "lineTops and lineBottoms must contain the same number of lines."
+    }
+    if (lineTops.isEmpty()) return listOf(0 to 0)
+    lineTops.indices.forEach { index ->
+        require(lineBottoms[index] > lineTops[index]) { "Each line must have positive height." }
+        if (index > 0) {
+            require(lineTops[index] >= lineTops[index - 1] &&
+                lineBottoms[index] >= lineBottoms[index - 1]
+            ) { "Line bounds must be ordered." }
+        }
+    }
+
+    val ranges = mutableListOf<Pair<Int, Int>>()
+    var firstLine = 0
+    while (firstLine < lineTops.size) {
+        val startTop = lineTops[firstLine]
+        var nextLine = firstLine
+        while (nextLine < lineTops.size &&
+            lineBottoms[nextLine] - startTop <= maxPageHeight
+        ) {
+            nextLine++
+        }
+        require(nextLine > firstLine) {
+            "A shaped text line exceeds the available PDF page body height."
+        }
+        val endTop = if (nextLine == lineTops.size) {
+            lineBottoms.last()
+        } else {
+            lineTops[nextLine]
+        }
+        ranges += startTop to endTop
+        firstLine = nextLine
+    }
+    return ranges
+}
+
 private fun exportTextPdf(
     context: android.content.Context,
     destination: Uri,
@@ -426,26 +477,11 @@ private fun exportTextPdf(
 
     // Split only at StaticLayout line boundaries so Bengali conjuncts and other
     // shaped text runs are never cut by an arbitrary pixel-based page boundary.
-    val pageRanges = mutableListOf<Pair<Int, Int>>()
-    var firstLine = 0
-    while (firstLine < bodyLayout.lineCount) {
-        val startTop = bodyLayout.getLineTop(firstLine)
-        var nextLine = firstLine
-        while (nextLine < bodyLayout.lineCount &&
-            bodyLayout.getLineBottom(nextLine) - startTop <= bodyHeightPerPage
-        ) {
-            nextLine++
-        }
-        if (nextLine == firstLine) nextLine++
-        val endTop = if (nextLine >= bodyLayout.lineCount) {
-            bodyLayout.height
-        } else {
-            bodyLayout.getLineTop(nextLine)
-        }
-        pageRanges += startTop to endTop
-        firstLine = nextLine
-    }
-    if (pageRanges.isEmpty()) pageRanges += 0 to bodyLayout.height
+    val pageRanges = paginatePdfLines(
+        lineTops = (0 until bodyLayout.lineCount).map(bodyLayout::getLineTop),
+        lineBottoms = (0 until bodyLayout.lineCount).map(bodyLayout::getLineBottom),
+        maxPageHeight = bodyHeightPerPage
+    )
     val pageCount = pageRanges.size
 
     try {
