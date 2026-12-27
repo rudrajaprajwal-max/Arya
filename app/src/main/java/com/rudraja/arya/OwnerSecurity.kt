@@ -1,7 +1,8 @@
 package com.rudraja.arya
 
 import android.content.Context
-import android.os.Build
+import android.os.SystemClock
+import java.util.concurrent.atomic.AtomicBoolean
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
@@ -48,7 +49,7 @@ class OwnerBiometricGate(private val activity: FragmentActivity) {
                 object : BiometricPrompt.AuthenticationCallback() {
                     override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                         if (continuation.isActive) continuation.resume(
-                            OwnerBiometricResult.Verified(OwnerBiometricProof(System.nanoTime()))
+                            OwnerBiometricResult.Verified(OwnerBiometricProof(SystemClock.elapsedRealtime()))
                         )
                     }
                     override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
@@ -79,7 +80,7 @@ sealed interface OwnerBiometricResult {
     data class Failed(val code: Int, val message: String) : OwnerBiometricResult
     data class Unavailable(val availability: OwnerBiometricAvailability) : OwnerBiometricResult
 }
-class OwnerBiometricProof internal constructor(internal val nonce: Long)
+class OwnerBiometricProof internal constructor(private val issuedAtElapsedMillis: Long) {\n    private val consumed = AtomicBoolean(false)\n    internal fun consume(): Boolean = SystemClock.elapsedRealtime() - issuedAtElapsedMillis in 0..30_000L && consumed.compareAndSet(false, true)\n}
 
 enum class ApprovalState { PENDING, APPROVED, REJECTED, EXPIRED }
 data class ApprovalRequest(
@@ -178,7 +179,7 @@ class SecureApprovalQueue(context: Context) {
         proof: OwnerBiometricProof,
         note: String = ""
     ): ApprovalRequest = synchronized(lock) {
-        require(proof.nonce != 0L) { "Fresh owner biometric proof is required." }
+        require(proof.consume()) { "A fresh, unused owner biometric proof is required." }
         val root = readRoot()
         val requests = root.getJSONArray("requests")
         val index = (0 until requests.length()).firstOrNull {
