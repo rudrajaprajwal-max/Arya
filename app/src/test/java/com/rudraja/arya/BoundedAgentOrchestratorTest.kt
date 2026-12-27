@@ -99,4 +99,29 @@ class BoundedAgentOrchestratorTest {
         assertEquals(8, audit.started.size)
         assertEquals(8, audit.finished.size)
     }
+    @Test fun modelTimeoutIsReportedAsFailedAndAudited() = runBlocking {
+        val audit = Audit()
+        val slowGateway = object : AgentModelGateway {
+            override val providerId = "test-provider"
+            override suspend fun execute(
+                profile: AgentRuntimeProfile,
+                request: AgentExecutionRequest,
+                authorizedTools: List<AgentToolGrant>
+            ): AgentModelResponse {
+                delay(1_000)
+                return AgentModelResponse("should not complete")
+            }
+        }
+        val orchestrator = BoundedAgentOrchestrator(
+            Profiles(profile()), mapOf(slowGateway.providerId to slowGateway),
+            Dependencies(), audit, maxParallelAgents = 1, timeoutMillis = 10
+        )
+        val result = orchestrator.execute(request())
+        assertEquals(AgentTaskState.FAILED, result.state)
+        assertEquals("MODEL_EXECUTION_TIMEOUT", result.errorCode)
+        assertEquals(1, audit.started.size)
+        assertEquals(1, audit.finished.size)
+        assertEquals("MODEL_EXECUTION_TIMEOUT", audit.finished.single().errorCode)
+    }
+
 }
