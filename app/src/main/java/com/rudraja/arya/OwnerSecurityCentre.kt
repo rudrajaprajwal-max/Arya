@@ -1,6 +1,6 @@
 package com.rudraja.arya
 
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -15,7 +15,7 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun OwnerSecurityCentre() {
     val context = LocalContext.current
-    val activity = context as? ComponentActivity
+    val activity = context as? FragmentActivity
     val queue = remember { SecureApprovalQueue(context) }
     val scope = rememberCoroutineScope()
     var pending by remember { mutableStateOf<List<ApprovalRequest>>(emptyList()) }
