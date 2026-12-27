@@ -58,16 +58,12 @@ class AgentTaskWorker(context: Context, params: WorkerParameters) : CoroutineWor
         store.setStatus(taskId, "In Progress", "")
         store.recordEvent(taskId, task.agentId, "STARTED", "Model execution started.")
         val config = AgentProviderConfig(applicationContext)
-        val profile = AgentRuntimeProfile(
-            agentId = task.agentId,
-            roleName = task.agentId,
-            department = "Assigned workforce role",
-            systemInstructions = "You are a specialist member of the RUDRAJA software development organisation. Follow the task precisely. Do not claim tool actions you cannot perform. Return a concise result and explicit blockers.",
-            toolGrants = emptyList(),
-            providerId = "openai-compatible",
-            modelId = config.modelId(),
-            state = AgentRuntimeState.READY
-        )
+        val profile = registeredRuntimeProfile(task.agentId, config.modelId())
+        if (profile == null) {
+            store.setStatus(taskId, "Blocked", "No registered workforce role exists for ${task.agentId}.")
+            store.recordEvent(taskId, task.agentId, "BLOCKED", "No registered workforce role exists.")
+            return@withContext Result.failure(workDataOf("reason" to "AGENT_PROFILE_NOT_FOUND"))
+        }
         val gateway = OpenAiCompatibleGateway(config)
         val request = AgentExecutionRequest(
             taskId = task.id.toString(),
