@@ -111,4 +111,30 @@ class BoundedAgentOrchestratorTest {
         assertEquals(8, audit.started.size)
         assertEquals(8, audit.finished.size)
     }
+    @Test fun protectedToolRunsOnlyAfterExactOwnerApprovalIsConsumed() = runBlocking {
+        val audit = Audit()
+        val gateway = Gateway()
+        val grant = AgentToolGrant("github.write", setOf("create-pull-request"), requiresOwnerApproval = true)
+        var consumed = false
+        val approvals = object : AgentOwnerApprovalRepository {
+            override suspend fun consumeApproval(taskId: String, agentId: String, requested: AgentToolGrant): Boolean {
+                assertEquals("task-approved", taskId)
+                assertEquals("SP-001", agentId)
+                assertEquals(grant, requested)
+                if (consumed) return false
+                consumed = true
+                return true
+            }
+        }
+        val result = BoundedAgentOrchestrator(
+            Profiles(profile(grants = listOf(grant))),
+            mapOf(gateway.providerId to gateway),
+            Dependencies(), audit, 1,
+            ownerApprovals = approvals
+        ).execute(request(tools = setOf("github.write"), id = "task-approved"))
+        assertEquals(AgentTaskState.COMPLETED, result.state)
+        assertTrue(consumed)
+        assertEquals(1, audit.started.size)
+    }
+
 }
