@@ -3,7 +3,9 @@ name: ARYA Development Organization CI
 on:
   push:
     branches:
+      - main
       - feature/arya-development-organization-bootstrap
+      - feature/ado-local-runtime-v0.2
       - 'ado/**'
     paths:
       - 'development-organization/**'
@@ -30,6 +32,6 @@ jobs:
         with:
           node-version: '20'
       - name: Validate JavaScript syntax
-        run: node --check src/agent-organisation.mjs && node --check src/arya-brain.mjs
+        run: node --check src/agent-organisation.mjs && node --check src/arya-brain.mjs && node --check src/store.mjs && node --check src/server.mjs
       - name: Run ADO tests
         run: npm test
