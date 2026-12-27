@@ -117,6 +117,7 @@ internal class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHel
   }
  fun tasks():List<WorkforceTaskRow>{val out=mutableListOf<WorkforceTaskRow>();readableDatabase.rawQuery("SELECT id,title,agent_id,status,COALESCE(notes,'') FROM tasks ORDER BY id DESC",null).use{while(it.moveToNext())out.add(WorkforceTaskRow(it.getLong(0),it.getString(1),it.getString(2),it.getString(3),it.getString(4)))};return out}
  fun addReport(taskId:Long,agent:String,summary:String,evidence:String){writableDatabase.insertOrThrow("reports",null,ContentValues().apply{put("task_id",taskId);put("agent_id",agent);put("summary",summary);put("evidence",evidence)})}
+ fun recordEvent(taskId:Long,agentId:String,eventType:String,details:String){writableDatabase.insertOrThrow("task_events",null,ContentValues().apply{put("task_id",taskId);put("agent_id",agentId);put("event_type",eventType);put("details",details)})}
 }
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun WorkforceTaskBoard(){
@@ -129,11 +130,13 @@ internal class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHel
  var workflowRuns by remember{mutableStateOf<List<GitHubWorkflowRun>>(emptyList())}
  var workflowMessage by remember{mutableStateOf("GitHub Actions status not loaded.")}
  var workflowLoading by remember{mutableStateOf(false)}
+ var buildDispatchingTask by remember{mutableStateOf<Long?>(null)}
+ var buildMessage by remember{mutableStateOf("")}
  val scope=rememberCoroutineScope()
  val tasks=remember(refresh){store.tasks()}
  Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
   Text("TASK ASSIGNMENT & REPORTING",color=Color(0xFF55D6D0),fontWeight=FontWeight.Bold,fontSize=15.sp)
-  Text("Manager/HOD/Team Lead task হলে model-এর পরিকল্পনা যাচাই করে immediate reporting layer-এ child task তৈরি হয়। Specialist output ফিরে এলে parent task Owner review-তে যায়। Provider credential দরকার; GitHub/build/emulator execution এখনও সীমিত read-only integration ও approval adapter-এর অপেক্ষায়।",color=Color(0xFFFFC86B),fontSize=11.sp)
+  Text("Manager/HOD/Team Lead task হলে model-এর পরিকল্পনা যাচাই করে immediate reporting layer-এ child task তৈরি হয়। Specialist output ফিরে এলে parent task Owner review-তে যায়। Android/QA/DevOps task-এর জন্য Owner আলাদা করে build dispatch অনুমোদন করতে পারেন; GitHub token ও বাস্তব CI result আবশ্যক।",color=Color(0xFFFFC86B),fontSize=11.sp)
   OutlinedTextField(title,{title=it},modifier=Modifier.fillMaxWidth(),label={Text("Task title")},singleLine=true)
   OutlinedTextField(instruction,{instruction=it},modifier=Modifier.fillMaxWidth(),label={Text("Instruction / context")})
   var expanded by remember{mutableStateOf(false)}
@@ -153,6 +156,7 @@ internal class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHel
    }
   },modifier=Modifier.fillMaxWidth()){Text(if(workflowLoading) "CHECKING GITHUB ACTIONS…" else "REFRESH GITHUB BUILD / EMULATOR STATUS")}
   Text(workflowMessage,color=Color(0xFFFFC86B),fontSize=10.sp)
+  if(buildMessage.isNotBlank()) Text(buildMessage,color=Color(0xFF55D6D0),fontSize=11.sp)
   workflowRuns.forEach { run ->
    Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF172A40)),modifier=Modifier.fillMaxWidth()) {
     Column(Modifier.padding(8.dp),verticalArrangement=Arrangement.spacedBy(2.dp)) {
@@ -168,15 +172,40 @@ internal class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHel
     Text("#"+task.id+" · "+task.title,color=Color.White,fontWeight=FontWeight.Bold)
     Text(task.agentId+" · "+task.status,color=Color(0xFFFFC86B),fontSize=11.sp)
     if(task.notes.isNotBlank())Text(task.notes,color=Color(0xFFB9CBE0),fontSize=11.sp)
-    Row(horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically){
-     if(task.status=="Blocked") OutlinedButton(onClick={
-      if(store.retryBlockedTask(task.id)){AgentTaskWorker.enqueue(context,task.id);refresh++}
-     }){Text("RETRY TASK")}
-     if(task.status=="Awaiting Review" || task.status=="Completed" || task.status=="Blocked")
-      TextButton(onClick={reportContent=store.latestReport(task.id);reportTask=task}){Text("VIEW REPORT",fontSize=10.sp,color=Color(0xFF55D6D0))}
+     Row(horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically){
+      if(task.status=="Blocked") OutlinedButton(onClick={
+       if(store.retryBlockedTask(task.id)){AgentTaskWorker.enqueue(context,task.id);refresh++}
+      }){Text("RETRY TASK")}
+      val buildDepartment = workforceAgents.firstOrNull { it.id == task.agentId }?.department
+      val buildEligible = buildDepartment != null && buildDepartment in
+       setOf("Android Development","QA Automation","Emulator Testing","DevOps & CI/CD","GitHub Management")
+      if(buildEligible && task.status!="Completed") OutlinedButton(
+       enabled=buildDispatchingTask==null,
+       onClick={
+        buildDispatchingTask=task.id
+        buildMessage="Owner-approved build dispatch requested for task #${task.id}…"
+        scope.launch {
+         try {
+          val config=AgentProviderConfig(context)
+          check(config.hasGitHubToken()) { "Save a GitHub Actions token in AI Provider Setup first." }
+          val accepted=GitHubActionsControlAdapter(config).dispatchBuild()
+          check(accepted) { "GitHub did not accept the workflow dispatch." }
+          store.recordEvent(task.id,"OWNER","OWNER_APPROVED_BUILD_DISPATCH","GitHub Actions accepted the allowlisted Android build workflow dispatch.")
+          buildMessage="GitHub accepted the build request for task #${task.id}. This is dispatch acceptance, not a successful build; check the run result below."
+          workflowRuns=GitHubWorkflowStatusAdapter().latestRuns(10)
+         } catch(error:Exception) {
+          store.recordEvent(task.id,"OWNER","BUILD_DISPATCH_FAILED",(error.message?:error::class.java.simpleName).take(500))
+          buildMessage="Build dispatch failed: "+(error.message?:error::class.java.simpleName)
+         } finally { buildDispatchingTask=null; refresh++ }
+        }
+       }
+      ){Text(if(buildDispatchingTask==task.id) "DISPATCHING…" else "OWNER APPROVE · BUILD")}
+      if(task.status=="Awaiting Review" || task.status=="Completed" || task.status=="Blocked")
+       TextButton(onClick={reportContent=store.latestReport(task.id);reportTask=task}){Text("VIEW REPORT",fontSize=10.sp,color=Color(0xFF55D6D0))}
+     }
     }
    }
-  }}
+  }
   reportTask?.let{task->
    val content=reportContent
    AlertDialog(onDismissRequest={reportTask=null},
