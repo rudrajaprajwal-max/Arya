@@ -466,23 +466,28 @@ private fun exportTextPdf(
             val logoWidth = 190f
             val logoHeight = logoWidth * originalLogo.height / originalLogo.width.toFloat()
             val logoLeft = (pageWidth - logoWidth) / 2f
+            val logoTop = 88f
+            val logoBottom = logoTop + logoHeight
             coverCanvas.drawBitmap(
                 originalLogo,
                 null,
-                RectF(logoLeft, 88f, logoLeft + logoWidth, 88f + logoHeight),
+                RectF(logoLeft, logoTop, logoLeft + logoWidth, logoBottom),
                 Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
             )
         } finally {
             originalLogo.recycle()
         }
-        coverCanvas.drawLine(margin, 255f, pageWidth - margin, 255f, gold)
+        // Keep the divider and title below the full logo bounds. The previous
+        // fixed y=255 divider/title positions crossed the portrait artwork.
+        val coverTitleTop = logoBottom + 48f
+        coverCanvas.drawLine(margin, logoBottom + 22f, pageWidth - margin, logoBottom + 22f, gold)
         val coverTitle = StaticLayout.Builder.obtain(title, 0, title.length, coverTitlePaint, contentWidth)
             .setAlignment(Layout.Alignment.ALIGN_CENTER)
             .setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_LTR)
             .setIncludePad(true)
             .build()
         coverCanvas.save()
-        coverCanvas.translate(margin, 285f)
+        coverCanvas.translate(margin, coverTitleTop)
         coverTitle.draw(coverCanvas)
         coverCanvas.restore()
         val subtitle = "${language.label} · ${language.native}"
@@ -492,7 +497,7 @@ private fun exportTextPdf(
             .setIncludePad(true)
             .build()
         coverCanvas.save()
-        coverCanvas.translate(margin, 285f + coverTitle.height + 18f)
+        coverCanvas.translate(margin, coverTitleTop + coverTitle.height + 18f)
         subtitleLayout.draw(coverCanvas)
         coverCanvas.restore()
         val coverMeta = "${body.lineSequence().firstOrNull { it.startsWith("CLIENT:") } ?: "CLIENT:"}"
