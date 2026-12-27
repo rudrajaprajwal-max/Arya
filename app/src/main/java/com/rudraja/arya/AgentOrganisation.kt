@@ -236,7 +236,7 @@ internal class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHel
           store.recordEvent(task.id,task.agentId,"AWAITING_REVIEW","Repository file analysis saved for Owner review.")
           repoReadMessage="Agent analysis saved for task #${task.id}. GitHub file SHA: ${file.sha}. Awaiting Owner review."
          } catch(error:Exception) {
-          if(error is CancellationException) throw error
+          if(error is CancellationException && error !is kotlinx.coroutines.TimeoutCancellationException) throw error
           val message=(error.message?:error::class.java.simpleName).take(500)
           store.setStatus(task.id,"Blocked",message)
           store.addReport(task.id,task.agentId,"Repository analysis blocked: $message","GitHub read or model inference did not complete.")
