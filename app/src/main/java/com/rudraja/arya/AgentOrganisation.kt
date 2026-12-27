@@ -185,19 +185,36 @@ internal class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHel
   }
   Button(onClick={if(title.isNotBlank()){val taskId=store.addTask(title.trim(),selectedAgent,instruction.trim());AgentTaskWorker.enqueue(context,taskId);title="";instruction="";refresh++}},enabled=title.isNotBlank(),modifier=Modifier.fillMaxWidth()){Text("CREATE & QUEUE AI TASK")}
   var coreTeamBusy by remember{mutableStateOf(false)}
+  var coreTeamMessage by remember{mutableStateOf("")}
   OutlinedButton(
    enabled=!coreTeamBusy && title.isNotBlank() && instruction.isNotBlank(),
    onClick={
     coreTeamBusy=true
-    val batchTitle=title.trim()
-    val batchInstruction=instruction.trim()
-    val assignments=store.addCoreTeamTasks(batchTitle,batchInstruction)
-    assignments.forEach { (taskId,_) -> AgentTaskWorker.enqueue(context,taskId) }
-    title="";instruction="";refresh++;coreTeamBusy=false
+    var createdTaskIds=emptyList<Long>()
+    try {
+     val batchTitle=title.trim()
+     val batchInstruction=instruction.trim()
+     val assignments=store.addCoreTeamTasks(batchTitle,batchInstruction)
+     createdTaskIds=assignments.map { it.first }
+     AgentTaskWorker.enqueueAll(context,createdTaskIds)
+     title="";instruction=""
+     coreTeamMessage="Eight distinct core-agent tasks were saved and submitted together to WorkManager. Provider execution status will be recorded separately."
+    } catch(error:Exception) {
+     val reason=(error.message?:error::class.java.simpleName).take(400)
+     createdTaskIds.forEach { taskId ->
+      store.setStatus(taskId,"Blocked","WorkManager batch enqueue failed: $reason")
+      store.recordEvent(taskId,"SYSTEM","QUEUE_FAILED",reason)
+     }
+     coreTeamMessage="Core-team dispatch failed: $reason"
+    } finally {
+     refresh++
+     coreTeamBusy=false
+    }
    },
    modifier=Modifier.fillMaxWidth()
   ){Text(if(coreTeamBusy) "ASSIGNING CORE TEAM…" else "ASSIGN TO ALL 8 CORE AGENTS")}
-  Text("Eight separate durable tasks are created and queued. Real execution requires the encrypted AI provider credential; repository/build/device actions remain separately permission-gated.",color=Color(0xFFFFC86B),fontSize=10.sp)
+  if(coreTeamMessage.isNotBlank()) Text(coreTeamMessage,color=Color(0xFF55D6D0),fontSize=10.sp)
+  Text("Eight separate durable tasks are created and submitted as one WorkManager batch. Real execution requires the encrypted AI provider credential; repository/build/device actions remain separately permission-gated.",color=Color(0xFFFFC86B),fontSize=10.sp)
   OutlinedButton(enabled=!workflowLoading,onClick={
    workflowLoading=true;workflowMessage="Loading public GitHub Actions status…"
    scope.launch {
