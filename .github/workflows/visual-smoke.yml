@@ -94,16 +94,18 @@ jobs:
             import xml.etree.ElementTree as ET
             root = ET.parse("visual-output/pin-window.xml").getroot()
             def center(node):
-                nums = [int(x) for x in re.findall(r'\\d+', node.attrib.get("bounds", ""))]
-                if len(nums) != 4: return None
-                x1,y1,x2,y2 = nums
+                bounds = node.attrib.get("bounds", "")
+                try:
+                    x1,y1,x2,y2 = map(int, bounds.replace("][", ",").replace("[", "").replace("]", "").split(","))
+                except ValueError:
+                    return None
                 return ((x1+x2)//2,(y1+y2)//2)
             field = next((n for n in root.iter("node") if "Enter 6-digit PIN" in n.attrib.get("text","")), None)
             button = next((n for n in root.iter("node") if n.attrib.get("text") == "Unlock RUDRAJA"), None)
             if field is None or button is None or center(field) is None or center(button) is None:
                 raise SystemExit("Could not locate PIN field and unlock button in accessibility tree.")
             with open("visual-output/pin-targets.txt","w") as f:
-                f.write("%d %d %d %d\\n" % (*center(field), *center(button)))
+                f.write("%d %d %d %d" % (*center(field), *center(button)))
             PY
             read field_x field_y button_x button_y < visual-output/pin-targets.txt
             adb shell input tap "$field_x" "$field_y"
