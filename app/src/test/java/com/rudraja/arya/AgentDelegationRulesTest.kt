@@ -31,8 +31,8 @@ class AgentDelegationRulesTest {
         val managerTasks = AgentDelegationRules.parseAndValidate("MGR-01", payload("HOD-01"))
         assertEquals("HOD-01", managerTasks.single().agentId)
 
-        val hodTasks = AgentDelegationRules.parseAndValidate(managerTasks.single().agentId, payload("TL-001"))
-        assertEquals("TL-001", hodTasks.single().agentId)
+        val hodTasks = AgentDelegationRules.parseAndValidate(managerTasks.single().agentId, payload("TL-01"))
+        assertEquals("TL-01", hodTasks.single().agentId)
 
         val leadTasks = AgentDelegationRules.parseAndValidate(hodTasks.single().agentId, payload("SP-001"))
         assertEquals("SP-001", leadTasks.single().agentId)
