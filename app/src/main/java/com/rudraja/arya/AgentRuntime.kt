@@ -38,7 +38,8 @@ data class AgentExecutionRequest(
     val instruction: String,
     val context: String = "",
     val dependencyTaskIds: List<String> = emptyList(),
-    val requestedToolIds: Set<String> = emptySet()
+    val requestedToolIds: Set<String> = emptySet(),
+    val maxCompletionTokens: Int = 1200
 )
 
 data class AgentExecutionEvidence(val kind: String, val reference: String, val description: String)
