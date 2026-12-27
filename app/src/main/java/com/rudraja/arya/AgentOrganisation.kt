@@ -68,7 +68,15 @@ private val workforceAgents: List<WorkforceAgent> by lazy {
                 else -> listOf("Research", "Implementation support", "Documentation", "Verification")
             })
     }
-    managers + heads + leads + specialists
+    val coreAgents = RudrajaAgentOrganization.roles.map { role ->
+        WorkforceAgent(
+            role.agentId, role.displayName, role.displayName, "Core Agent",
+            role.department, "CEO Orchestrator", role.mission,
+            listOf("Specialist model reasoning", "Bounded task execution", "Evidence-based reporting"),
+            status = "Provider connection required · Text-only runtime"
+        )
+    }
+    managers + heads + leads + specialists + coreAgents
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -166,7 +174,7 @@ fun AIWorkforcePage() {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
-            WorkforceMetric("500", "Role profiles", Modifier.weight(1f))
+            WorkforceMetric(agents.size.toString(), "Role profiles", Modifier.weight(1f))
             WorkforceMetric("5", "Managers", Modifier.weight(1f))
             WorkforceMetric("20", "Departments", Modifier.weight(1f))
         }
@@ -177,7 +185,7 @@ fun AIWorkforcePage() {
         Text("Agent Directory", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         OutlinedTextField(query, { query = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Search ID, Agent or Department") }, singleLine = true)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-            listOf("All", "Manager", "Department Head", "Team Lead", "Specialist").forEach { value ->
+            listOf("All", "Manager", "Department Head", "Team Lead", "Specialist", "Core Agent").forEach { value ->
                 FilterChip(selected = tier == value, onClick = { tier = value }, label = { Text(if (value == "All") "All" else value, fontSize = 10.sp) })
             }
         }
