@@ -18,7 +18,7 @@ Scope: KP ayanamsha, Placidus cusps, star/sub/sub-sub lords, significators, cusp
 Repository: existing birth-chart, KP derivation, significator and prediction engines.
 Status: IMPLEMENTED_UNVERIFIED / PRACTITIONER_REVIEW_REQUIRED.
 Source lead: MakeMyKundali, “KP Astrology Guide — Cusps, Sub Lords, Significators & Ruling Planets” https://www.makemykundali.com/guides/kp-astrology — contemporary secondary description of the four-fold significator order, not a primary KP textbook.
-Rule note: current order is (1) planet in star of occupant, (2) occupant, (3) planet in star of owner, (4) owner. Rahu/Ketu handling is school-specific and must be explicit. Independent source verification and test vectors remain pending.
+Rule note: the engine now exposes a four-step derivation in the declared order: (1) planet in star of occupant, (2) occupant, (3) planet in star of owner, (4) owner. Each step is retained separately and a de-duplicated ordered list is also returned. Rahu/Ketu association/substitution is not inferred and remains a practitioner-selectable policy pending review. Unit tests cover all four steps and invalid house/owner mappings. Independent source verification, reference-chart golden vectors and practitioner sign-off remain pending; status is still IMPLEMENTED_UNVERIFIED / PRACTITIONER_REVIEW_REQUIRED.
 
 ### Vedic / Parashari
 Scope: sidereal chart, graha drishti, bhava, yogas, divisional charts and Vimshottari.

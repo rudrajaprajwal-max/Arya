@@ -3,7 +3,7 @@ import {
   setSiderealMode, Planet, LunarPoint, HouseSystem, SiderealMode,
   CalculationFlag
 } from '@swisseph/node';
-import { deriveKP, deriveVedic } from './astrology-engine.mjs';
+import { deriveKP, deriveKPSignificators, deriveKPFourStepTheory, deriveVedic } from './astrology-engine.mjs';
 import { calculateVimshottari } from './vimshottari-engine.mjs';
 
 const PLANETS = [
@@ -59,30 +59,49 @@ function vimshottariBirthBalance(moonLongitude, utcDate) {
   const end = new Date(start.getTime() + balanceDays * 86400000);
   return { birthMahadasha: lord, totalMahadashaYears: totalYears, elapsedFraction: round(travelled), balanceYears: round(balanceYears), balanceEndsUtc: end.toISOString(), convention: '365.2425-day year; balance is approximate and should be cross-checked against practitioner convention' };
 }
-function housePositions(longitude, ascendant) {
-  return Math.floor(norm(longitude - ascendant) / 30) + 1;
-}
-function houseByCusps(longitude, cusps) {
-  for (let i = 1; i <= 12; i++) {
-    const start = norm(cusps[i]);
-    const end = norm(cusps[i === 12 ? 1 : i + 1]);
-    const span = norm(end - start);
-    const offset = norm(longitude - start);
-    if (offset < span || (span === 0 && offset === 0)) return i;
+export function wholeSignHouseNumber(planetLongitude, ascendantLongitude) {
+  if (!Number.isFinite(planetLongitude) || !Number.isFinite(ascendantLongitude)) {
+    throw new Error('Planet and Ascendant longitudes must be finite numbers.');
   }
-  return null;
+  const planetSign = Math.floor(norm(planetLongitude) / 30);
+  const ascendantSign = Math.floor(norm(ascendantLongitude) / 30);
+  return ((planetSign - ascendantSign + 12) % 12) + 1;
+}
+function housePositions(longitude, ascendant) {
+  return wholeSignHouseNumber(longitude, ascendant);
+}
+export function placidusHouseNumber(longitude, cusps) {
+  if (!Number.isFinite(longitude)) throw new Error('Planet longitude must be finite.');
+  if (!cusps || typeof cusps !== 'object') throw new Error('12 Placidus cusps are required.');
+  const values = [];
+  for (let i = 1; i <= 12; i++) {
+    const value = Number(cusps[i]);
+    if (!Number.isFinite(value)) throw new Error('Placidus cusp ' + i + ' must be finite.');
+    values.push(norm(value));
+  }
+  const spans = values.map((start, index) => norm(values[(index + 1) % 12] - start));
+  if (spans.some(span => span <= 1e-10)) throw new Error('Placidus cusps must define 12 positive intervals.');
+  for (let i = 0; i < 12; i++) {
+    const offset = norm(norm(longitude) - values[i]);
+    if (offset < spans[i]) return i + 1;
+  }
+  throw new Error('Planet longitude did not resolve to a Placidus cusp interval.');
 }
 
 export function calculateBirthChart(input) {
   const { utc, local, jd } = validateBirthInput(input);
-  const system = input.system === 'KP' ? 'KP' : 'VEDIC';
+  const system = String(input.system ?? 'VEDIC').toUpperCase();
+  if (!['KP', 'VEDIC'].includes(system)) throw new Error('system must be KP or VEDIC.');
   const ayanamshaKey = input.ayanamsha || (system === 'KP' ? 'krishnamurti' : 'lahiri');
   if (!AYANAMSHAS[ayanamshaKey]) throw new Error('Unsupported ayanamsha. Choose lahiri, krishnamurti or raman.');
-  const nodeMode = input.nodeMode || 'mean';
+  // TARA's published KP chart profile uses the true node. Keep Vedic default mean-node,
+  // while allowing an explicit nodeMode override for reproducible cross-source comparisons.
+  const nodeMode = input.nodeMode || (system === 'KP' ? 'true' : 'mean');
   if (!NODE_MODES[nodeMode]) throw new Error('nodeMode must be mean or true');
   const houseKey = system === 'KP' ? (input.houseSystem || 'placidus') : (input.houseSystem || 'whole_sign');
   if (!HOUSE_SYSTEMS[houseKey]) throw new Error('Unsupported houseSystem.');
   if (system === 'KP' && houseKey !== 'placidus') throw new Error('KP chart profile requires Placidus cusps.');
+  if (system === 'VEDIC' && houseKey !== 'whole_sign') throw new Error('Vedic chart profile currently supports whole_sign houses only.');
   
   // Swiss Ephemeris sidereal mode is process-global. The calculation block is synchronous.
   setSiderealMode(AYANAMSHAS[ayanamshaKey]);
@@ -121,12 +140,30 @@ export function calculateBirthChart(input) {
     julianDayUT: round(jd), ayanamsha: ayanamshaKey, ayanamshaDegrees: round(ayanamsha),
     nodeMode, houseSystem: houseKey, ascendant: ascData, midheaven: mcData,
     planets, houseCusps: cusps,
-    planetHouse: Object.fromEntries(Object.entries(planets).map(([name,p])=>[name, system === 'KP' ? houseByCusps(p.longitude, cusps) : housePositions(p.longitude,asc)])),
-    notes: ['Longitude positions are geocentric apparent ecliptic positions from Swiss Ephemeris.', 'House cusps are calculated in the selected house system and shifted by the selected sidereal ayanamsha.', 'House placement labels use whole-sign counting from the sidereal Ascendant; KP house occupation must use the actual Placidus cusp intervals.']
+    planetHouse: Object.fromEntries(Object.entries(planets).map(([name,p])=>[name, system === 'KP' ? placidusHouseNumber(p.longitude, cusps) : housePositions(p.longitude,asc)])),
+    notes: ['Longitude positions are geocentric apparent ecliptic positions from Swiss Ephemeris.', 'House cusps are calculated in the selected house system and shifted by the selected sidereal ayanamsha.', system === 'KP' ? 'KP planet house occupation uses Placidus cusp-to-cusp intervals; Vedic planet houses use whole-sign counting from the sidereal Ascendant.' : 'Vedic planet houses use whole-sign counting from the sidereal Ascendant.']
   };
   if (system === 'KP') {
     const kp = deriveKP({ planets: Object.fromEntries(Object.entries(planets).map(([k,v])=>[k,v.longitude])), cusps });
-    return { ...base, kp: { ...kp, cuspLordTable: kp.cusps }, dasha: calculateVimshottari({ moonLongitude: planets.Moon.longitude, birthDateTime: utc, levels: 5, untilYears: 120 }) };
+    const signLordByIndex = ['Mars','Venus','Mercury','Moon','Sun','Mercury','Venus','Mars','Jupiter','Saturn','Saturn','Jupiter'];
+    const cuspOwnership = Object.fromEntries(Object.entries(cusps).map(([house,longitude]) => [house, signLordByIndex[Math.floor(norm(longitude)/30)]]));
+    const ownedHouses = Object.fromEntries(Object.keys(planets).map(name => [name, Object.entries(cuspOwnership).filter(([,lord]) => lord === planets[name].signLord).map(([house]) => Number(house))]));
+    const kpSignificators = Object.fromEntries(Object.entries(kp.planets).map(([name,data]) => {
+      const star = data.starLord;
+      return [name, {
+        occupies: [base.planetHouse[name]],
+        owns: ownedHouses[name],
+        starLord: star,
+        starLordOccupies: base.planetHouse[star] ? [base.planetHouse[star]] : [],
+        starLordOwns: ownedHouses[star] || [],
+        subLord: data.subLord,
+        method: 'Basic occupancy/ownership and star-lord linkage only; not the complete four-step KP significator algorithm.'
+      }];
+    }));
+    const kpPlanetLongitudes = Object.fromEntries(Object.entries(planets).map(([k,v])=>[k,v.longitude]));
+    const fourStepSignificators = deriveKPSignificators({ planets: kpPlanetLongitudes, planetHouse: base.planetHouse, cuspOwnership });
+    const publishedFourStepTheory = deriveKPFourStepTheory({ planets: kpPlanetLongitudes, planetHouse: base.planetHouse, cuspOwnership, nodePolicy: input.kpNodePolicy || 'none', conjunctionPolicy: input.kpConjunctionPolicy || 'none' });
+    return { ...base, kp: { ...kp, cuspLordTable: kp.cusps, cuspOwnership, ownedHouses, significators: kpSignificators, fourStepSignificators, publishedFourStepTheory }, dasha: calculateVimshottari({ moonLongitude: planets.Moon.longitude, birthDateTime: utc, levels: 5, untilYears: 120 }) };
   }
   const vedic = deriveVedic({ planets: Object.fromEntries(Object.entries(planets).map(([k,v])=>[k,v.longitude])) });
   return { ...base, vedic: { ...vedic, ascendantVarga: deriveVedic({ planets: { Ascendant: asc } }).planets.Ascendant }, dasha: calculateVimshottari({ moonLongitude: planets.Moon.longitude, birthDateTime: utc, levels: 5, untilYears: 120 }), dashaAtBirth: vimshottariBirthBalance(planets.Moon.longitude, utc) };

@@ -12,16 +12,27 @@ import { getNumerologyProfiles } from './numerology-profiles.mjs';
 import { calculateIndianAnkJyotish, calculateLoShu, calculateHebrewGematria } from './numerology-extended-engine.mjs';
 import { deriveParashariGrahaDrishti, deriveJaiminiRashiDrishti, deriveJaiminiCharaKarakas } from './parashari-jaimini-engine.mjs';
 import { getIndianReportLanguages, resolveIndianReportLanguage } from './report-languages.mjs';
+import { getAgentOrganisation, validateAgentTaskRequest } from './agent-organisation.mjs';
 
 const app = express();
 app.use(helmet());
 app.use(express.json({ limit: '16kb' }));
 app.use(rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false }));
 const port = Number(process.env.PORT || 3000);
-const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+function getOpenAIClient() {
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) {
+    const error = new Error('AI service is not configured. Set OPENAI_API_KEY in the hosting provider secret settings.');
+    error.code = 'AI_NOT_CONFIGURED';
+    throw error;
+  }
+  return new OpenAI({ apiKey });
+}
 
 app.get('/health', (_req, res) => res.json({ ok: true, service: 'ARYA AI backend' }));
 app.get('/v1/modules', (_req, res) => res.json({ modules: BRAIN_MODULES }));
+app.get('/v1/agents/organisation', (_req, res) => res.json(getAgentOrganisation()));
+app.post('/v1/agents/tasks/validate', (req, res) => { const result = validateAgentTaskRequest(req.body || {}); if (!result.ok) return res.status(400).json({ error: result.error }); res.status(202).json({ task: result.task, message: 'Validated task request only; no agent has been assigned or executed.' }); });
 app.get('/v1/reports/languages', (_req, res) => res.json({ languages: getIndianReportLanguages(), count: getIndianReportLanguages().length }));
 app.post('/v1/reports/language/resolve', (req, res) => { try { res.json({ language: resolveIndianReportLanguage(req.body?.language) }); } catch (error) { res.status(400).json({ error: error.message }); } });
 app.get('/v1/numerology/profiles', (_req, res) => res.json({ profiles: getNumerologyProfiles() }));
@@ -35,7 +46,7 @@ app.post('/v1/brain/chat', async (req, res) => {
   const validated = validateBrainRequest(req.body || {});
   if (!validated.ok) return res.status(400).json({ error: validated.error });
   try {
-    const response = await client.responses.create({
+    const response = await getOpenAIClient().responses.create({
       model: process.env.OPENAI_MODEL || 'gpt-4.1-mini',
       instructions: BRAIN_INSTRUCTIONS + (validated.language === 'bn' ? '\\nReply in Bengali unless the user requests another language.' : validated.language === 'en' ? '\\nReply in English unless the user requests another language.' : ''),
       input: validated.messages,
@@ -43,6 +54,7 @@ app.post('/v1/brain/chat', async (req, res) => {
     });
     res.json({ reply: response.output_text || 'এই মুহূর্তে উত্তর তৈরি করা যায়নি।', model: process.env.OPENAI_MODEL || 'gpt-4.1-mini' });
   } catch (error) {
+    if (error?.code === 'AI_NOT_CONFIGURED') return res.status(503).json({ error: error.message });
     console.error('ARYA brain request failed:', { name: error?.name, status: error?.status, code: error?.code });
     res.status(502).json({ error: 'AI service request failed.' });
   }
@@ -51,7 +63,7 @@ app.post('/chat', async (req, res) => {
   try {
     const message = String(req.body?.message || '').trim();
     if (!message || message.length > 8000) return res.status(400).json({ error: 'Message is required (max 8000 characters).' });
-    const response = await client.responses.create({
+    const response = await getOpenAIClient().responses.create({
       model: process.env.OPENAI_MODEL || 'gpt-4.1-mini',
       instructions: `You are ARYA, a professional practice copilot for a practitioner whose core disciplines are KP (Krishnamurti Paddhati) astrology, Vedic astrology, and Pranic Healing, plus a personal business assistant. Reply in the user's language, especially Bengali.
 
@@ -79,6 +91,7 @@ PRACTICE AND BUSINESS:
     });
     res.json({ reply: response.output_text || 'এই মুহূর্তে উত্তর তৈরি করা যায়নি।' });
   } catch (error) {
+    if (error?.code === 'AI_NOT_CONFIGURED') return res.status(503).json({ error: error.message });
     console.error('ARYA request failed:', {
   name: error?.name,
   message: error?.message,

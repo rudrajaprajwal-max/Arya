@@ -14,7 +14,7 @@ on:
       - 'package.json'
       - '.github/workflows/astrology-engine.yml'
   push:
-    branches: [main, feature/arya-astrology-knowledge-base]
+    branches: [main, feature/arya-astrology-knowledge-base, feature/arya-life-journey-nexus-v1]
     paths:
       - 'astrology-engine.mjs'
       - 'astrology-engine.test.mjs'

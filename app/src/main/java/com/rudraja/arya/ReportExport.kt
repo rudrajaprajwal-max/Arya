@@ -1,6 +1,8 @@
 package com.rudraja.arya
 
 import android.graphics.Paint
+import android.graphics.BitmapFactory
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
@@ -70,22 +72,143 @@ private val detailedReportSections = listOf(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ReportExportPage() {
+internal fun ReportExportPage(initialChartJson: String = "", db: RecordsDb, changed: () -> Unit) {
     val context = LocalContext.current
     var selected by remember { mutableStateOf(reportLanguages.first { it.code == "bn" }) }
     var expanded by remember { mutableStateOf(false) }
     var title by remember { mutableStateOf("বিস্তারিত জ্যোতিষ পরামর্শ রিপোর্ট") }
     var clientName by remember { mutableStateOf("") }
+    var contactPhone by remember { mutableStateOf("") }
     var birthDate by remember { mutableStateOf("") }
     var birthTime by remember { mutableStateOf("") }
     var birthPlace by remember { mutableStateOf("") }
     var reportType by remember { mutableStateOf("Vedic Astrology") }
     val sectionValues = remember { mutableStateMapOf<String, String>() }
     var status by remember { mutableStateOf("") }
+    var archiveRefresh by remember { mutableIntStateOf(0) }
+    var openReport by remember { mutableStateOf<List<String>?>(null) }
+    var previewOpen by remember { mutableStateOf(false) }
+    val archivedReports = remember(archiveRefresh) { db.savedReports() }
+
+    LaunchedEffect(initialChartJson) {
+        if (initialChartJson.isNotBlank()) {
+            runCatching {
+                val chart = org.json.JSONObject(initialChartJson)
+                birthDate = chart.optString("birthLocal").substringBefore("T")
+                birthTime = chart.optString("birthLocal").substringAfter("T", "")
+                birthPlace = chart.optString("placeLabel")
+                reportType = chart.optString("system", "VEDIC") + " Astrology"
+                sectionValues["Birth Details & Calculation Settings"] =
+                    "Birth local: ${chart.optString("birthLocal")}\nUTC: ${chart.optString("birthUtc")}\nLatitude: ${chart.optDouble("latitude")}\nLongitude: ${chart.optDouble("longitude")}\nAyanamsha: ${chart.optString("ayanamsha")}\nHouse system: ${chart.optString("houseSystem")}\nNode mode: ${chart.optString("nodeMode")}\nEngine: ${chart.optString("engine")} ${chart.optString("engineVersion")}"
+                val planets = chart.optJSONObject("planets")
+                val vedic = chart.optJSONObject("vedic")
+                val positions = buildString {
+                    appendLine("Ascendant: ${chart.optJSONObject("ascendant")?.toString(2) ?: "Not available"}")
+                    if (planets != null) {
+                        planets.keys().forEach { key -> appendLine("$key: ${planets.optJSONObject(key)?.toString(2) ?: "Not available"}") }
+                    }
+                    appendLine("House cusps: ${chart.optJSONObject("houseCusps")?.toString(2) ?: "Not available"}")
+                    appendLine("Planet houses: ${chart.optJSONObject("planetHouse")?.toString(2) ?: "Not available"}")
+                }
+                sectionValues["Planetary Positions & Chart Data"] = positions
+
+                if (vedic != null) {
+                    val nakshatraPlanets = vedic.optJSONObject("planets")
+                    val d1Nakshatra = buildString {
+                        appendLine("D1 NAKSHATRA / PADA DETAILS:")
+                        if (nakshatraPlanets != null) nakshatraPlanets.keys().forEach { key ->
+                            val item = nakshatraPlanets.optJSONObject(key)
+                            appendLine("$key | Rashi: ${item?.optString("rashi", "Not supplied")} | Nakshatra: ${item?.optJSONObject("nakshatra")?.optString("name", "Not supplied")} | Pada: ${item?.optJSONObject("nakshatra")?.optInt("pada", 0)}")
+                        }
+                    }
+                    sectionValues["Planetary Positions & Chart Data"] = positions + "\n" + d1Nakshatra
+                }
+
+                if (vedic != null) {
+                    val vargaPlanets = vedic.optJSONObject("planets")
+                    val vargaText = buildString {
+                        appendLine("D9 NAVAMSA ASCENDANT: ${vedic.optJSONObject("ascendantVarga")?.optJSONObject("d9")?.toString(2) ?: "Not supplied"}")
+                        appendLine("D10 DASHAMSHA ASCENDANT: ${vedic.optJSONObject("ascendantVarga")?.optJSONObject("d10")?.toString(2) ?: "Not supplied"}")
+                        appendLine("PLANETARY D9 / D10 PLACEMENTS:")
+                        if (vargaPlanets != null) vargaPlanets.keys().forEach { key ->
+                            val item = vargaPlanets.optJSONObject(key)
+                            appendLine("$key | D9: ${item?.optJSONObject("d9")?.toString(2) ?: "Not supplied"} | D10: ${item?.optJSONObject("d10")?.toString(2) ?: "Not supplied"}")
+                        }
+                        val signOrder = listOf("Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces")
+                        listOf("D9" to "d9", "D10" to "d10").forEach { (label, key) ->
+                            val ascSign = vedic.optJSONObject("ascendantVarga")?.optJSONObject(key)?.optString("sign", "").orEmpty()
+                            val ascIndex = signOrder.indexOf(ascSign)
+                            appendLine("$label WHOLE-SIGN HOUSE MAPPING FROM $label ASCENDANT:")
+                            if (ascIndex >= 0 && vargaPlanets != null) {
+                                val houseMap = mutableMapOf<String, Int>()
+                                val iterator = vargaPlanets.keys()
+                                while (iterator.hasNext()) {
+                                    val planet = iterator.next()
+                                    val sign = vargaPlanets.optJSONObject(planet)?.optJSONObject(key)?.optString("sign", "").orEmpty()
+                                    val index = signOrder.indexOf(sign)
+                                    if (index >= 0) houseMap[planet] = ((index - ascIndex + 12) % 12) + 1
+                                }
+                                houseMap.toSortedMap().forEach { (planet, house) -> appendLine("$planet: H$house") }
+                            } else appendLine("Not calculated: $label Ascendant or placements unavailable.")
+                        }
+                    }
+                    sectionValues["Nakshatra & Divisional Charts"] = vargaText
+                }
+                val kp = chart.optJSONObject("kp")
+                if (kp != null) {
+                    val kpPlanets = kp.optJSONObject("planets")
+                    val kpCusps = kp.optJSONObject("cusps")
+                    val kpText = buildString {
+                        appendLine("KP PLANET STAR / SUB / SUB-SUB LORDS:")
+                        if (kpPlanets != null) kpPlanets.keys().forEach { key ->
+                            val item = kpPlanets.optJSONObject(key)
+                            appendLine("$key | Star: ${item?.optString("starLord", "Not supplied")} | Sub: ${item?.optString("subLord", "Not supplied")} | Sub-sub: ${item?.optString("subSubLord", "Not supplied")} | Significator data: ${item?.optString("sign", "Not supplied")}")
+                        }
+                        appendLine()
+                        appendLine("KP CUSP STAR / SUB / SUB-SUB LORDS:")
+                        if (kpCusps != null) {
+                            val cuspKeys = mutableListOf<String>()
+                            val cuspIterator = kpCusps.keys()
+                            while (cuspIterator.hasNext()) cuspKeys.add(cuspIterator.next())
+                            cuspKeys.sortedBy { it.toIntOrNull() ?: 99 }.forEach { key ->
+                                val item = kpCusps.optJSONObject(key)
+                                appendLine("Cusp $key | Longitude: ${item?.optDouble("longitude")} | Star: ${item?.optString("starLord", "Not supplied")} | Sub: ${item?.optString("subLord", "Not supplied")} | Sub-sub: ${item?.optString("subSubLord", "Not supplied")}")
+                            }
+                        }
+                        appendLine()
+                        appendLine("KP house occupancy is based on Placidus cusp intervals; confirm cusp proximity and practitioner convention before event judgement.")
+                        appendLine("BASIC KP OCCUPANCY / OWNERSHIP / STAR-LORD LINKS:")
+                        val significators = kp.optJSONObject("significators")
+                        if (significators != null) {
+                            val keys = mutableListOf<String>()
+                            val iterator = significators.keys()
+                            while (iterator.hasNext()) keys.add(iterator.next())
+                            keys.sorted().forEach { key ->
+                                val item = significators.optJSONObject(key)
+                                appendLine("$key | Occupies: ${item?.optJSONArray("occupies")} | Owns: ${item?.optJSONArray("owns")} | Star lord: ${item?.optString("starLord")} | Star occupies: ${item?.optJSONArray("starLordOccupies")} | Star owns: ${item?.optJSONArray("starLordOwns")}")
+                            }
+                        }
+                        appendLine("This is a basic transparent linkage table, not the complete four-step KP significator algorithm.")
+                        appendLine("Ruling planets, event promise judgement and timing validation remain PENDING; do not infer them from this table.")
+                    }
+                    sectionValues["KP Astrology Analysis"] = kpText
+                }
+                sectionValues["Vimshottari Dasha & Timing"] =
+                    chart.optJSONObject("dasha")?.toString(2) ?: "Dasha data not supplied by engine."
+                sectionValues["Sources, Cross-Checks & Limitations"] =
+                    "Engine: ${chart.optString("engine")} ${chart.optString("engineVersion")}\nStatus: ${chart.optString("calculationStatus")}\nAyanamsha: ${chart.optString("ayanamsha")}\nHouse system: ${chart.optString("houseSystem")}\nPractitioner cross-check is required; this is not an independently verified result."
+                status = "Birth chart data imported. Complete the interpretation sections before exporting."
+            }.onFailure { status = "Could not import chart data: ${it.message}" }
+        }
+    }
+
+    val completedSections = detailedReportSections.count { sectionValues[it.key]?.isNotBlank() == true }
+    val completionRatio = completedSections.toFloat() / detailedReportSections.size.toFloat()
 
     val completeReport = buildString {
         appendLine("REPORT TYPE: $reportType")
         appendLine("CLIENT: $clientName")
+        if (contactPhone.isNotBlank()) appendLine("CONTACT: $contactPhone")
         appendLine("DATE OF BIRTH: $birthDate")
         appendLine("TIME OF BIRTH: $birthTime")
         appendLine("PLACE OF BIRTH: $birthPlace")
@@ -119,6 +242,16 @@ internal fun ReportExportPage() {
     ) {
         Text("Detailed Astrology & Numerology Report", color = Color(0xFFE5C98E), fontSize = 21.sp)
         Text("প্রতিটি বিভাগে বিস্তারিত তথ্য লিখে পূর্ণাঙ্গ রিপোর্ট তৈরি করো। ফাঁকা বিভাগ PDF-এ Not supplied / not assessed হিসেবে থাকবে—কোনও তথ্য বানিয়ে যোগ হবে না।", color = Color.LightGray)
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF111D30))) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("REPORT COMPLETENESS", color = Color(0xFFE9C47A), fontSize = 11.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                    Text("$completedSections / ${detailedReportSections.size} sections", color = Color(0xFF55D6D0), fontSize = 11.sp)
+                }
+                LinearProgressIndicator(progress = { completionRatio }, modifier = Modifier.fillMaxWidth(), color = Color(0xFF55D6D0), trackColor = Color(0xFF29415B))
+                Text("Only populated sections count as completed. Missing chart values and interpretation are never auto-invented.", color = Color(0xFF9BAFC7), fontSize = 10.sp)
+            }
+        }
         ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = !expanded }) {
             OutlinedTextField(
                 value = "${selected.label} — ${selected.native}",
@@ -141,6 +274,7 @@ internal fun ReportExportPage() {
         OutlinedTextField(title, { title = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Report title") }, singleLine = true)
         OutlinedTextField(reportType, { reportType = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Report type / system") }, singleLine = true)
         OutlinedTextField(clientName, { clientName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Client name or code") }, singleLine = true)
+        OutlinedTextField(contactPhone, { contactPhone = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Contact phone (optional)") }, singleLine = true)
         OutlinedTextField(birthDate, { birthDate = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Date of birth") }, singleLine = true)
         OutlinedTextField(birthTime, { birthTime = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Time of birth (exact / approximate)") }, singleLine = true)
         OutlinedTextField(birthPlace, { birthPlace = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Birth place") }, singleLine = true)
@@ -164,7 +298,74 @@ internal fun ReportExportPage() {
         Button(
             enabled = title.isNotBlank() && detailedReportSections.any { !sectionValues[it.key].isNullOrBlank() },
             onClick = {
-                val safeName = selected.code + "-arya-detailed-report-" +
+                val id = db.add("reports", android.content.ContentValues().apply {
+                    put("title", title.trim())
+                    put("client", clientName.trim())
+                    put("language", selected.code)
+                    put("report_type", reportType.trim())
+                    put("body", completeReport)
+                })
+                if (id > 0L) {
+                    archiveRefresh++
+                    changed()
+                    status = "Report saved in local archive (ID $id)."
+                } else status = "Could not save report to local database."
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Save report to Client Archive") }
+
+        CosmicPanel("SAVED REPORT ARCHIVE", "Local device storage · newest first") {
+            if (archivedReports.isEmpty()) Text("No saved reports yet.", color = Color.LightGray, fontSize = 11.sp)
+            archivedReports.forEach { item ->
+                ElevatedCard(colors = CardDefaults.elevatedCardColors(containerColor = Color(0xFF17243A))) {
+                    Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(item.getOrElse(1) { "Untitled report" }, color = Color(0xFFE5C98E), fontSize = 14.sp)
+                        Text("Client: ${item.getOrElse(2) { "" }} · ${item.getOrElse(3) { "" }} · ${item.getOrElse(6) { "" }}", color = Color.LightGray, fontSize = 10.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = { openReport = item }) { Text("Open") }
+                            OutlinedButton(onClick = {
+                                db.deleteReport(item.getOrElse(0) { "0" }.toLongOrNull() ?: 0L)
+                                archiveRefresh++
+                                changed()
+                            }) { Text("Delete") }
+                        }
+                    }
+                }
+            }
+        }
+        openReport?.let { item ->
+            CosmicPanel("ARCHIVED REPORT") {
+                Text(item.getOrElse(1) { "" }, color = Color(0xFFE5C98E), fontSize = 14.sp)
+                Text("Client: ${item.getOrElse(2) { "" }} · Language: ${item.getOrElse(3) { "" }}", color = Color.LightGray, fontSize = 11.sp)
+                Text(item.getOrElse(5) { "" }, color = Color.White, fontSize = 11.sp)
+                OutlinedButton(onClick = { openReport = null }) { Text("Close report") }
+            }
+        }
+
+        OutlinedButton(
+            enabled = title.isNotBlank(),
+            onClick = { previewOpen = true },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("OPEN REPORT PREVIEW  ↗") }
+
+        if (previewOpen) AlertDialog(
+            onDismissRequest = { previewOpen = false },
+            title = { Text("REPORT PREVIEW · ${selected.label}") },
+            text = { Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(title, color = Color(0xFFE5C98E))
+                Text("Client: $clientName · $reportType", color = Color.LightGray, fontSize = 11.sp)
+                detailedReportSections.forEach { section ->
+                    Text(section.key, color = Color(0xFFE5C98E), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                    Text(sectionValues[section.key]?.ifBlank { "Not supplied / not assessed." } ?: "Not supplied / not assessed.", color = Color.White, fontSize = 11.sp)
+                }
+            } },
+            confirmButton = { TextButton(onClick = { previewOpen = false }) { Text("CLOSE PREVIEW") } }
+        )
+
+        Button(
+            enabled = title.isNotBlank() && detailedReportSections.any { !sectionValues[it.key].isNullOrBlank() },
+            onClick = {
+                val safeName = selected.code + "-rudraja-detailed-report-" +
                     SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date()) + ".pdf"
                 createPdf.launch(safeName)
             },
@@ -172,7 +373,7 @@ internal fun ReportExportPage() {
         ) { Text("Export detailed PDF") }
         if (status.isNotBlank()) Text(status, color = Color(0xFF83CFC0))
         Text(
-            "This creates a structured detailed report from information entered by the practitioner. It does not yet calculate every astrology system automatically or translate content automatically. Font embedding, complex-script shaping and RTL layout still need QA.",
+            "Structured practitioner report. Automatic translation is not provided. Bengali shaping, embedded font coverage and RTL layout require device-rendered PDF QA before client delivery.",
             color = Color(0xFFFFD18B),
             fontSize = 11.sp
         )
@@ -222,26 +423,105 @@ private fun exportTextPdf(
 
     val topOfBody = margin + titleLayout.height + 38f
     val bodyHeightPerPage = pageHeight - topOfBody - margin
-    val pageCount = maxOf(1, kotlin.math.ceil(bodyLayout.height / bodyHeightPerPage).toInt())
+
+    // Split only at StaticLayout line boundaries so Bengali conjuncts and other
+    // shaped text runs are never cut by an arbitrary pixel-based page boundary.
+    val pageRanges = mutableListOf<Pair<Int, Int>>()
+    var firstLine = 0
+    while (firstLine < bodyLayout.lineCount) {
+        val startTop = bodyLayout.getLineTop(firstLine)
+        var nextLine = firstLine
+        while (nextLine < bodyLayout.lineCount &&
+            bodyLayout.getLineBottom(nextLine) - startTop <= bodyHeightPerPage
+        ) {
+            nextLine++
+        }
+        if (nextLine == firstLine) nextLine++
+        val endTop = if (nextLine >= bodyLayout.lineCount) {
+            bodyLayout.height
+        } else {
+            bodyLayout.getLineTop(nextLine)
+        }
+        pageRanges += startTop to endTop
+        firstLine = nextLine
+    }
+    if (pageRanges.isEmpty()) pageRanges += 0 to bodyLayout.height
+    val pageCount = pageRanges.size
 
     try {
-        for (pageNumber in 0 until pageCount) {
-            val pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber + 1).create()
+        // Premium white-and-gold cover using the packaged original RUDRAJA artwork unchanged.
+        val coverInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, 1).create()
+        val cover = document.startPage(coverInfo)
+        val coverCanvas = cover.canvas
+        val paper = android.graphics.Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE }
+        val gold = android.graphics.Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.rgb(181, 139, 57); style = Paint.Style.STROKE; strokeWidth = 1.4f }
+        val goldFill = android.graphics.Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.rgb(151, 111, 43); textSize = 10f; letterSpacing = 2f; typeface = Typeface.create("serif", Typeface.BOLD) }
+        val coverTitlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.rgb(35, 45, 61); textSize = 27f; typeface = Typeface.create("serif", Typeface.BOLD) }
+        val coverSubPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.rgb(100, 108, 119); textSize = 12f; typeface = Typeface.create("sans-serif", Typeface.NORMAL) }
+        coverCanvas.drawRect(0f, 0f, pageWidth.toFloat(), pageHeight.toFloat(), paper)
+        coverCanvas.drawRoundRect(RectF(24f, 24f, pageWidth - 24f, pageHeight - 24f), 10f, 10f, gold)
+        val originalLogo = BitmapFactory.decodeResource(context.resources, R.drawable.rudraja_logo)
+            ?: throw IllegalStateException("RUDRAJA logo resource could not be decoded.")
+        val logoWidth = 190f
+        val logoHeight = logoWidth * originalLogo.height / originalLogo.width.toFloat()
+        val logoLeft = (pageWidth - logoWidth) / 2f
+        val logoTop = 88f
+        val logoBottom = logoTop + logoHeight
+        try {
+            coverCanvas.drawBitmap(
+                originalLogo,
+                null,
+                RectF(logoLeft, logoTop, logoLeft + logoWidth, logoBottom),
+                Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+            )
+        } finally {
+            originalLogo.recycle()
+        }
+        // Keep the divider and title below the full logo bounds. The previous
+        // fixed y=255 divider/title positions crossed the portrait artwork.
+        val coverTitleTop = logoBottom + 48f
+        coverCanvas.drawLine(margin, logoBottom + 22f, pageWidth - margin, logoBottom + 22f, gold)
+        val coverTitle = StaticLayout.Builder.obtain(title, 0, title.length, coverTitlePaint, contentWidth)
+            .setAlignment(Layout.Alignment.ALIGN_CENTER)
+            .setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_LTR)
+            .setIncludePad(true)
+            .build()
+        coverCanvas.save()
+        coverCanvas.translate(margin, coverTitleTop)
+        coverTitle.draw(coverCanvas)
+        coverCanvas.restore()
+        val subtitle = "${language.label} · ${language.native}"
+        val subtitleLayout = StaticLayout.Builder.obtain(subtitle, 0, subtitle.length, coverSubPaint, contentWidth)
+            .setAlignment(Layout.Alignment.ALIGN_CENTER)
+            .setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_LTR)
+            .setIncludePad(true)
+            .build()
+        coverCanvas.save()
+        coverCanvas.translate(margin, coverTitleTop + coverTitle.height + 18f)
+        subtitleLayout.draw(coverCanvas)
+        coverCanvas.restore()
+        val coverMeta = "${body.lineSequence().firstOrNull { it.startsWith("CLIENT:") } ?: "CLIENT:"}"
+        coverCanvas.drawText(coverMeta.take(72), margin, 690f, metaPaint)
+        coverCanvas.drawText("Prepared with RUDRAJA", margin, 770f, metaPaint)
+        document.finishPage(cover)
+
+        pageRanges.forEachIndexed { pageNumber, (startTop, endTop) ->
+            val pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber + 2).create()
             val page = document.startPage(pageInfo)
             val canvas = page.canvas
-            canvas.drawText("ARYA AI · ${language.label} (${language.native})", margin, 27f, metaPaint)
+            canvas.drawText("RUDRAJA · ${language.label} (${language.native})", margin, 27f, metaPaint)
             canvas.save()
             canvas.translate(margin, margin)
             titleLayout.draw(canvas)
             canvas.restore()
 
             canvas.save()
-            canvas.translate(margin, topOfBody)
-            canvas.clipRect(0f, pageNumber * bodyHeightPerPage, contentWidth.toFloat(), (pageNumber + 1) * bodyHeightPerPage)
+            canvas.translate(margin, topOfBody - startTop)
+            canvas.clipRect(0f, 0f, contentWidth.toFloat(), (endTop - startTop).toFloat())
             bodyLayout.draw(canvas)
             canvas.restore()
 
-            canvas.drawText("Page ${pageNumber + 1} of $pageCount", margin, pageHeight - 20f, metaPaint)
+            canvas.drawText("Page ${pageNumber + 2} of ${pageCount + 1}", margin, pageHeight - 20f, metaPaint)
             document.finishPage(page)
         }
         context.contentResolver.openOutputStream(destination)?.use { output ->
