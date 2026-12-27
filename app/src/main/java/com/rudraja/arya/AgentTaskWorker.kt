@@ -65,12 +65,19 @@ class AgentTaskWorker(context: Context, params: WorkerParameters) : CoroutineWor
             return@withContext Result.failure(workDataOf("reason" to "AGENT_PROFILE_NOT_FOUND"))
         }
         val gateway = OpenAiCompatibleGateway(config)
+        val remainingBudget = store.remainingCompletionBudget(taskId)
+        if (remainingBudget <= 0) {
+            store.setStatus(taskId, "Blocked", "Task completion-token budget exhausted.")
+            store.recordEvent(taskId, task.agentId, "TOKEN_BUDGET_BLOCKED", "No completion-token budget remains.")
+            return@withContext Result.failure(workDataOf("reason" to "TASK_TOKEN_BUDGET_EXHAUSTED"))
+        }
         val request = AgentExecutionRequest(
             taskId = task.id.toString(),
             projectId = "RUDRAJA",
             assignedAgentId = task.agentId,
             instruction = task.title,
-            context = task.notes
+            context = task.notes,
+            maxCompletionTokens = minOf(1200, remainingBudget)
         )
         try {
             if (AgentDelegationRules.immediateReports(task.agentId).isNotEmpty()) {
@@ -147,6 +154,13 @@ private class AgentTaskRuntimeStore(context: Context) : SQLiteOpenHelper(context
         db.execSQL("CREATE TABLE IF NOT EXISTS task_events(id INTEGER PRIMARY KEY AUTOINCREMENT,task_id INTEGER NOT NULL,agent_id TEXT NOT NULL,event_type TEXT NOT NULL,details TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(task_id) REFERENCES tasks(id))")
         db.execSQL("CREATE TABLE IF NOT EXISTS task_links(parent_task_id INTEGER NOT NULL,child_task_id INTEGER NOT NULL UNIQUE,created_at TEXT DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(parent_task_id,child_task_id))")
         db.execSQL("CREATE TABLE IF NOT EXISTS model_usage(id INTEGER PRIMARY KEY AUTOINCREMENT,task_id INTEGER NOT NULL,agent_id TEXT NOT NULL,provider_id TEXT NOT NULL,model_id TEXT NOT NULL,prompt_tokens INTEGER,completion_tokens INTEGER,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
+    }
+    fun remainingCompletionBudget(taskId: Long): Int {
+        val used = readableDatabase.rawQuery(
+            "SELECT COALESCE(SUM(completion_tokens),0) FROM model_usage WHERE task_id=?",
+            arrayOf(taskId.toString())
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else 0 }
+        return (6000 - used).coerceAtLeast(0)
     }
     fun recordUsage(taskId: Long, agentId: String, provider: String, model: String, prompt: Int?, completion: Int?) {
         writableDatabase.insertOrThrow("model_usage", null, ContentValues().apply {
