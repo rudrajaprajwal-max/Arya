@@ -107,7 +107,6 @@ class SqliteOwnerApprovalRepository(context: Context) : SQLiteOpenHelper(
         return changed == 1
     }
 
-    @Synchronized
     override suspend fun consumeApproval(taskId: String, agentId: String, grant: AgentToolGrant): Boolean {
         if (taskId.isBlank() || agentId.isBlank() || grant.toolId.isBlank() || grant.allowedActions.isEmpty()) return false
         val now = System.currentTimeMillis()
