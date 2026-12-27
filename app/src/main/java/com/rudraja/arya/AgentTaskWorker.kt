@@ -113,7 +113,7 @@ class AgentTaskWorker(context: Context, params: WorkerParameters) : CoroutineWor
             val message = error.message ?: error::class.java.simpleName
             val transient = message.contains("HTTP 429", true) ||
                 Regex("HTTP 5[0-9]{2}").containsMatchIn(message) ||
-                message.contains("timeout", true) || message.contains("temporarily unavailable", true) ||
+                message.contains("timeout", true) || message.contains("timed out", true) || message.contains("temporarily unavailable", true) ||
                 message.contains("connection reset", true)
             if (transient && runAttemptCount < 5) {
                 store.setStatus(taskId, "Queued", "")
