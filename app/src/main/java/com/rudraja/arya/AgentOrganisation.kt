@@ -136,7 +136,7 @@ internal class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHel
  val tasks=remember(refresh){store.tasks()}
  Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
   Text("TASK ASSIGNMENT & REPORTING",color=Color(0xFF55D6D0),fontWeight=FontWeight.Bold,fontSize=15.sp)
-  Text("Manager/HOD/Team Lead task হলে model-এর পরিকল্পনা যাচাই করে immediate reporting layer-এ child task তৈরি হয়। Specialist output ফিরে এলে parent task Owner review-তে যায়। Provider credential দরকার; GitHub/build/emulator execution এখনও সীমিত read-only integration ও approval adapter-এর অপেক্ষায়।",color=Color(0xFFFFC86B),fontSize=11.sp)
+  Text("Manager/HOD/Team Lead task হলে model-এর পরিকল্পনা যাচাই করে immediate reporting layer-এ child task তৈরি হয়। Specialist output ফিরে এলে parent task Owner review-তে যায়। Android/QA/DevOps task-এর জন্য Owner আলাদা করে build dispatch অনুমোদন করতে পারেন; GitHub token ও বাস্তব CI result আবশ্যক।",color=Color(0xFFFFC86B),fontSize=11.sp)
   OutlinedTextField(title,{title=it},modifier=Modifier.fillMaxWidth(),label={Text("Task title")},singleLine=true)
   OutlinedTextField(instruction,{instruction=it},modifier=Modifier.fillMaxWidth(),label={Text("Instruction / context")})
   var expanded by remember{mutableStateOf(false)}
