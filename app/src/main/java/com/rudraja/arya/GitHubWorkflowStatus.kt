@@ -62,34 +62,17 @@ class GitHubActionsControlAdapter(
     suspend fun dispatchBuild(): Boolean = dispatch("build-apk.yml")
     suspend fun dispatchEmulatorSmoke(): Boolean = dispatch("visual-smoke.yml")
 
-    private suspend fun dispatch(workflowFile: String): Boolean = withContext(Dispatchers.IO) {
+    private suspend fun dispatch(workflowFile: String): Boolean {
         check(config.hasGitHubToken()) { "GitHub Actions token is not configured in RUDRAJA settings." }
         require(workflowFile == "build-apk.yml" || workflowFile == "visual-smoke.yml") {
             "Workflow is not on the approved dispatch allowlist."
         }
-        val endpoint = "https://api.github.com/repos/$owner/$repository/actions/workflows/$workflowFile/dispatches"
-        val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
-            requestMethod = "POST"
-            connectTimeout = connectTimeoutMillis
-            readTimeout = readTimeoutMillis
-            doOutput = true
-            setRequestProperty("Accept", "application/vnd.github+json")
-            setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
-            setRequestProperty("Authorization", "Bearer ${config.githubToken()}")
-            setRequestProperty("Content-Type", "application/json")
-            setRequestProperty("User-Agent", "RUDRAJA-Android-Owner-Approved-Workflow")
-        }
-        try {
-            connection.outputStream.use {
-                it.write(JSONObject().put("ref", branch).toString().toByteArray(Charsets.UTF_8))
-            }
-            val statusCode = connection.responseCode
-            val response = (if (statusCode in 200..299) connection.inputStream else connection.errorStream)
-                ?.bufferedReader()?.use { it.readText() }.orEmpty()
-            check(statusCode == 204) {
-                "GitHub workflow dispatch failed: HTTP $statusCode ${response.take(500)}. Check Actions:write permission and workflow_dispatch."
-            }
-            true
-        } finally { connection.disconnect() }
+        // The visible Owner button click is the explicit approval for this allowlisted action.
+        return GitHubActionsBuildToolAdapter(config).dispatchBuild(
+            repository = "$owner/$repository",
+            workflowFile = workflowFile,
+            branch = branch,
+            ownerApproved = true
+        ).accepted
     }
 }
