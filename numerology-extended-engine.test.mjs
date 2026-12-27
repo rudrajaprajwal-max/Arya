@@ -23,3 +23,23 @@ test('Gematria rejects transliteration and unimplemented variants', () => {
   assert.throws(()=>calculateHebrewGematria({text:'AB'}));
   assert.throws(()=>calculateHebrewGematria({text:'אב',method:'atbash'}));
 });
+
+test('Lo Shu excludes zero and validates leap-day calendar input', () => {
+  const result = calculateLoShu({dateOfBirth:'2000-02-29'});
+  assert.equal(result.counts['2'],3);
+  assert.equal(result.counts['9'],1);
+  assert.equal(result.missingNumbers.includes(2),false);
+  assert.throws(()=>calculateLoShu({dateOfBirth:'1900-02-29'}),/valid calendar date/);
+});
+
+test('Indian Ank Jyotish rejects invalid dates and unknown name mappings', () => {
+  assert.throws(()=>calculateIndianAnkJyotish({dateOfBirth:'2025-02-29'}),/valid calendar date/);
+  assert.throws(()=>calculateIndianAnkJyotish({dateOfBirth:'2024-02-29',name:'A',nameMapping:'unknown'}),/nameMapping/);
+});
+
+test('Hebrew final-letter forms use their standard values and reject non-Hebrew symbols', () => {
+  const result = calculateHebrewGematria({text:'אבךםןףץ'});
+  assert.equal(result.total,283);
+  assert.deepEqual(result.breakdown.map(x=>x.value),[1,2,20,40,50,80,90]);
+  assert.throws(()=>calculateHebrewGematria({text:'אב🙂'}),/Hebrew letters only/);
+});
