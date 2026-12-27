@@ -115,8 +115,8 @@ class BoundedAgentOrchestrator(
                 val denied = request.requestedToolIds - grants.map { it.toolId }.toSet()
                 if (denied.isNotEmpty()) return@withPermit failure(request, started, "TOOL_ACCESS_DENIED",
                     "Requested tools are not granted: ${denied.sorted().joinToString()}")
-                // There is deliberately no implicit approval. Until an owner approval
-                // record is wired into the runtime, protected grants fail closed.
+                // Protected grants require a current, exact, single-use approval.
+                // A missing repository or approval fails closed.
                 val approvalRequired = grants.filter { it.requiresOwnerApproval }
                 for (grant in approvalRequired) {
                     val approved = ownerApprovals?.consumeApproval(request.taskId, profile.agentId, grant) == true
