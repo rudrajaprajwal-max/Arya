@@ -68,11 +68,11 @@ jobs:
             test -s visual-output/rudraja-first-launch.png
             # Find the consent checkbox and continue button from Android's accessibility tree.
             # Seed only the disposable emulator with a test PIN and consent acknowledgement.
-            printf '%s' '<map><boolean name="privacy_notice_v1" value="true" /></map>' > visual-output/rudraja_privacy.xml
-            printf '%s' '<map><string name="pin_salt">AAECAwQFBgcICQoLDA0ODw==</string><string name="pin_hash">986qxnMbMmzuHyS3MK9F7gz4EXIuhMjAubUlwLFpHTo=</string><int name="pin_hash_iterations" value="210000" /></map>' > visual-output/arya_security.xml
+            printf '%s' '<map><boolean name="privacy_notice_v1" value="true" /></map>' > "$RUNNER_TEMP/rudraja_privacy.xml"
+            printf '%s' '<map><string name="pin_salt">AAECAwQFBgcICQoLDA0ODw==</string><string name="pin_hash">986qxnMbMmzuHyS3MK9F7gz4EXIuhMjAubUlwLFpHTo=</string><int name="pin_hash_iterations" value="210000" /></map>' > "$RUNNER_TEMP/arya_security.xml"
             adb shell run-as com.rudraja.arya mkdir -p shared_prefs
-            adb push visual-output/rudraja_privacy.xml /data/local/tmp/rudraja_privacy.xml
-            adb push visual-output/arya_security.xml /data/local/tmp/arya_security.xml
+            adb push "$RUNNER_TEMP/rudraja_privacy.xml" /data/local/tmp/rudraja_privacy.xml
+            adb push "$RUNNER_TEMP/arya_security.xml" /data/local/tmp/arya_security.xml
             adb shell run-as com.rudraja.arya cp /data/local/tmp/rudraja_privacy.xml shared_prefs/rudraja_privacy.xml
             adb shell run-as com.rudraja.arya cp /data/local/tmp/arya_security.xml shared_prefs/arya_security.xml
             adb shell am force-stop com.rudraja.arya
