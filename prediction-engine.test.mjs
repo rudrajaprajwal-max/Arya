@@ -44,3 +44,21 @@ test("rejects malformed or unresolved Dasha planet references",()=>{
  assert.throws(()=>evaluateKPPrediction({topic:"career",cusp:{subLord:"Venus"},significators:sig,dashaPlanets:[""]}),/non-empty planet names/);
  assert.throws(()=>evaluateKPPrediction({topic:"career",cusp:{subLord:"Venus"},significators:sig,dashaPlanets:["Rahu"]}),/Dasha planet is missing/);
 });
+
+test("rejects fractional, duplicate-range and malformed owned-house chart inputs",()=>{
+ assert.throws(()=>deriveKPSignificators({planets:{Moon:{house:2,ownedHouses:[1,13],starLord:"Venus"},Venus:{house:7,ownedHouses:[],starLord:"Moon"}}}),/ownedHouses/);
+ assert.throws(()=>deriveKPSignificators({planets:{Moon:{house:2.5,ownedHouses:[],starLord:"Venus"}}}),/house/);
+});
+test("life-promise evaluation rejects unresolved cusp star and sub-sub lords",()=>{
+ const significators={Venus:{houses:[2,6,10,11]}};
+ assert.throws(()=>evaluateKPLifePromise({topic:"career",cusp:{starLord:"Moon",subLord:"Venus"},significators}),/Missing significator houses for Moon/);
+ assert.throws(()=>evaluateKPLifePromise({topic:"career",cusp:{starLord:"Venus",subLord:"Venus",subSubLord:"Rahu"},significators}),/Missing significator houses for Rahu/);
+});
+test("deduplicates valid significator house links without changing their evidence",()=>{
+ const r=deriveKPSignificators({planets:{
+  Moon:{house:2,ownedHouses:[2,1],starLord:"Venus"},
+  Venus:{house:7,ownedHouses:[2,9],starLord:"Moon"}
+ }});
+ assert.equal(new Set(r.planets.Moon.houses).size,r.planets.Moon.houses.length);
+ assert.ok(r.planets.Moon.evidence.some(e=>e.rule==="planet-owns-house"&&e.house===2));
+});
