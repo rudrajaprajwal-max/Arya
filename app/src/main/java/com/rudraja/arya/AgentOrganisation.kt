@@ -209,7 +209,6 @@ internal class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHel
           val config=AgentProviderConfig(context)
           check(config.hasGitHubToken()) { "Save a GitHub Actions token in AI Provider Setup first." }
           check(config.isConfigured()) { "Save and test an AI model provider in AI Provider Setup first." }
-          val file=withTimeout(65_000) { GitHubRepositoryToolAdapter(config).readFile(repository.trim(),repositoryPath.trim(),repositoryRef.trim()) }
           val training=AgentTrainingCatalog.find(task.agentId)
           val coreRole=RudrajaAgentOrganization.roles.firstOrNull { it.agentId==task.agentId }
           check(training!=null || coreRole!=null) { "No approved agent profile exists for this task." }
@@ -223,12 +222,15 @@ internal class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHel
            modelId=config.modelId(),
            state=AgentRuntimeState.READY
           )
-          val request=AgentExecutionRequest(
-           taskId=task.id.toString(),projectId="RUDRAJA",assignedAgentId=task.agentId,
-           instruction="Analyze the requested GitHub repository file. Explain its purpose, key implementation details, risks and concrete next steps. Do not claim tests were run unless evidence is included.",
-           context="Owner-approved read-only GitHub file. Repository: ${file.repository}; path: ${file.path}; ref: ${file.branchOrRef}; file SHA: ${file.sha}.\n\nFile content (first 12,000 characters):\n${file.content.take(12_000)}"
-          )
-          val response=withTimeout(65_000) { OpenAiCompatibleGateway(config).execute(profile,request,emptyList()) }
+          val analysis=withTimeout(65_000) {
+           GitHubRepositoryAnalysisService(GitHubRepositoryToolAdapter(config),OpenAiCompatibleGateway(config)).analyze(
+            profile=profile,taskId=task.id.toString(),projectId="RUDRAJA",
+            instruction="Analyze the requested GitHub repository file. Explain its purpose, key implementation details, risks and concrete next steps. Do not claim tests were run unless evidence is included.",
+            repository=repository.trim(),path=repositoryPath.trim(),ref=repositoryRef.trim()
+           )
+          }
+          val file=analysis.source
+          val response=analysis.modelResponse
           store.recordUsage(task.id,task.agentId,"openai-compatible",config.modelId() ?: "unknown",response.promptTokens,response.completionTokens)
           store.addReport(task.id,task.agentId,response.summary,"GitHub read-only source: ${file.repository}/${file.path} @ ${file.branchOrRef}; file SHA ${file.sha}. Model: ${config.modelId()}. Independent verification and Owner acceptance pending.")
           store.setStatus(task.id,"Awaiting Review")
