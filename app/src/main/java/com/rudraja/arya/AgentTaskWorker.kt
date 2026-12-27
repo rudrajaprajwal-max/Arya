@@ -144,7 +144,7 @@ class AgentTaskWorker(context: Context, params: WorkerParameters) : CoroutineWor
                 .addTag("rudraja-agent-task-$taskId")
                 .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 20, TimeUnit.SECONDS)
                 .build()
-            WorkManager.getInstance(context).enqueue(request)
+            WorkManager.getInstance(context).enqueueUniqueWork("rudraja-agent-task-$taskId", androidx.work.ExistingWorkPolicy.KEEP, request)
         }
     }
 }
@@ -181,20 +181,35 @@ private class AgentTaskRuntimeStore(context: Context) : SQLiteOpenHelper(context
         recordEvent(taskId, agentId, "MODEL_USAGE", "Provider-reported prompt_tokens=$prompt, completion_tokens=$completion; no price estimate applied.")
     }
     fun createDelegatedTasks(parentId: Long, items: List<DelegatedWorkItem>): List<Long> {
+        require(items.isNotEmpty()) { "Delegation cannot be empty." }
+        val db = writableDatabase
         val ids = mutableListOf<Long>()
-        writableDatabase.beginTransaction()
+        db.beginTransaction()
         try {
+            // Reuse committed children if a retry follows insertion but precedes parent status update.
+            val existing = db.rawQuery(
+                "SELECT child_task_id FROM task_links WHERE parent_task_id=? ORDER BY child_task_id",
+                arrayOf(parentId.toString())
+            ).use { cursor ->
+                val found = mutableListOf<Long>()
+                while (cursor.moveToNext()) found += cursor.getLong(0)
+                found
+            }
+            if (existing.isNotEmpty()) {
+                db.setTransactionSuccessful()
+                return existing
+            }
             items.forEach { item ->
-                val childId = writableDatabase.insertOrThrow("tasks", null, ContentValues().apply {
+                val childId = db.insertOrThrow("tasks", null, ContentValues().apply {
                     put("title", item.title); put("agent_id", item.agentId); put("status", "Queued"); put("notes", item.instruction)
                 })
-                writableDatabase.insertOrThrow("task_links", null, ContentValues().apply {
+                db.insertOrThrow("task_links", null, ContentValues().apply {
                     put("parent_task_id", parentId); put("child_task_id", childId)
                 })
                 ids.add(childId)
             }
-            writableDatabase.setTransactionSuccessful()
-        } finally { writableDatabase.endTransaction() }
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
         return ids
     }
     fun childTasks(parentId: Long): List<RuntimeTask> = readableDatabase.rawQuery(
