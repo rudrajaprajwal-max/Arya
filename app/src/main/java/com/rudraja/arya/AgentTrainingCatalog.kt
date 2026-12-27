@@ -49,8 +49,12 @@ Do not mark your own output independently verified or owner-approved.""",
             "Own department delivery, decompose work and maintain quality gates.",s) }
         val leads=(1..75).map { i -> val (d,s)=dept(i); profile("TL-%02d".format(i),"Team Lead",d,
             "Coordinate specialists, track dependencies, review outputs and escalate blockers.",s) }
-        val specialists=(1..400).map { i -> val (d,s)=dept(i); profile("SP-%03d".format(i),"Specialist",d,
-            "Complete a bounded specialist assignment and provide reproducible evidence.",s) }
+        val specialists=(1..400).map { i ->
+            val reportingTeam = (i - 1) % 75 + 1
+            val (d,s) = dept(reportingTeam)
+            profile("SP-%03d".format(i),"Specialist",d,
+                "Complete a bounded specialist assignment and provide reproducible evidence.",s)
+        }
         managers+heads+leads+specialists
     }
     fun find(agentId:String):AgentTrainingProfile?=profiles.firstOrNull{it.agentId==agentId}
