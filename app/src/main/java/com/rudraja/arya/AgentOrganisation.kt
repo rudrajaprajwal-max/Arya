@@ -250,8 +250,9 @@ internal class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHel
        if(store.retryBlockedTask(task.id)){AgentTaskWorker.enqueue(context,task.id);refresh++}
       }){Text("RETRY TASK")}
       val buildDepartment = workforceAgents.firstOrNull { it.id == task.agentId }?.department
-      val buildEligible = buildDepartment != null && buildDepartment in
-       setOf("Android Development","QA Automation","Emulator Testing","DevOps & CI/CD","GitHub Management")
+      val buildEligible = (buildDepartment != null && buildDepartment in
+       setOf("Android Development","QA Automation","Emulator Testing","DevOps & CI/CD","GitHub Management")) ||
+       task.agentId in setOf("android-developer", "qa-engineer")
       val isCoreAgent = RudrajaAgentOrganization.roles.any { it.agentId == task.agentId }
       val repositoryEligible = buildEligible || isCoreAgent
       if(repositoryEligible && task.status!="Completed") OutlinedButton(
@@ -312,7 +313,21 @@ internal class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHel
          try {
           val config=AgentProviderConfig(context)
           check(config.hasGitHubToken()) { "Save a GitHub Actions token in AI Provider Setup first." }
-          val accepted=GitHubActionsControlAdapter(config).dispatchBuild()
+          check(config.isConfigured()) { "Save and test an AI model provider in AI Provider Setup first." }
+          val role=RudrajaAgentOrganization.roles.firstOrNull { it.agentId==task.agentId }
+              ?: error("No registered core agent role is available for this build action.")
+          val profile=AgentRuntimeProfile(
+           agentId=role.agentId, roleName=role.displayName, department=role.department,
+           systemInstructions=role.systemInstructions, toolGrants=role.toolGrants,
+           providerId="openai-compatible", modelId=config.modelId(), state=AgentRuntimeState.READY
+          )
+          val result=AgentToolExecutor(
+           GitHubRepositoryToolAdapter(config), GitHubActionsBuildToolAdapter(config)
+          ).execute(profile, AgentToolRequest.DispatchBuild(
+           repository="rudrajaprajwal-max/Arya", workflowFile="build-apk.yml",
+           branch="feature/arya-life-journey-nexus-v1"
+          ), ownerApproved=true)
+          val accepted=(result as? AgentToolResult.BuildDispatched)?.receipt?.accepted == true
           check(accepted) { "GitHub did not accept the workflow dispatch." }
           store.recordEvent(task.id,"OWNER","OWNER_APPROVED_BUILD_DISPATCH","GitHub Actions accepted the allowlisted Android build workflow dispatch.")
           buildMessage="GitHub accepted the build request for task #${task.id}. This is dispatch acceptance, not a successful build; check the run result below."
