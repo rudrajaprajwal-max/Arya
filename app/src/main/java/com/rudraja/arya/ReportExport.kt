@@ -462,12 +462,12 @@ private fun exportTextPdf(
         coverCanvas.drawRoundRect(RectF(24f, 24f, pageWidth - 24f, pageHeight - 24f), 10f, 10f, gold)
         val originalLogo = BitmapFactory.decodeResource(context.resources, R.drawable.rudraja_logo)
             ?: throw IllegalStateException("RUDRAJA logo resource could not be decoded.")
+        val logoWidth = 190f
+        val logoHeight = logoWidth * originalLogo.height / originalLogo.width.toFloat()
+        val logoLeft = (pageWidth - logoWidth) / 2f
+        val logoTop = 88f
+        val logoBottom = logoTop + logoHeight
         try {
-            val logoWidth = 190f
-            val logoHeight = logoWidth * originalLogo.height / originalLogo.width.toFloat()
-            val logoLeft = (pageWidth - logoWidth) / 2f
-            val logoTop = 88f
-            val logoBottom = logoTop + logoHeight
             coverCanvas.drawBitmap(
                 originalLogo,
                 null,
