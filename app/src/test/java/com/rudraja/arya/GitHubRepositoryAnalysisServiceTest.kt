@@ -74,7 +74,7 @@ class GitHubRepositoryAnalysisServiceTest {
         val source = "1234567890"
         val encoded = Base64.getEncoder().encodeToString(source.toByteArray())
         val transport = FakeTransport(GitHubApiResponse(200,
-            """{"name":"Main.kt","path":"app/Main.kt","sha":"0123456789012345678901234567890123456789","content":"$encoded","encoding":"base64"}"""))
+            """{"name":"Main.kt","path":"app/Main.kt","sha":"abcdefabcdefabcdefabcdefabcdefabcdefabcd","content":"$encoded","encoding":"base64"}"""))
         val gateway = CapturingGateway()
         val service = GitHubRepositoryAnalysisService(
             GitHubRepositoryToolAdapter(GitHubTokenSource { "test-token" }, transport),
