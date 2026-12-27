@@ -111,10 +111,7 @@ class AgentTaskWorker(context: Context, params: WorkerParameters) : CoroutineWor
         } catch (error: Exception) {
             if (error is CancellationException && error !is kotlinx.coroutines.TimeoutCancellationException) throw error
             val message = error.message ?: error::class.java.simpleName
-            val transient = message.contains("HTTP 429", true) ||
-                Regex("HTTP 5[0-9]{2}").containsMatchIn(message) ||
-                message.contains("timeout", true) || message.contains("timed out", true) || message.contains("temporarily unavailable", true) ||
-                message.contains("connection reset", true)
+            val transient = isTransientAgentProviderFailure(message)
             if (transient && runAttemptCount < 5) {
                 store.setStatus(taskId, "Queued", "")
                 store.recordEvent(taskId, task.agentId, "RETRY_SCHEDULED", "Transient provider error; WorkManager retry $runAttemptCount: ${message.take(500)}")
@@ -220,3 +217,12 @@ private class AgentTaskRuntimeStore(context: Context) : SQLiteOpenHelper(context
         })
     }
 }
+
+
+internal fun isTransientAgentProviderFailure(message: String): Boolean =
+    message.contains("HTTP 429", true) ||
+        Regex("HTTP 5[0-9]{2}").containsMatchIn(message) ||
+        message.contains("timeout", true) ||
+        message.contains("timed out", true) ||
+        message.contains("temporarily unavailable", true) ||
+        message.contains("connection reset", true)
