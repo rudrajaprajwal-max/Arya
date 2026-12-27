@@ -60,7 +60,7 @@ class MainActivity : ComponentActivity() { override fun onCreate(savedInstanceSt
    Surface(Modifier.fillMaxSize(),color=Color(0xFF0B1220)) {
     Box(Modifier.fillMaxSize(),contentAlignment=androidx.compose.ui.Alignment.Center) {
      Column(horizontalAlignment=androidx.compose.ui.Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(12.dp)) {
-      Image(painter=painterResource(id=R.drawable.rudraja_logo),contentDescription="RUDRAJA original logo",modifier=Modifier.width(240.dp).height(86.dp),contentScale=ContentScale.Fit)
+      Image(painter=painterResource(id=R.drawable.rudraja_logo),contentDescription="RUDRAJA original logo",modifier=Modifier.width(120.dp).height(180.dp),contentScale=ContentScale.Fit)
       Text("YOUR JOURNEY WITHIN",color=Color(0xFFE9C47A),fontSize=10.sp,fontWeight=FontWeight.SemiBold,letterSpacing=2.sp)
       CircularProgressIndicator(color=Color(0xFFE9C47A),strokeWidth=2.dp,modifier=Modifier.size(22.dp))
      }
@@ -251,9 +251,12 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
      navigationIcon={
       if(!isWide) TextButton(onClick={scope.launch{drawerState.open()}}) { Text("☰",color=Color(0xFFE9C47A),fontSize=22.sp) }
      },
-     title={Column{
-      Text("✧ RUDRAJA",color=Color(0xFFE9C47A),fontWeight=FontWeight.ExtraBold,fontSize=22.sp)
-      Text("SPIRITUAL HEALING MIRACLES",color=Color(0xFF8EA9C8),fontSize=9.sp,letterSpacing=1.8.sp)
+     title={Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
+      Image(painter=painterResource(id=R.drawable.rudraja_logo),contentDescription="RUDRAJA ORIGINAL LOGO",modifier=Modifier.width(32.dp).height(48.dp),contentScale=ContentScale.Fit)
+      Column {
+       Text("RUDRAJA",color=Color(0xFFE9C47A),fontWeight=FontWeight.ExtraBold,fontSize=22.sp)
+       Text("SPIRITUAL HEALING MIRACLES",color=Color(0xFF8EA9C8),fontSize=9.sp,letterSpacing=1.8.sp)
+      }
      }},
      colors=TopAppBarDefaults.topAppBarColors(containerColor=Color(0xFF0D192A))
     )
@@ -373,7 +376,7 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
     Text("ONE ECOSYSTEM  /  MANY DOMAINS",color=Color(0xFF7EEBFF),fontSize=8.sp,letterSpacing=1.4.sp,fontWeight=FontWeight.Bold)
     Text("Your command space",color=Color.White,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
    }
-   Image(painter=painterResource(id=R.drawable.rudraja_logo),contentDescription="RUDRAJA original logo",modifier=Modifier.align(Alignment.TopEnd).padding(top=10.dp,end=4.dp).width(if(wide)94.dp else 74.dp).height(48.dp),contentScale=ContentScale.Fit)
+   Image(painter=painterResource(id=R.drawable.rudraja_logo),contentDescription="RUDRAJA original logo",modifier=Modifier.align(Alignment.TopEnd).padding(top=10.dp,end=4.dp).width(if(wide)72.dp else 64.dp).height(if(wide)108.dp else 96.dp),contentScale=ContentScale.Fit)
   }
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
    listOf(Triple("CLIENTS",clients.size.toString(),Color(0xFF67E4F5)),Triple("LEADS",leads.size.toString(),Color(0xFFB99BFF)),Triple("SESSIONS",sessions.size.toString(),Color(0xFFE9C47A))).forEach { m ->
