@@ -61,6 +61,26 @@ class WorkforceTaskStoreTest {
             .use { cursor -> cursor.moveToFirst(); cursor.getInt(0) }
         assertEquals(1, auditCount)
     }
+    @Test fun ownerCanQueueEightDistinctCoreAgentTasksInOneBatch() {
+        val store = newStore()
+        val assignments = store.addCoreTeamTasks("Complete pending RUDRAJA work", "Inspect assigned scope and deliver evidence.")
+        assertEquals(8, assignments.size)
+        assertEquals(8, assignments.map { it.second }.toSet().size)
+        assertEquals(RudrajaAgentOrganization.roles.map { it.agentId }.toSet(), assignments.map { it.second }.toSet())
+        val queued = assignments.count { (id, _) ->
+            store.readableDatabase.rawQuery("SELECT status FROM tasks WHERE id=?", arrayOf(id.toString())).use { cursor ->
+                cursor.moveToFirst() && cursor.getString(0) == "Queued"
+            }
+        }
+        assertEquals(8, queued)
+        val auditEvents = assignments.sumOf { (id, _) ->
+            store.readableDatabase.rawQuery("SELECT COUNT(*) FROM task_events WHERE task_id=? AND event_type='OWNER_ASSIGNED_CORE_TEAM'", arrayOf(id.toString())).use { cursor ->
+                cursor.moveToFirst(); cursor.getInt(0)
+            }
+        }
+        assertEquals(8, auditEvents)
+    }
+
     @Test fun ownerApprovedBuildDispatchIsPersistedInTaskAudit() {
         val store = newStore()
         val taskId = store.addTask("Android build", "SP-002", "Build after review")
