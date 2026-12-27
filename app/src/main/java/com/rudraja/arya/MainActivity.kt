@@ -2026,13 +2026,15 @@ private fun AgentProviderSetupPage() {
                             modelId = config.modelId(),
                             state = AgentRuntimeState.READY
                         )
-                        val response = OpenAiCompatibleGateway(config).execute(
+                        val gateway = OpenAiCompatibleGateway(config)
+                        val authenticationStatus = gateway.verifyAuthentication()
+                        val response = gateway.execute(
                             profile,
                             AgentExecutionRequest("provider-check", "RUDRAJA", "PROVIDER-CHECK",
                                 "Reply exactly: RUDRAJA AI provider connection successful."),
                             emptyList()
                         )
-                        message = "Provider connection successful. Model response received: " + response.summary.take(300)
+                        message = "Provider connection successful. $authenticationStatus Model response received: " + response.summary.take(300)
                     } catch (error: Exception) {
                         message = "Provider connection failed: " + (error.message ?: error::class.java.simpleName).take(500)
                     } finally {
