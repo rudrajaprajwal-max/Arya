@@ -7,6 +7,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 
@@ -79,6 +81,7 @@ class BoundedAgentOrchestrator(
     private val dependencies: AgentTaskDependencyChecker,
     private val audit: AgentExecutionAudit,
     maxParallelAgents: Int,
+    private val timeoutMillis: Long = 60_000,
     private val clock: () -> Long = System::currentTimeMillis,
     private val coroutineContext: CoroutineContext = EmptyCoroutineContext
 ) {
@@ -112,10 +115,18 @@ class BoundedAgentOrchestrator(
                     "Requested tools are not granted: ${denied.sorted().joinToString()}")
                 try {
                     audit.recordStarted(request, gateway.providerId, profile.modelId)
-                    val response = gateway.execute(profile, request, grants)
+                    val response = withTimeout(timeoutMillis.coerceAtLeast(1L)) {
+                        gateway.execute(profile, request, grants)
+                    }
                     val result = AgentExecutionResult(request.taskId, profile.agentId, AgentTaskState.COMPLETED,
                         response.summary, response.evidence, startedAtEpochMillis = started,
                         finishedAtEpochMillis = clock())
+                    audit.recordFinished(result)
+                    result
+                } catch (timeout: TimeoutCancellationException) {
+                    val result = AgentExecutionResult(request.taskId, profile.agentId, AgentTaskState.FAILED,
+                        "Agent execution timed out.", emptyList(), "MODEL_EXECUTION_TIMEOUT",
+                        "Model execution exceeded the configured ${timeoutMillis.coerceAtLeast(1L)} ms limit.", started, clock())
                     audit.recordFinished(result)
                     result
                 } catch (cancelled: CancellationException) {
