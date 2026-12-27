@@ -34,3 +34,13 @@ test("does not force a yes/no life promise when testimony is mixed",()=>{
  const r=evaluateKPLifePromise({topic:"marriage",cusp:{starLord:"Moon",subLord:"Saturn"},significators:{Moon:{houses:[2,7]},Saturn:{houses:[6,10]}}});
  assert.equal(r.promise,"CHALLENGING_OR_DENIAL_INDICATION");
 });
+
+test("rejects out-of-range houses in supplied significator evidence",()=>{
+ assert.throws(()=>evaluateKPPrediction({topic:"career",cusp:{subLord:"Venus"},significators:{Venus:{houses:[2,13]}}}),/1-12/);
+ assert.throws(()=>evaluateKPLifePromise({topic:"career",cusp:{starLord:"Moon",subLord:"Venus"},significators:{Moon:{houses:[0]},Venus:{houses:[10]}}}),/1-12/);
+});
+test("rejects malformed or unresolved Dasha planet references",()=>{
+ const sig={Venus:{houses:[2,6,10,11]}};
+ assert.throws(()=>evaluateKPPrediction({topic:"career",cusp:{subLord:"Venus"},significators:sig,dashaPlanets:[""]}),/non-empty planet names/);
+ assert.throws(()=>evaluateKPPrediction({topic:"career",cusp:{subLord:"Venus"},significators:sig,dashaPlanets:["Rahu"]}),/Dasha planet is missing/);
+});
