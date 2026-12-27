@@ -45,7 +45,7 @@ test("rejects malformed or unresolved Dasha planet references",()=>{
  assert.throws(()=>evaluateKPPrediction({topic:"career",cusp:{subLord:"Venus"},significators:sig,dashaPlanets:["Rahu"]}),/Dasha planet is missing/);
 });
 
-test("rejects fractional, duplicate-range and malformed owned-house chart inputs",()=>{
+test("rejects fractional and out-of-range owned-house chart inputs",()=>{
  assert.throws(()=>deriveKPSignificators({planets:{Moon:{house:2,ownedHouses:[1,13],starLord:"Venus"},Venus:{house:7,ownedHouses:[],starLord:"Moon"}}}),/ownedHouses/);
  assert.throws(()=>deriveKPSignificators({planets:{Moon:{house:2.5,ownedHouses:[],starLord:"Venus"}}}),/house/);
 });
