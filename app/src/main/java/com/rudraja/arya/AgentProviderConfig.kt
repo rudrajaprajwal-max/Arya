@@ -133,7 +133,7 @@ class OpenAiCompatibleGateway(
                         data?.optJSONObject(index)?.optString("id")?.takeIf { it.isNotBlank() }
                     }
                     if (ids.isEmpty()) "Authentication accepted; provider returned no model catalogue."
-                    else if (config.modelId() in ids) "Authentication accepted; configured model is listed by the provider."
+                    else if (config.modelId()?.let { it in ids } == true) "Authentication accepted; configured model is listed by the provider."
                     else "Authentication accepted; configured model is not present in the provider's model catalogue. Verify model access and model ID."
                 }
                 else -> error("Provider authentication preflight returned HTTP $status: ${responseText.take(600)}")
