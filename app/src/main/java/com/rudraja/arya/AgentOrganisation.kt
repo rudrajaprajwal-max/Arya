@@ -176,7 +176,8 @@ internal class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHel
       if(task.status=="Blocked") OutlinedButton(onClick={
        if(store.retryBlockedTask(task.id)){AgentTaskWorker.enqueue(context,task.id);refresh++}
       }){Text("RETRY TASK")}
-      val buildEligible = workforceAgents.firstOrNull { it.id == task.agentId }?.department in
+      val buildDepartment = workforceAgents.firstOrNull { it.id == task.agentId }?.department
+      val buildEligible = buildDepartment != null && buildDepartment in
        setOf("Android Development","QA Automation","Emulator Testing","DevOps & CI/CD","GitHub Management")
       if(buildEligible && task.status!="Completed") OutlinedButton(
        enabled=buildDispatchingTask==null,
