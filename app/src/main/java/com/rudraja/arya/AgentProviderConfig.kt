@@ -171,6 +171,7 @@ class OpenAiCompatibleGateway(
                     .put(JSONObject().put("role", "user").put("content",
                         "Project: ${request.projectId}\nTask: ${request.taskId}\nInstruction: ${request.instruction}\nContext: ${request.context}")))
                 .put("temperature", 0.2)
+                .put("max_tokens", request.maxCompletionTokens.coerceIn(1, 1200))
             connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
