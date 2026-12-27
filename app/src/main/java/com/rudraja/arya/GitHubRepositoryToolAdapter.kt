@@ -91,7 +91,7 @@ class GitHubRepositoryToolAdapter(
     private fun request(method: String, route: String, body: String?): GitHubApiResponse {
         val token = tokenSource.token()
         require(token.isNotBlank()) { "GitHub token is not configured in RUDRAJA settings." }
-        return transport.execute("https://api.github.com$route", method, mapOf(
+        return transport.execute(method, "https://api.github.com$route", mapOf(
             "Authorization" to "Bearer $token",
             "Accept" to "application/vnd.github+json",
             "X-GitHub-Api-Version" to "2022-11-28",
