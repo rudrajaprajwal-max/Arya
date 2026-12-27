@@ -10,7 +10,9 @@ import androidx.work.Data
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 
@@ -90,7 +92,7 @@ class AgentTaskWorker(context: Context, params: WorkerParameters) : CoroutineWor
                     instruction = "Decompose this work into 1 to 4 independently actionable child tasks. Assign each only to one of these immediate reports: ${allowed.joinToString()}. Return ONLY JSON with a tasks array; each item must have agentId, title and instruction. No markdown.",
                     context = task.notes
                 )
-                val plan = gateway.execute(profile, delegationRequest, emptyList())
+                val plan = withTimeout(65_000) { gateway.execute(profile, delegationRequest, emptyList()) }
                 store.recordUsage(taskId, task.agentId, gateway.providerId, config.modelId() ?: "unknown", plan.promptTokens, plan.completionTokens)
                 val items = AgentDelegationRules.parseAndValidate(task.agentId, plan.summary)
                 val childIds = store.createDelegatedTasks(taskId, items)
@@ -99,7 +101,7 @@ class AgentTaskWorker(context: Context, params: WorkerParameters) : CoroutineWor
                 childIds.forEach { AgentTaskWorker.enqueue(applicationContext, it) }
                 return@withContext Result.success(workDataOf("task_id" to taskId, "delegated_count" to childIds.size))
             }
-            val response = gateway.execute(profile, request, emptyList())
+            val response = withTimeout(65_000) { gateway.execute(profile, request, emptyList()) }
             store.recordUsage(taskId, task.agentId, gateway.providerId, config.modelId() ?: "unknown", response.promptTokens, response.completionTokens)
             store.setStatus(taskId, "Awaiting Review", "")
             store.addReport(taskId, task.agentId, response.summary, "Model: ${config.modelId()}; Provider: ${gateway.providerId}; Verification: pending Owner review")
@@ -107,11 +109,9 @@ class AgentTaskWorker(context: Context, params: WorkerParameters) : CoroutineWor
             store.parentsFor(taskId).forEach { AgentTaskWorker.enqueue(applicationContext, it) }
             Result.success(workDataOf("task_id" to taskId, "agent_id" to task.agentId))
         } catch (error: Exception) {
+            if (error is CancellationException && error !is kotlinx.coroutines.TimeoutCancellationException) throw error
             val message = error.message ?: error::class.java.simpleName
-            val transient = message.contains("HTTP 429", true) ||
-                Regex("HTTP 5[0-9]{2}").containsMatchIn(message) ||
-                message.contains("timeout", true) || message.contains("temporarily unavailable", true) ||
-                message.contains("connection reset", true)
+            val transient = isTransientAgentProviderFailure(message)
             if (transient && runAttemptCount < 5) {
                 store.setStatus(taskId, "Queued", "")
                 store.recordEvent(taskId, task.agentId, "RETRY_SCHEDULED", "Transient provider error; WorkManager retry $runAttemptCount: ${message.take(500)}")
@@ -217,3 +217,12 @@ private class AgentTaskRuntimeStore(context: Context) : SQLiteOpenHelper(context
         })
     }
 }
+
+
+internal fun isTransientAgentProviderFailure(message: String): Boolean =
+    message.contains("HTTP 429", true) ||
+        Regex("HTTP 5[0-9]{2}").containsMatchIn(message) ||
+        message.contains("timeout", true) ||
+        message.contains("timed out", true) ||
+        message.contains("temporarily unavailable", true) ||
+        message.contains("connection reset", true)
