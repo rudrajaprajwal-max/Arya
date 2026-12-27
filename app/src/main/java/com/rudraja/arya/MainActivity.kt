@@ -277,6 +277,7 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
         "Leads" -> LeadsWorkspace(db){refresh++}
         "Astrology" -> AstrologyBirthProfiles(db,{refresh++}){reportChartJson=it;tab="Reports"}
         "Reports" -> ReportExportPage(reportChartJson,db,{refresh++})
+        "Security Centre" -> OwnerSecurityCentre()
         "Journey Nexus" -> LifeJourneyDesk(db){refresh++}
         "Appointments" -> AppointmentPage(db){refresh++}
         "Session Studio" -> HealingMatrixPage(db){refresh++}
