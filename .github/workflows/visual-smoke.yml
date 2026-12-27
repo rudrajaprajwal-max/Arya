@@ -92,9 +92,16 @@ jobs:
             adb exec-out cat /sdcard/rudraja-pin-ready.xml > visual-output/pin-ready.xml
             python3 -c 'import xml.etree.ElementTree as E; r=E.parse("visual-output/pin-ready.xml").getroot(); b=next((n for n in r.iter("node") if n.attrib.get("text")=="Unlock RUDRAJA"),None); assert b is not None, "Unlock button disappeared"; a=[int(v) for v in b.attrib["bounds"].replace("][",",").replace("[","").replace("]","").split(",")]; print((a[0]+a[2])//2,(a[1]+a[3])//2)' > visual-output/unlock-target.txt
             read button_x button_y < visual-output/unlock-target.txt
-            adb shell input tap "$button_x" "$button_y"
+            # Use keyboard focus navigation as a second, coordinate-independent
+            # activation path for Compose semantics on the tablet emulator.
+            adb shell input keyevent 61
+            adb shell input keyevent 66
+            sleep 2
+            adb exec-out screencap -p > visual-output/rudraja-after-unlock-attempt.png
+            adb shell uiautomator dump /sdcard/rudraja-after-unlock.xml >/dev/null 2>&1 || true
+            adb exec-out cat /sdcard/rudraja-after-unlock.xml > visual-output/after-unlock.xml 2>/dev/null || true
             # Do not mistake the branded splash or PIN screen for the dashboard.
-            dashboard_ready=false; for attempt in $(seq 1 45); do adb shell uiautomator dump /sdcard/rudraja-window.xml >/dev/null 2>&1 || true; adb exec-out cat /sdcard/rudraja-window.xml > visual-output/window.xml 2>/dev/null || true; if [ -s visual-output/window.xml ] && grep -qiE 'COSMIC COMMAND CENTRE|CLIENTS|LEADS|SESSIONS|নমস্কার' visual-output/window.xml; then dashboard_ready=true; break; fi; sleep 2; done; if [ "$dashboard_ready" != "true" ]; then echo "Dashboard did not become visible after PIN unlock; preserving UI hierarchy."; cat visual-output/window.xml || true; exit 1; fi
+            dashboard_ready=false; for attempt in $(seq 1 45); do adb shell uiautomator dump /sdcard/rudraja-window.xml >/dev/null 2>&1 || true; adb exec-out cat /sdcard/rudraja-window.xml > visual-output/window.xml 2>/dev/null || true; if [ -s visual-output/window.xml ] && grep -qiE 'COSMIC COMMAND CENTRE|CLIENTS|LEADS|SESSIONS|নমস্কার' visual-output/window.xml; then dashboard_ready=true; break; fi; sleep 2; done; if [ "$dashboard_ready" != "true" ]; then echo "Dashboard did not become visible after PIN unlock; preserving UI hierarchy and app logs."; adb logcat -d -t 4000 > visual-output/logcat-after-unlock.txt || true; cat visual-output/window.xml || true; exit 1; fi
             adb exec-out screencap -p > visual-output/rudraja-dashboard.png
             test -s visual-output/rudraja-dashboard.png
             file visual-output/rudraja-dashboard.png | tee visual-output/dashboard-image-type.txt
