@@ -77,9 +77,51 @@ jobs:
             adb shell run-as com.rudraja.arya cp /data/local/tmp/arya_security.xml shared_prefs/arya_security.xml
             adb shell am force-stop com.rudraja.arya
             adb shell monkey -p com.rudraja.arya 1
-            # Do not mistake the branded splash screen for the actual dashboard.
-            # Wait for a dashboard-only accessibility label before capturing.
-            dashboard_ready=false; for attempt in $(seq 1 45); do adb shell uiautomator dump /sdcard/rudraja-window.xml >/dev/null 2>&1 || true; adb exec-out cat /sdcard/rudraja-window.xml > visual-output/window.xml 2>/dev/null || true; if [ -s visual-output/window.xml ] && grep -qiE 'COSMIC COMMAND CENTRE|CLIENTS|LEADS|SESSIONS|নমস্কার' visual-output/window.xml; then dashboard_ready=true; break; fi; sleep 2; done; if [ "$dashboard_ready" != "true" ]; then echo "Dashboard did not become visible after launch; preserving UI hierarchy for diagnosis."; cat visual-output/window.xml || true; exit 1; fi; adb exec-out screencap -p > visual-output/rudraja-dashboard.png; test -s visual-output/rudraja-dashboard.png; file visual-output/rudraja-dashboard.png | tee visual-output/dashboard-image-type.txt; grep -q 'PNG image data' visual-output/dashboard-image-type.txt
+            # Verify that the real app-entry PIN gate is visible before unlocking.
+            pin_ready=false
+            for attempt in $(seq 1 30); do
+              adb shell uiautomator dump /sdcard/rudraja-pin-window.xml >/dev/null 2>&1 || true
+              adb exec-out cat /sdcard/rudraja-pin-window.xml > visual-output/pin-window.xml 2>/dev/null || true
+              if [ -s visual-output/pin-window.xml ] && grep -q 'Enter 6-digit PIN' visual-output/pin-window.xml && grep -q 'Unlock RUDRAJA' visual-output/pin-window.xml; then pin_ready=true; break; fi
+              sleep 1
+            done
+            if [ "$pin_ready" != "true" ]; then echo "PIN gate was not shown; preserving UI hierarchy."; cat visual-output/pin-window.xml || true; exit 1; fi
+            adb exec-out screencap -p > visual-output/rudraja-pin-gate.png
+            test -s visual-output/rudraja-pin-gate.png
+            # Unlock only the disposable emulator with the documented test PIN 123456.
+            python3 - <<'PY'
+            import re
+            import xml.etree.ElementTree as ET
+            root = ET.parse("visual-output/pin-window.xml").getroot()
+            def center(node):
+                nums = [int(x) for x in re.findall(r'\\d+', node.attrib.get("bounds", ""))]
+                if len(nums) != 4: return None
+                x1,y1,x2,y2 = nums
+                return ((x1+x2)//2,(y1+y2)//2)
+            field = next((n for n in root.iter("node") if "Enter 6-digit PIN" in n.attrib.get("text","")), None)
+            button = next((n for n in root.iter("node") if n.attrib.get("text") == "Unlock RUDRAJA"), None)
+            if field is None or button is None or center(field) is None or center(button) is None:
+                raise SystemExit("Could not locate PIN field and unlock button in accessibility tree.")
+            with open("visual-output/pin-targets.txt","w") as f:
+                f.write("%d %d %d %d\\n" % (*center(field), *center(button)))
+            PY
+            read field_x field_y button_x button_y < visual-output/pin-targets.txt
+            adb shell input tap "$field_x" "$field_y"
+            adb shell input text 123456
+            adb shell input tap "$button_x" "$button_y"
+            # Do not mistake the branded splash or PIN screen for the dashboard.
+            dashboard_ready=false
+            for attempt in $(seq 1 45); do
+              adb shell uiautomator dump /sdcard/rudraja-window.xml >/dev/null 2>&1 || true
+              adb exec-out cat /sdcard/rudraja-window.xml > visual-output/window.xml 2>/dev/null || true
+              if [ -s visual-output/window.xml ] && grep -qiE 'COSMIC COMMAND CENTRE|CLIENTS|LEADS|SESSIONS|নমস্কার' visual-output/window.xml; then dashboard_ready=true; break; fi
+              sleep 2
+            done
+            if [ "$dashboard_ready" != "true" ]; then echo "Dashboard did not become visible after PIN unlock; preserving UI hierarchy."; cat visual-output/window.xml || true; exit 1; fi
+            adb exec-out screencap -p > visual-output/rudraja-dashboard.png
+            test -s visual-output/rudraja-dashboard.png
+            file visual-output/rudraja-dashboard.png | tee visual-output/dashboard-image-type.txt
+            grep -q 'PNG image data' visual-output/dashboard-image-type.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
