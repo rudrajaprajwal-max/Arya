@@ -80,7 +80,7 @@ private val workforceAgents: List<WorkforceAgent> by lazy {
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
-private data class WorkforceTaskRow(val id:Long,val title:String,val agentId:String,val status:String,val notes:String)
+internal data class WorkforceTaskRow(val id:Long,val title:String,val agentId:String,val status:String,val notes:String)
 internal class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHelper(context,"rudraja_workforce.db",null,1){
  override fun onCreate(db:SQLiteDatabase){db.execSQL("CREATE TABLE tasks(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,agent_id TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'Queued',notes TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)");db.execSQL("CREATE TABLE reports(id INTEGER PRIMARY KEY AUTOINCREMENT,task_id INTEGER NOT NULL,agent_id TEXT NOT NULL,summary TEXT NOT NULL,evidence TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(task_id) REFERENCES tasks(id))")}
  override fun onUpgrade(db:SQLiteDatabase,oldVersion:Int,newVersion:Int){}
