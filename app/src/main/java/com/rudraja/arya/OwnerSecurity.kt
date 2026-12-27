@@ -5,7 +5,7 @@ import android.os.Build
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.json.JSONArray
 import org.json.JSONObject
@@ -23,7 +23,7 @@ import kotlin.coroutines.resume
  * Owner proof exists only in memory and is issued only after BIOMETRIC_STRONG succeeds.
  * There is deliberately no device-credential, password, or application-PIN fallback.
  */
-class OwnerBiometricGate(private val activity: ComponentActivity) {
+class OwnerBiometricGate(private val activity: FragmentActivity) {
     fun availability(): OwnerBiometricAvailability {
         val manager = BiometricManager.from(activity)
         val result = manager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)
