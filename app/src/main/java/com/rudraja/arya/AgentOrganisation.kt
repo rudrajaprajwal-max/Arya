@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
-private data class WorkforceAgent(
+internal data class WorkforceAgent(
     val id: String, val name: String, val title: String, val tier: String,
     val department: String, val reportsTo: String, val responsibility: String,
     val capabilities: List<String>, val status: String = "Role defined · Runtime pending"
@@ -35,7 +35,7 @@ private val workforceDepartments = listOf(
     "GitHub Management", "Documentation", "Performance Engineering", "Product Management"
 )
 
-private val workforceAgents: List<WorkforceAgent> by lazy {
+internal val workforceAgents: List<WorkforceAgent> by lazy {
     val managers = (1..5).map { i ->
         WorkforceAgent("MGR-%02d".format(i), "Executive Manager %02d".format(i), "Executive Manager", "Manager", "Executive Office", "Arya · Chief AI Coordinator",
             "চারটি Department-এর পরিকল্পনা, অগ্রগতি ও ঝুঁকি সমন্বয়।",
@@ -69,6 +69,29 @@ private val workforceAgents: List<WorkforceAgent> by lazy {
             })
     }
     managers + heads + leads + specialists
+}
+
+/** Returns the registered role definition; a profile is not proof of a live agent instance. */
+internal fun registeredRuntimeProfile(agentId: String, modelId: String?): AgentRuntimeProfile? {
+    val role = workforceAgents.firstOrNull { it.id == agentId } ?: return null
+    val capabilities = role.capabilities.joinToString(", ")
+    return AgentRuntimeProfile(
+        agentId = role.id,
+        roleName = role.title,
+        department = role.department,
+        systemInstructions = listOf(
+            "You are " + role.name + ", a " + role.title + " in the RUDRAJA " + role.department + " department.",
+            "Reporting line: " + role.reportsTo,
+            "Core responsibility: " + role.responsibility,
+            "Registered capabilities: " + capabilities + ".",
+            "Work only within this role and the assigned task. Do not claim to run tools, edit repositories, build APKs, operate emulators, or verify external systems unless an enabled adapter returns evidence.",
+            "Separate completed work, assumptions, blockers, and tests. Escalate work outside your authority."
+        ).joinToString("\\n"),
+        toolGrants = emptyList(),
+        providerId = "openai-compatible",
+        modelId = modelId,
+        state = if (modelId.isNullOrBlank()) AgentRuntimeState.NOT_CONFIGURED else AgentRuntimeState.READY
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
