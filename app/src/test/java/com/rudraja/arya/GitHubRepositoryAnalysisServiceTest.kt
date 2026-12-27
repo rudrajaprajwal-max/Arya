@@ -83,7 +83,7 @@ class GitHubRepositoryAnalysisServiceTest {
     }
 
     @Test(expected = IllegalArgumentException::class)
-    fun refusesToRunWithUnreadyAgentProfile() = runBlocking {
+    fun refusesToRunWithUnreadyAgentProfile(): Unit = runBlocking {
         val transport = FakeTransport(GitHubApiResponse(200, "{}"))
         val service = GitHubRepositoryAnalysisService(
             GitHubRepositoryToolAdapter(GitHubTokenSource { "test-token" }, transport),
