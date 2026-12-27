@@ -86,7 +86,26 @@ private class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHelp
  override fun onUpgrade(db:SQLiteDatabase,oldVersion:Int,newVersion:Int){}
  override fun onOpen(db:SQLiteDatabase){super.onOpen(db);db.execSQL("CREATE TABLE IF NOT EXISTS task_events(id INTEGER PRIMARY KEY AUTOINCREMENT,task_id INTEGER NOT NULL,agent_id TEXT NOT NULL,event_type TEXT NOT NULL,details TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(task_id) REFERENCES tasks(id))");db.execSQL("CREATE TABLE IF NOT EXISTS task_links(parent_task_id INTEGER NOT NULL,child_task_id INTEGER NOT NULL UNIQUE,created_at TEXT DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(parent_task_id,child_task_id))");db.execSQL("CREATE TABLE IF NOT EXISTS model_usage(id INTEGER PRIMARY KEY AUTOINCREMENT,task_id INTEGER NOT NULL,agent_id TEXT NOT NULL,provider_id TEXT NOT NULL,model_id TEXT NOT NULL,prompt_tokens INTEGER,completion_tokens INTEGER,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")}
  fun addTask(title:String,agent:String,notes:String):Long{ return writableDatabase.insertOrThrow("tasks",null,ContentValues().apply{put("title",title);put("agent_id",agent);put("notes",notes)}) }
- fun updateTask(id:Long,status:String){val agent=readableDatabase.rawQuery("SELECT agent_id FROM tasks WHERE id=?",arrayOf(id.toString())).use{if(it.moveToFirst())it.getString(0) else "OWNER"};writableDatabase.update("tasks",ContentValues().apply{put("status",status)},"id=?",arrayOf(id.toString()));writableDatabase.insertOrThrow("task_events",null,ContentValues().apply{put("task_id",id);put("agent_id","OWNER");put("event_type","OWNER_STATUS_CHANGE");put("details","Owner changed task $agent to $status")})}
+ fun retryBlockedTask(id:Long):Boolean {
+  val db=writableDatabase
+  val changed=db.update("tasks",ContentValues().apply{put("status","Queued")},"id=? AND status='Blocked'",arrayOf(id.toString()))
+  if(changed>0) db.insertOrThrow("task_events",null,ContentValues().apply{
+   put("task_id",id);put("agent_id","OWNER");put("event_type","OWNER_RETRY_APPROVED");put("details","Owner explicitly retried a blocked task.")
+  })
+  return changed==1
+ }
+ fun acceptReviewedTask(id:Long):Boolean {
+  val db=writableDatabase
+  val changed=db.update("tasks",ContentValues().apply{put("status","Completed")},"id=? AND status='Awaiting Review'",arrayOf(id.toString()))
+  if(changed>0) db.insertOrThrow("task_events",null,ContentValues().apply{
+   put("task_id",id);put("agent_id","OWNER");put("event_type","OWNER_ACCEPTED_VERIFIED_RESULT");put("details","Owner accepted the model result after review.")
+  })
+  return changed==1
+ }
+ fun latestReport(id:Long):Pair<String,String>? =
+  readableDatabase.rawQuery("SELECT summary,COALESCE(evidence,'') FROM reports WHERE task_id=? ORDER BY id DESC LIMIT 1",arrayOf(id.toString())).use {
+   if(it.moveToFirst()) it.getString(0) to it.getString(1) else null
+  }
  fun tasks():List<WorkforceTaskRow>{val out=mutableListOf<WorkforceTaskRow>();readableDatabase.rawQuery("SELECT id,title,agent_id,status,COALESCE(notes,'') FROM tasks ORDER BY id DESC",null).use{while(it.moveToNext())out.add(WorkforceTaskRow(it.getLong(0),it.getString(1),it.getString(2),it.getString(3),it.getString(4)))};return out}
  fun addReport(taskId:Long,agent:String,summary:String,evidence:String){writableDatabase.insertOrThrow("reports",null,ContentValues().apply{put("task_id",taskId);put("agent_id",agent);put("summary",summary);put("evidence",evidence)})}
 }
@@ -97,7 +116,7 @@ private class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHelp
  var refresh by remember{mutableIntStateOf(0)}
  var title by remember{mutableStateOf("")};var instruction by remember{mutableStateOf("")}
  var selectedAgent by remember{mutableStateOf("MGR-01")};var reportTask by remember{mutableStateOf<WorkforceTaskRow?>(null)}
- var summary by remember{mutableStateOf("")};var evidence by remember{mutableStateOf("")}
+ var reportContent by remember{mutableStateOf<Pair<String,String>?>(null)}
  var workflowRuns by remember{mutableStateOf<List<GitHubWorkflowRun>>(emptyList())}
  var workflowMessage by remember{mutableStateOf("GitHub Actions status not loaded.")}
  var workflowLoading by remember{mutableStateOf(false)}
@@ -140,10 +159,39 @@ private class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHelp
     Text("#"+task.id+" · "+task.title,color=Color.White,fontWeight=FontWeight.Bold)
     Text(task.agentId+" · "+task.status,color=Color(0xFFFFC86B),fontSize=11.sp)
     if(task.notes.isNotBlank())Text(task.notes,color=Color(0xFFB9CBE0),fontSize=11.sp)
-    Row{listOf("Queued","In Progress","Delegated","Awaiting Review","Blocked","Completed").forEach{status->TextButton(onClick={store.updateTask(task.id,status);refresh++}){Text(status,fontSize=9.sp)}};TextButton(onClick={reportTask=task}){Text("REPORT",fontSize=9.sp,color=Color(0xFF55D6D0))}}
+    Row(horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically){
+     if(task.status=="Blocked") OutlinedButton(onClick={
+      if(store.retryBlockedTask(task.id)){AgentTaskWorker.enqueue(context,task.id);refresh++}
+     }){Text("RETRY TASK")}
+     if(task.status=="Awaiting Review" || task.status=="Completed" || task.status=="Blocked")
+      TextButton(onClick={reportContent=store.latestReport(task.id);reportTask=task}){Text("VIEW REPORT",fontSize=10.sp,color=Color(0xFF55D6D0))}
+    }
    }
   }}
-  reportTask?.let{task->AlertDialog(onDismissRequest={reportTask=null},title={Text("Agent report · #"+task.id)},text={Column{OutlinedTextField(summary,{summary=it},label={Text("Summary")});OutlinedTextField(evidence,{evidence=it},label={Text("Evidence / commit / test")})}},confirmButton={TextButton(onClick={if(summary.isNotBlank()){store.addReport(task.id,task.agentId,summary,evidence);summary="";evidence="";reportTask=null;refresh++}}){Text("SAVE REPORT")}},dismissButton={TextButton(onClick={reportTask=null}){Text("CANCEL")}})}
+  reportTask?.let{task->
+   val content=reportContent
+   AlertDialog(onDismissRequest={reportTask=null},
+    title={Text("Agent report · #"+task.id)},
+    text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+     Text("Task status: "+task.status,color=Color(0xFF55D6D0),fontWeight=FontWeight.Bold)
+     if(content==null) Text("No model report has been recorded for this task.",color=Color(0xFFFFC86B))
+     else {
+      Text("RESULT",color=Color(0xFF55D6D0),fontWeight=FontWeight.Bold)
+      Text(content.first,color=Color.White)
+      Text("EVIDENCE / VERIFICATION",color=Color(0xFF55D6D0),fontWeight=FontWeight.Bold)
+      Text(content.second.ifBlank{"Independent verification is pending."},color=Color.White)
+     }
+    }},
+    confirmButton={
+     if(task.status=="Awaiting Review" && content!=null) TextButton(onClick={
+      if(store.acceptReviewedTask(task.id)) refresh++
+      reportTask=null
+     }){Text("ACCEPT AFTER REVIEW")}
+     else TextButton(onClick={reportTask=null}){Text("CLOSE")}
+    },
+    dismissButton={TextButton(onClick={reportTask=null}){Text("CANCEL")}}
+   )
+  }
  }
 }
 
