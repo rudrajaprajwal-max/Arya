@@ -12,6 +12,8 @@ import androidx.work.WorkManager
 import androidx.work.workDataOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import java.util.concurrent.TimeUnit
 
 /**
@@ -81,7 +83,7 @@ class AgentTaskWorker(context: Context, params: WorkerParameters) : CoroutineWor
                     instruction = "Decompose this work into 1 to 4 independently actionable child tasks. Assign each only to one of these immediate reports: ${allowed.joinToString()}. Return ONLY JSON with a tasks array; each item must have agentId, title and instruction. No markdown.",
                     context = task.notes
                 )
-                val plan = gateway.execute(profile, delegationRequest, emptyList())
+                val plan = modelExecutionPermits.withPermit { gateway.execute(profile, delegationRequest, emptyList()) }
                 store.recordUsage(taskId, task.agentId, gateway.providerId, config.modelId() ?: "unknown", plan.promptTokens, plan.completionTokens)
                 val items = AgentDelegationRules.parseAndValidate(task.agentId, plan.summary)
                 val childIds = store.createDelegatedTasks(taskId, items)
@@ -90,7 +92,7 @@ class AgentTaskWorker(context: Context, params: WorkerParameters) : CoroutineWor
                 childIds.forEach { AgentTaskWorker.enqueue(applicationContext, it) }
                 return@withContext Result.success(workDataOf("task_id" to taskId, "delegated_count" to childIds.size))
             }
-            val response = gateway.execute(profile, request, emptyList())
+            val response = modelExecutionPermits.withPermit { gateway.execute(profile, request, emptyList()) }
             store.recordUsage(taskId, task.agentId, gateway.providerId, config.modelId() ?: "unknown", response.promptTokens, response.completionTokens)
             store.setStatus(taskId, "Awaiting Review", "")
             store.addReport(taskId, task.agentId, response.summary, "Model: ${config.modelId()}; Provider: ${gateway.providerId}; Verification: pending Owner review")
@@ -119,6 +121,9 @@ class AgentTaskWorker(context: Context, params: WorkerParameters) : CoroutineWor
 
     companion object {
         const val KEY_TASK_ID = "workforce_task_id"
+        // Process-wide cap shared by all WorkManager workers in this app process.
+        // This bounds simultaneous provider requests; it is not a cross-device quota.
+        private val modelExecutionPermits = Semaphore(2)
         fun enqueue(context: Context, taskId: Long) {
             AgentTaskRuntimeStore(context).recordEvent(taskId, "SYSTEM", "QUEUED", "Task submitted to Android WorkManager.")
             val request = OneTimeWorkRequestBuilder<AgentTaskWorker>()
