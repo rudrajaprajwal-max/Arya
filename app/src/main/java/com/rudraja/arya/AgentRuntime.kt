@@ -67,6 +67,10 @@ interface AgentModelGateway {
 data class AgentModelResponse(val summary: String, val evidence: List<AgentExecutionEvidence> = emptyList(), val promptTokens: Int? = null, val completionTokens: Int? = null)
 interface AgentProfileRepository { suspend fun find(agentId: String): AgentRuntimeProfile? }
 interface AgentTaskDependencyChecker { suspend fun areDependenciesComplete(taskIds: List<String>): Boolean }
+interface AgentOwnerApprovalRepository {
+    /** Atomically consumes one unexpired Owner approval for this exact task, agent, tool and action set. */
+    suspend fun consumeApproval(taskId: String, agentId: String, grant: AgentToolGrant): Boolean
+}
 interface AgentExecutionAudit {
     suspend fun recordStarted(request: AgentExecutionRequest, providerId: String, modelId: String)
     suspend fun recordFinished(result: AgentExecutionResult)
@@ -80,7 +84,8 @@ class BoundedAgentOrchestrator(
     private val audit: AgentExecutionAudit,
     maxParallelAgents: Int,
     private val clock: () -> Long = System::currentTimeMillis,
-    private val coroutineContext: CoroutineContext = EmptyCoroutineContext
+    private val coroutineContext: CoroutineContext = EmptyCoroutineContext,
+    private val ownerApprovals: AgentOwnerApprovalRepository? = null
 ) {
     private val permits = Semaphore(maxParallelAgents.coerceAtLeast(1))
 
@@ -113,9 +118,12 @@ class BoundedAgentOrchestrator(
                 // There is deliberately no implicit approval. Until an owner approval
                 // record is wired into the runtime, protected grants fail closed.
                 val approvalRequired = grants.filter { it.requiresOwnerApproval }
-                if (approvalRequired.isNotEmpty()) return@withPermit failure(request, started,
-                    "OWNER_APPROVAL_REQUIRED",
-                    "Owner approval is required before these tools can be used: ${approvalRequired.map { it.toolId }.sorted().joinToString()}")
+                for (grant in approvalRequired) {
+                    val approved = ownerApprovals?.consumeApproval(request.taskId, profile.agentId, grant) == true
+                    if (!approved) return@withPermit failure(request, started,
+                        "OWNER_APPROVAL_REQUIRED",
+                        "A current, unused Owner approval is required for ${grant.toolId} and its exact action set.")
+                }
                 try {
                     audit.recordStarted(request, gateway.providerId, profile.modelId)
                     val response = gateway.execute(profile, request, grants)
