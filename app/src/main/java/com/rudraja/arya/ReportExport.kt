@@ -483,6 +483,8 @@ private fun exportTextPdf(
         maxPageHeight = bodyHeightPerPage
     )
     val pageCount = pageRanges.size
+    // Keep the logo boundary outside the drawing try block for later cover layout.
+    var coverLogoBottom = 0f
 
     try {
         // Premium white-and-gold cover using the packaged original RUDRAJA artwork unchanged.
@@ -502,12 +504,12 @@ private fun exportTextPdf(
         val logoHeight = logoWidth * originalLogo.height / originalLogo.width.toFloat()
         val logoLeft = (pageWidth - logoWidth) / 2f
         val logoTop = 88f
-        val logoBottom = logoTop + logoHeight
+        coverLogoBottom = logoTop + logoHeight
         try {
             coverCanvas.drawBitmap(
                 originalLogo,
                 null,
-                RectF(logoLeft, logoTop, logoLeft + logoWidth, logoBottom),
+                RectF(logoLeft, logoTop, logoLeft + logoWidth, coverLogoBottom),
                 Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
             )
         } finally {
@@ -515,8 +517,8 @@ private fun exportTextPdf(
         }
         // Keep the divider and title below the full logo bounds. The previous
         // fixed y=255 divider/title positions crossed the portrait artwork.
-        val coverTitleTop = logoBottom + 48f
-        coverCanvas.drawLine(margin, logoBottom + 22f, pageWidth - margin, logoBottom + 22f, gold)
+        val coverTitleTop = coverLogoBottom + 48f
+        coverCanvas.drawLine(margin, coverLogoBottom + 22f, pageWidth - margin, coverLogoBottom + 22f, gold)
         val coverTitle = StaticLayout.Builder.obtain(title, 0, title.length, coverTitlePaint, contentWidth)
             .setAlignment(Layout.Alignment.ALIGN_CENTER)
             .setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_LTR)
