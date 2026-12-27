@@ -250,9 +250,7 @@ internal class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHel
        if(store.retryBlockedTask(task.id)){AgentTaskWorker.enqueue(context,task.id);refresh++}
       }){Text("RETRY TASK")}
       val buildDepartment = workforceAgents.firstOrNull { it.id == task.agentId }?.department
-      val buildEligible = (buildDepartment != null && buildDepartment in
-       setOf("Android Development","QA Automation","Emulator Testing","DevOps & CI/CD","GitHub Management")) ||
-       task.agentId in setOf("android-developer", "qa-engineer")
+      val buildEligible = task.agentId in setOf("android-developer", "qa-engineer")
       val isCoreAgent = RudrajaAgentOrganization.roles.any { it.agentId == task.agentId }
       val repositoryEligible = buildEligible || isCoreAgent
       if(repositoryEligible && task.status!="Completed") OutlinedButton(
