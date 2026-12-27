@@ -202,8 +202,6 @@ internal class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHel
       if(task.status=="Awaiting Review" || task.status=="Completed" || task.status=="Blocked")
        TextButton(onClick={reportContent=store.latestReport(task.id);reportTask=task}){Text("VIEW REPORT",fontSize=10.sp,color=Color(0xFF55D6D0))}
      }
-     if(task.status=="Awaiting Review" || task.status=="Completed" || task.status=="Blocked")
-      TextButton(onClick={reportContent=store.latestReport(task.id);reportTask=task}){Text("VIEW REPORT",fontSize=10.sp,color=Color(0xFF55D6D0))}
     }
    }
   }}
