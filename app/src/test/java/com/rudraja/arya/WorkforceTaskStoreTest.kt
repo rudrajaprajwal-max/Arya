@@ -2,7 +2,7 @@ package com.rudraja.arya
 
 import android.content.ContentValues
 import android.content.Context
-import androidx.test.core.app.ApplicationProvider
+import org.robolectric.RuntimeEnvironment
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -15,7 +15,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class WorkforceTaskStoreTest {
     private fun newStore(): WorkforceTaskStore {
-        val context = ApplicationProvider.getApplicationContext<Context>()
+        val context = RuntimeEnvironment.getApplication()
         context.deleteDatabase("rudraja_workforce.db")
         return WorkforceTaskStore(context)
     }
