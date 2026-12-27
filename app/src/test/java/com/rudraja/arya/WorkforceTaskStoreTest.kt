@@ -61,4 +61,16 @@ class WorkforceTaskStoreTest {
             .use { cursor -> cursor.moveToFirst(); cursor.getInt(0) }
         assertEquals(1, auditCount)
     }
+    @Test fun ownerApprovedBuildDispatchIsPersistedInTaskAudit() {
+        val store = newStore()
+        val taskId = store.addTask("Android build", "SP-002", "Build after review")
+        store.recordEvent(taskId, "OWNER", "OWNER_APPROVED_BUILD_DISPATCH", "GitHub accepted workflow dispatch")
+        val event = store.readableDatabase.rawQuery(
+            "SELECT agent_id, details FROM task_events WHERE task_id=? AND event_type='OWNER_APPROVED_BUILD_DISPATCH'",
+            arrayOf(taskId.toString())
+        ).use { cursor -> cursor.moveToFirst(); cursor.getString(0) to cursor.getString(1) }
+        assertEquals("OWNER", event.first)
+        assertEquals("GitHub accepted workflow dispatch", event.second)
+    }
+
 }
