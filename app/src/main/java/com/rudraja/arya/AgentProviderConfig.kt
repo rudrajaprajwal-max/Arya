@@ -108,6 +108,41 @@ class OpenAiCompatibleGateway(
     private val connectTimeoutMillis: Int = 15_000,
     private val readTimeoutMillis: Int = 60_000
 ) : AgentModelGateway {
+    /** Checks credential acceptance independently of the selected chat model. */
+    suspend fun verifyAuthentication(): String = withContext(Dispatchers.IO) {
+        check(config.isConfigured()) { "AI provider is not configured in RUDRAJA settings." }
+        val base = requireNotNull(config.baseUrl()).trimEnd('/')
+        val endpoint = if (base.endsWith("/v1")) "$base/models" else "$base/v1/models"
+        val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = connectTimeoutMillis
+            readTimeout = readTimeoutMillis
+            setRequestProperty("Authorization", "Bearer ${config.apiKey()}")
+            setRequestProperty("Accept", "application/json")
+        }
+        try {
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val responseText = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            when (status) {
+                401 -> error("Authentication rejected (HTTP 401). The provider did not accept the saved credential. Check that it is an active API key for this provider; the key was not logged or transmitted anywhere except the HTTPS request.")
+                403 -> error("Authentication reached the provider, but access is forbidden (HTTP 403). Check project or organisation permissions.")
+                in 200..299 -> {
+                    val data = JSONObject(responseText).optJSONArray("data")
+                    val ids = (0 until (data?.length() ?: 0)).mapNotNull { index ->
+                        data?.optJSONObject(index)?.optString("id")?.takeIf { it.isNotBlank() }
+                    }
+                    if (ids.isEmpty()) "Authentication accepted; provider returned no model catalogue."
+                    else if (config.modelId() in ids) "Authentication accepted; configured model is listed by the provider."
+                    else "Authentication accepted; configured model is not present in the provider's model catalogue. Verify model access and model ID."
+                }
+                else -> error("Provider authentication preflight returned HTTP $status: ${responseText.take(600)}")
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     override suspend fun execute(
         profile: AgentRuntimeProfile,
         request: AgentExecutionRequest,
