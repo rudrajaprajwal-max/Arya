@@ -86,7 +86,7 @@ class SqliteOwnerApprovalRepository(context: Context) : SQLiteOpenHelper(
     }
 
     @Synchronized
-    fun approve(approvalId: Long, ownerId: String = "OWNER", nowEpochMillis: Long = System.currentTimeMillis()): Boolean {
+    fun approve(approvalId: Long, ownerId: String, nowEpochMillis: Long = System.currentTimeMillis()): Boolean {
         require(ownerId.isNotBlank())
         val changed = writableDatabase.update("owner_approvals", ContentValues().apply {
             put("status", "APPROVED")
@@ -97,11 +97,11 @@ class SqliteOwnerApprovalRepository(context: Context) : SQLiteOpenHelper(
     }
 
     @Synchronized
-    fun reject(approvalId: Long, note: String = "", nowEpochMillis: Long = System.currentTimeMillis()): Boolean {
+    fun reject(approvalId: Long, ownerId: String, note: String = "", nowEpochMillis: Long = System.currentTimeMillis()): Boolean {
         val changed = writableDatabase.update("owner_approvals", ContentValues().apply {
             put("status", "REJECTED")
             put("decision_note", note.take(500))
-            put("approved_by", "OWNER")
+            put("approved_by", ownerId)
             put("approved_at", nowEpochMillis)
         }, "id=? AND status='PENDING' AND expires_at>?", arrayOf(approvalId.toString(), nowEpochMillis.toString()))
         return changed == 1
@@ -123,6 +123,7 @@ class SqliteOwnerApprovalRepository(context: Context) : SQLiteOpenHelper(
             ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else null }
             if (id == null) {
                 db.execSQL("UPDATE owner_approvals SET status='EXPIRED' WHERE status IN ('PENDING','APPROVED') AND expires_at<=?", arrayOf(now))
+                db.setTransactionSuccessful()
                 return false
             }
             val changed = db.update("owner_approvals", ContentValues().apply {
