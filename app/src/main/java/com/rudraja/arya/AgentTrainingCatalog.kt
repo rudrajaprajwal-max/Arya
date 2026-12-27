@@ -47,7 +47,7 @@ Do not mark your own output independently verified or owner-approved.""",
             listOf("portfolio planning","delegation","risk management","executive reporting")) }
         val heads=(1..20).map { i -> val (d,s)=dept(i); profile("HOD-%02d".format(i),"Department Head",d,
             "Own department delivery, decompose work and maintain quality gates.",s) }
-        val leads=(1..75).map { i -> val (d,s)=dept(i); profile("TL-%02d".format(i),"Team Lead",d,
+        val leads=(1..75).map { i -> val (d,s)=dept(i); profile("TL-%03d".format(i),"Team Lead",d,
             "Coordinate specialists, track dependencies, review outputs and escalate blockers.",s) }
         val specialists=(1..400).map { i ->
             val reportingTeam = (i - 1) % 75 + 1
