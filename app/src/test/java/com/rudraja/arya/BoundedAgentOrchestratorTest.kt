@@ -75,6 +75,18 @@ class BoundedAgentOrchestratorTest {
         assertEquals("TOOL_ACCESS_DENIED", result.errorCode)
     }
 
+    @Test fun ownerApprovalRequiredToolFailsClosedBeforeModelCall() = runBlocking {
+        val audit = Audit()
+        val gateway = Gateway()
+        val protectedGrant = AgentToolGrant("github.write", setOf("create-pull-request"), requiresOwnerApproval = true)
+        val result = BoundedAgentOrchestrator(Profiles(profile(grants = listOf(protectedGrant))),
+            mapOf(gateway.providerId to gateway), Dependencies(), audit, 1)
+            .execute(request(tools = setOf("github.write")))
+        assertEquals(AgentTaskState.BLOCKED, result.state)
+        assertEquals("OWNER_APPROVAL_REQUIRED", result.errorCode)
+        assertTrue(audit.started.isEmpty())
+    }
+
     @Test fun incompleteDependenciesBlockExecution() = runBlocking {
         val audit = Audit()
         val gateway = Gateway()
