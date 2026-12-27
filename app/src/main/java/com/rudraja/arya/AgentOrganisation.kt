@@ -88,6 +88,28 @@ internal class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHel
  override fun onUpgrade(db:SQLiteDatabase,oldVersion:Int,newVersion:Int){}
  override fun onOpen(db:SQLiteDatabase){super.onOpen(db);db.execSQL("CREATE TABLE IF NOT EXISTS task_events(id INTEGER PRIMARY KEY AUTOINCREMENT,task_id INTEGER NOT NULL,agent_id TEXT NOT NULL,event_type TEXT NOT NULL,details TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(task_id) REFERENCES tasks(id))");db.execSQL("CREATE TABLE IF NOT EXISTS task_links(parent_task_id INTEGER NOT NULL,child_task_id INTEGER NOT NULL UNIQUE,created_at TEXT DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(parent_task_id,child_task_id))");db.execSQL("CREATE TABLE IF NOT EXISTS model_usage(id INTEGER PRIMARY KEY AUTOINCREMENT,task_id INTEGER NOT NULL,agent_id TEXT NOT NULL,provider_id TEXT NOT NULL,model_id TEXT NOT NULL,prompt_tokens INTEGER,completion_tokens INTEGER,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")}
  fun addTask(title:String,agent:String,notes:String):Long{ return writableDatabase.insertOrThrow("tasks",null,ContentValues().apply{put("title",title);put("agent_id",agent);put("notes",notes)}) }
+ fun addCoreTeamTasks(title:String,instruction:String):List<Pair<Long,String>> {
+  val created=mutableListOf<Pair<Long,String>>()
+  val db=writableDatabase
+  db.beginTransaction()
+  try {
+   RudrajaAgentOrganization.roles.forEach { role ->
+    val taskId=db.insertOrThrow("tasks",null,ContentValues().apply {
+     put("title","[$title] ${role.displayName}")
+     put("agent_id",role.agentId)
+     put("status","Queued")
+     put("notes","CORE TEAM ASSIGNMENT\nMission: ${role.mission}\nOwner instruction: $instruction\nRequired response: concrete work breakdown, exact files/components to change, verification steps, evidence required, blockers. Do not claim code changes or tests unless actually performed.")
+    })
+    db.insertOrThrow("task_events",null,ContentValues().apply {
+     put("task_id",taskId);put("agent_id","OWNER");put("event_type","OWNER_ASSIGNED_CORE_TEAM")
+     put("details","Owner assigned this work to the eight-agent RUDRAJA core team; provider execution and tool permissions are checked at runtime.")
+    })
+    created.add(taskId to role.agentId)
+   }
+   db.setTransactionSuccessful()
+  } finally { db.endTransaction() }
+  return created
+ }
  fun retryBlockedTask(id:Long):Boolean {
   val db=writableDatabase
   db.beginTransaction()
@@ -162,6 +184,20 @@ internal class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHel
    }
   }
   Button(onClick={if(title.isNotBlank()){val taskId=store.addTask(title.trim(),selectedAgent,instruction.trim());AgentTaskWorker.enqueue(context,taskId);title="";instruction="";refresh++}},enabled=title.isNotBlank(),modifier=Modifier.fillMaxWidth()){Text("CREATE & QUEUE AI TASK")}
+  var coreTeamBusy by remember{mutableStateOf(false)}
+  OutlinedButton(
+   enabled=!coreTeamBusy && title.isNotBlank() && instruction.isNotBlank(),
+   onClick={
+    coreTeamBusy=true
+    val batchTitle=title.trim()
+    val batchInstruction=instruction.trim()
+    val assignments=store.addCoreTeamTasks(batchTitle,batchInstruction)
+    assignments.forEach { (taskId,_) -> AgentTaskWorker.enqueue(context,taskId) }
+    title="";instruction="";refresh++;coreTeamBusy=false
+   },
+   modifier=Modifier.fillMaxWidth()
+  ){Text(if(coreTeamBusy) "ASSIGNING CORE TEAM…" else "ASSIGN TO ALL 8 CORE AGENTS")}
+  Text("Eight separate durable tasks are created and queued. Real execution requires the encrypted AI provider credential; repository/build/device actions remain separately permission-gated.",color=Color(0xFFFFC86B),fontSize=10.sp)
   OutlinedButton(enabled=!workflowLoading,onClick={
    workflowLoading=true;workflowMessage="Loading public GitHub Actions status…"
    scope.launch {
