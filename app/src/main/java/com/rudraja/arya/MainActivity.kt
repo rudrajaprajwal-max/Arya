@@ -1113,7 +1113,7 @@ private fun PinGate(content: @Composable () -> Unit) {
         surface = Color(0xFF17243A)
     )) {
         Column(
-            Modifier.fillMaxSize().padding(24.dp),
+            Modifier.fillMaxSize().background(Color(0xFF0C1423)).padding(24.dp),
             verticalArrangement = Arrangement.Center
         ) {
             Text("RUDRAJA AI", color = Color(0xFFE5C98E), fontSize = 30.sp, fontWeight = FontWeight.Bold)
