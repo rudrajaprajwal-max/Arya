@@ -56,11 +56,15 @@ class AgentTaskWorker(context: Context, params: WorkerParameters) : CoroutineWor
         store.setStatus(taskId, "In Progress", "")
         store.recordEvent(taskId, task.agentId, "STARTED", "Model execution started.")
         val config = AgentProviderConfig(applicationContext)
+        val coreRole = RudrajaAgentOrganization.roles.firstOrNull { it.agentId == task.agentId }
         val profile = AgentRuntimeProfile(
             agentId = task.agentId,
-            roleName = task.agentId,
-            department = "Assigned workforce role",
-            systemInstructions = "You are a specialist member of the RUDRAJA software development organisation. Follow the task precisely. Do not claim tool actions you cannot perform. Return a concise result and explicit blockers.",
+            roleName = coreRole?.displayName ?: task.agentId,
+            department = coreRole?.department ?: "Assigned workforce role",
+            systemInstructions = coreRole?.systemInstructions
+                ?: "You are a specialist member of the RUDRAJA software development organisation. Follow the task precisely. Do not claim tool actions you cannot perform. Return a concise result and explicit blockers.",
+            // Tool grants are intentionally empty: the current worker supports model inference only.
+            // Repository, build, device and external-service tools require real adapters and approval gates.
             toolGrants = emptyList(),
             providerId = "openai-compatible",
             modelId = config.modelId(),
