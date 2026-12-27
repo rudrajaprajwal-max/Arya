@@ -32,6 +32,12 @@ on:
       - 'birth-chart-engine.test.mjs'
       - 'server.mjs'
       - 'package.json'
+      - 'numerology-engine.mjs'
+      - 'numerology-engine.test.mjs'
+      - 'numerology-extended-engine.mjs'
+      - 'numerology-extended-engine.test.mjs'
+      - 'numerology-profiles.mjs'
+      - 'numerology-profiles.test.mjs'
       - '.github/workflows/astrology-engine.yml'
 jobs:
   test:
