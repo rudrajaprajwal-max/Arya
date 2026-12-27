@@ -154,7 +154,16 @@ fun AIWorkforcePage() {
     var tier by remember { mutableStateOf("All") }
     var department by remember { mutableStateOf("All") }
     var selected by remember { mutableStateOf<WorkforceAgent?>(null) }
-    val agents = remember { workforceAgents }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val providerConfigured = remember { AgentProviderConfig(context).isConfigured() }
+    val agents = remember(providerConfigured) {
+        workforceAgents.map { agent ->
+            if (agent.tier != "Core Agent") agent
+            else agent.copy(status = if (providerConfigured)
+                "Credential saved · role execution awaits a successful task"
+            else "Configuration required · not active")
+        }
+    }
     val filtered = remember(query, tier, department, agents) {
         agents.filter { a ->
             (tier == "All" || a.tier == tier) &&
