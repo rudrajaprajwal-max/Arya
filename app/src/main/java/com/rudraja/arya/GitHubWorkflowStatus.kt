@@ -50,7 +50,7 @@ class GitHubWorkflowStatusAdapter(
     }
 }
 
-/** Owner-invoked workflow dispatch. Calling this method requires an explicit UI action. */
+/** Workflow dispatch is deliberately fail-closed until authenticated Owner approval is wired. */
 class GitHubActionsControlAdapter(
     private val config: AgentProviderConfig,
     private val owner: String = "rudrajaprajwal-max",
@@ -59,9 +59,12 @@ class GitHubActionsControlAdapter(
     private val connectTimeoutMillis: Int = 10_000,
     private val readTimeoutMillis: Int = 20_000
 ) {
-    suspend fun dispatchBuild(): Boolean = dispatch("build-apk.yml")
-    suspend fun dispatchEmulatorSmoke(): Boolean = dispatch("visual-smoke.yml")
+    suspend fun dispatchBuild(): Boolean = blockedUntilOwnerAuthentication()
+    suspend fun dispatchEmulatorSmoke(): Boolean = blockedUntilOwnerAuthentication()
 
+    private fun blockedUntilOwnerAuthentication(): Boolean = throw SecurityException("Protected workflow dispatch is disabled until authenticated Owner approval is implemented and audited.")
+
+    @Suppress("unused")
     private suspend fun dispatch(workflowFile: String): Boolean = withContext(Dispatchers.IO) {
         check(config.hasGitHubToken()) { "GitHub Actions token is not configured in RUDRAJA settings." }
         require(workflowFile == "build-apk.yml" || workflowFile == "visual-smoke.yml") {

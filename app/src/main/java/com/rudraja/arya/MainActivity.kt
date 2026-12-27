@@ -485,9 +485,9 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)) {
   if(showSecurityDetails) {
    OutlinedButton(onClick={showSecurityDetails=false}){Text("← BACK TO SECURITY CENTRE")}
-   Heading("SECURITY SETTINGS","Development build · PIN deferred until final release")
+   Heading("SECURITY SETTINGS","No app PIN is preset or embedded in this APK.")
    CosmicPanel("DEVICE DATA PROTECTION") {
-    Text("App login PIN: Temporarily disabled for design approval. Six-digit PIN and foreground re-lock are scheduled for final release.",color=Color(0xFFFFC86B),fontSize=12.sp)
+    Text("Owner authentication: PENDING. No default PIN, preset PIN or hidden bypass is included. Protected actions remain disabled until a verified non-PIN Owner authentication flow is implemented.",color=Color(0xFFFFC86B),fontSize=12.sp)
     Text("Live database encryption: PENDING (SQLCipher migration and verification required).",color=Color.White,fontSize=12.sp)
     Text("Encrypted export: AES-256-GCM backup available.",color=Color(0xFF65DDF1),fontSize=12.sp)
    }
@@ -2096,9 +2096,9 @@ private fun AgentProviderSetupPage() {
                 keyboardController?.hide()
             } catch (error: Exception) { message = error.message ?: "Could not save GitHub token." }
         }, modifier = Modifier.fillMaxWidth()) { Text("SAVE ENCRYPTED GITHUB TOKEN") }
-        Text("Required token access: repository Actions read/write and Metadata read. The two buttons below dispatch only the allowlisted RUDRAJA Build APK and Emulator Visual Smoke workflows on the development branch. Pressing a button is the Owner's explicit dispatch approval.",
+        Text("Required token access: repository Actions read/write and Metadata read. Workflow dispatch is temporarily locked: a button press alone is not authenticated Owner approval. Dispatch will be enabled only after verified Owner authentication and approval audit are implemented.",
             color = Color(0xFF8EA9C8), fontSize = 10.sp)
-        Button(enabled = githubConfigured && !workflowBusy, onClick = {
+        Button(enabled = false, onClick = {
             focusManager.clearFocus()
             keyboardController?.hide()
             workflowBusy = true
@@ -2110,7 +2110,7 @@ private fun AgentProviderSetupPage() {
                 finally { workflowBusy = false }
             }
         }, modifier = Modifier.fillMaxWidth()) { Text(if (workflowBusy) "DISPATCHING…" else "OWNER APPROVE · DISPATCH ANDROID BUILD") }
-        OutlinedButton(enabled = githubConfigured && !workflowBusy, onClick = {
+        OutlinedButton(enabled = false, onClick = {
             focusManager.clearFocus()
             keyboardController?.hide()
             workflowBusy = true
