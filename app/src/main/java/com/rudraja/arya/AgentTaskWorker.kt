@@ -88,6 +88,11 @@ class AgentTaskWorker(context: Context, params: WorkerParameters) : CoroutineWor
                 )
                 val plan = modelExecutionPermits.withPermit { gateway.execute(profile, delegationRequest, emptyList()) }
                 store.recordUsage(taskId, task.agentId, gateway.providerId, config.modelId() ?: "unknown", plan.promptTokens, plan.completionTokens)
+                if (plan.completionTokens == null || plan.completionTokens > request.maxCompletionTokens) {
+                    store.setStatus(taskId, "Blocked", "Provider completion-token usage is missing or exceeds the request limit.")
+                    store.recordEvent(taskId, task.agentId, "TOKEN_USAGE_UNVERIFIED", "Delegation stopped; usage must be provider-reported and within budget.")
+                    return@withContext Result.failure(workDataOf("reason" to "TOKEN_USAGE_UNVERIFIED"))
+                }
                 val items = AgentDelegationRules.parseAndValidate(task.agentId, plan.summary)
                 val childIds = store.createDelegatedTasks(taskId, items)
                 store.setStatus(taskId, "Delegated", "")
@@ -97,6 +102,11 @@ class AgentTaskWorker(context: Context, params: WorkerParameters) : CoroutineWor
             }
             val response = modelExecutionPermits.withPermit { gateway.execute(profile, request, emptyList()) }
             store.recordUsage(taskId, task.agentId, gateway.providerId, config.modelId() ?: "unknown", response.promptTokens, response.completionTokens)
+            if (response.completionTokens == null || response.completionTokens > request.maxCompletionTokens) {
+                store.setStatus(taskId, "Blocked", "Provider completion-token usage is missing or exceeds the request limit.")
+                store.recordEvent(taskId, task.agentId, "TOKEN_USAGE_UNVERIFIED", "Report withheld; usage must be provider-reported and within budget.")
+                return@withContext Result.failure(workDataOf("reason" to "TOKEN_USAGE_UNVERIFIED"))
+            }
             store.setStatus(taskId, "Awaiting Review", "")
             store.addReport(taskId, task.agentId, response.summary, "Model: ${config.modelId()}; Provider: ${gateway.providerId}; Verification: pending Owner review")
             store.recordEvent(taskId, task.agentId, "AWAITING_REVIEW", "Model response saved. Independent verification and Owner acceptance are pending.")
