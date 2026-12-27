@@ -105,7 +105,7 @@ jobs:
             if field is None or button is None or center(field) is None or center(button) is None:
                 raise SystemExit("Could not locate PIN field and unlock button in accessibility tree.")
             with open("visual-output/pin-targets.txt","w") as f:
-                f.write("%d %d %d %d" % (*center(field), *center(button)))
+                f.write("%d %d %d %d" % (*center(field), *center(button)) + chr(10))
             PY
             read field_x field_y button_x button_y < visual-output/pin-targets.txt
             adb shell input tap "$field_x" "$field_y"
