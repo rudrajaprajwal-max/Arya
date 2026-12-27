@@ -57,12 +57,17 @@ class AgentTaskWorker(context: Context, params: WorkerParameters) : CoroutineWor
         store.recordEvent(taskId, task.agentId, "STARTED", "Model execution started.")
         val config = AgentProviderConfig(applicationContext)
         val coreRole = RudrajaAgentOrganization.roles.firstOrNull { it.agentId == task.agentId }
+        val training = AgentTrainingCatalog.find(task.agentId)
+        if (coreRole == null && training == null) {
+            store.setStatus(taskId, "Blocked", "No approved training profile exists for agent ${task.agentId}.")
+            store.recordEvent(taskId, task.agentId, "BLOCKED", "Agent training profile not found.")
+            return@withContext Result.failure(workDataOf("reason" to "AGENT_TRAINING_PROFILE_NOT_FOUND"))
+        }
         val profile = AgentRuntimeProfile(
             agentId = task.agentId,
-            roleName = coreRole?.displayName ?: task.agentId,
-            department = coreRole?.department ?: "Assigned workforce role",
-            systemInstructions = coreRole?.systemInstructions
-                ?: "You are a specialist member of the RUDRAJA software development organisation. Follow the task precisely. Do not claim tool actions you cannot perform. Return a concise result and explicit blockers.",
+            roleName = training?.tier?.plus(" · ")?.plus(task.agentId) ?: coreRole!!.displayName,
+            department = training?.department ?: coreRole!!.department,
+            systemInstructions = training?.operatingInstructions ?: coreRole!!.systemInstructions,
             // Tool grants are intentionally empty: the current worker supports model inference only.
             // Repository, build, device and external-service tools require real adapters and approval gates.
             toolGrants = emptyList(),
