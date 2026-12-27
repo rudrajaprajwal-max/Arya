@@ -72,7 +72,7 @@ export function calculateVimshottari({moonLongitude,birthDateTime,yearDays=DEFAU
    const clippedStart=cursor<birth?birth:cursor;
    if(end>birth) {
      const item={level:1,lord:entry.lord,startUtc:cursor.toISOString(),endUtc:end.toISOString(),durationDays:round(days),durationYears:entry.years,path:[entry.lord]};
-     if(levels>1)item.children=periodTree(cursor,days,entry.lord,2,Math.min(levels,2),item.path,yearDays);
+     if(levels>1)item.children=periodTree(cursor,days,entry.lord,2,levels,item.path,yearDays);
      mahadashas.push(item);
    }
    cursor=end;idx=(idx+1)%9;
