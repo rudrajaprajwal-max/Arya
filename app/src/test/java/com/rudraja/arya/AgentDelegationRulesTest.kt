@@ -3,12 +3,6 @@ package com.rudraja.arya
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
-
-@RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
 class AgentDelegationRulesTest {
     @Test fun managerCanOnlyDelegateToItsFourDepartmentHeads() {
         assertEquals(listOf("HOD-01", "HOD-02", "HOD-03", "HOD-04"),
@@ -28,6 +22,21 @@ class AgentDelegationRulesTest {
         assertTrue(specialists.isNotEmpty())
         assertTrue(specialists.all { it.startsWith("SP-") })
         assertTrue(specialists.all { it.substringAfter('-').toInt() in listOf(21,96,171,246,321,396) })
+    }
+
+    @Test fun delegationChainValidatesManagerToHodToTeamLeadToSpecialist() {
+        fun payload(agentId: String) =
+            """{"tasks":[{"agentId":"$agentId","title":"Assigned work","instruction":"Complete and report evidence"}]}"""
+
+        val managerTasks = AgentDelegationRules.parseAndValidate("MGR-01", payload("HOD-01"))
+        assertEquals("HOD-01", managerTasks.single().agentId)
+
+        val hodTasks = AgentDelegationRules.parseAndValidate(managerTasks.single().agentId, payload("TL-01"))
+        assertEquals("TL-01", hodTasks.single().agentId)
+
+        val leadTasks = AgentDelegationRules.parseAndValidate(hodTasks.single().agentId, payload("SP-001"))
+        assertEquals("SP-001", leadTasks.single().agentId)
+        assertTrue(AgentDelegationRules.immediateReports("SP-001").isEmpty())
     }
 
     @Test(expected = IllegalArgumentException::class)
