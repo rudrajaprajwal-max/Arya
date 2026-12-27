@@ -48,7 +48,7 @@ private val workforceAgents: List<WorkforceAgent> by lazy {
     }
     val leads = (1..75).map { i ->
         val deptIndex = (i - 1) % workforceDepartments.size
-        WorkforceAgent("TL-%02d".format(i), "Team Lead %02d".format(i), "Team Leader", "Team Lead",
+        WorkforceAgent("TL-%03d".format(i), "Team Lead %02d".format(i), "Team Leader", "Team Lead",
             workforceDepartments[deptIndex], "HOD-%02d".format(deptIndex + 1),
             "ছোট দলের কাজ ভাগ, blocker শনাক্ত ও Head-কে রিপোর্ট।",
             listOf("Task assignment", "Progress tracking", "Blocker escalation", "Review"))
@@ -57,7 +57,7 @@ private val workforceAgents: List<WorkforceAgent> by lazy {
         val deptIndex = (i - 1) % workforceDepartments.size
         val dept = workforceDepartments[deptIndex]
         WorkforceAgent("SP-%03d".format(i), "$dept Specialist %03d".format(i), "Specialist AI Worker", "Specialist",
-            dept, "TL-%02d".format((i - 1) % 75 + 1),
+            dept, "TL-%03d".format((i - 1) % 75 + 1),
             "$dept-এর নির্দিষ্ট engineering, research বা delivery task-এর জন্য নির্ধারিত role।",
             when (dept) {
                 "Android Development" -> listOf("Kotlin", "Jetpack Compose", "Android build")
@@ -80,27 +80,36 @@ private val workforceAgents: List<WorkforceAgent> by lazy {
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
-private data class WorkforceTaskRow(val id:Long,val title:String,val agentId:String,val status:String,val notes:String)
-private class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHelper(context,"rudraja_workforce.db",null,1){
+internal data class WorkforceTaskRow(val id:Long,val title:String,val agentId:String,val status:String,val notes:String)
+internal class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHelper(context,"rudraja_workforce.db",null,1){
  override fun onCreate(db:SQLiteDatabase){db.execSQL("CREATE TABLE tasks(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,agent_id TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'Queued',notes TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP)");db.execSQL("CREATE TABLE reports(id INTEGER PRIMARY KEY AUTOINCREMENT,task_id INTEGER NOT NULL,agent_id TEXT NOT NULL,summary TEXT NOT NULL,evidence TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(task_id) REFERENCES tasks(id))")}
  override fun onUpgrade(db:SQLiteDatabase,oldVersion:Int,newVersion:Int){}
  override fun onOpen(db:SQLiteDatabase){super.onOpen(db);db.execSQL("CREATE TABLE IF NOT EXISTS task_events(id INTEGER PRIMARY KEY AUTOINCREMENT,task_id INTEGER NOT NULL,agent_id TEXT NOT NULL,event_type TEXT NOT NULL,details TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(task_id) REFERENCES tasks(id))");db.execSQL("CREATE TABLE IF NOT EXISTS task_links(parent_task_id INTEGER NOT NULL,child_task_id INTEGER NOT NULL UNIQUE,created_at TEXT DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(parent_task_id,child_task_id))");db.execSQL("CREATE TABLE IF NOT EXISTS model_usage(id INTEGER PRIMARY KEY AUTOINCREMENT,task_id INTEGER NOT NULL,agent_id TEXT NOT NULL,provider_id TEXT NOT NULL,model_id TEXT NOT NULL,prompt_tokens INTEGER,completion_tokens INTEGER,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")}
  fun addTask(title:String,agent:String,notes:String):Long{ return writableDatabase.insertOrThrow("tasks",null,ContentValues().apply{put("title",title);put("agent_id",agent);put("notes",notes)}) }
  fun retryBlockedTask(id:Long):Boolean {
   val db=writableDatabase
-  val changed=db.update("tasks",ContentValues().apply{put("status","Queued")},"id=? AND status='Blocked'",arrayOf(id.toString()))
-  if(changed>0) db.insertOrThrow("task_events",null,ContentValues().apply{
-   put("task_id",id);put("agent_id","OWNER");put("event_type","OWNER_RETRY_APPROVED");put("details","Owner explicitly retried a blocked task.")
-  })
-  return changed==1
+  db.beginTransaction()
+  try {
+   val changed=db.update("tasks",ContentValues().apply{put("status","Queued")},"id=? AND status='Blocked'",arrayOf(id.toString()))
+   if(changed==1) db.insertOrThrow("task_events",null,ContentValues().apply{
+    put("task_id",id);put("agent_id","OWNER");put("event_type","OWNER_RETRY_APPROVED");put("details","Owner explicitly retried a blocked task.")
+   })
+   db.setTransactionSuccessful()
+   return changed==1
+  } finally { db.endTransaction() }
  }
  fun acceptReviewedTask(id:Long):Boolean {
   val db=writableDatabase
-  val changed=db.update("tasks",ContentValues().apply{put("status","Completed")},"id=? AND status='Awaiting Review'",arrayOf(id.toString()))
-  if(changed>0) db.insertOrThrow("task_events",null,ContentValues().apply{
-   put("task_id",id);put("agent_id","OWNER");put("event_type","OWNER_ACCEPTED_VERIFIED_RESULT");put("details","Owner accepted the model result after review.")
-  })
-  return changed==1
+  db.beginTransaction()
+  try {
+   val changed=db.update("tasks",ContentValues().apply{put("status","Completed")},
+    "id=? AND status='Awaiting Review' AND EXISTS (SELECT 1 FROM reports WHERE reports.task_id=tasks.id)",arrayOf(id.toString()))
+   if(changed==1) db.insertOrThrow("task_events",null,ContentValues().apply{
+    put("task_id",id);put("agent_id","OWNER");put("event_type","OWNER_ACCEPTED_VERIFIED_RESULT");put("details","Owner accepted the saved model result after review.")
+   })
+   db.setTransactionSuccessful()
+   return changed==1
+  } finally { db.endTransaction() }
  }
  fun latestReport(id:Long):Pair<String,String>? =
   readableDatabase.rawQuery("SELECT summary,COALESCE(evidence,'') FROM reports WHERE task_id=? ORDER BY id DESC LIMIT 1",arrayOf(id.toString())).use {
