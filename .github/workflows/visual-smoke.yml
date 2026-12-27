@@ -84,25 +84,25 @@ jobs:
             # Drive taps and text entry in one Python process so parsed coordinates
             # cannot be lost between separate shell invocations.
             python3 - <<'PY'
-            import subprocess, time, xml.etree.ElementTree as ET
-            def adb(*args):
-                return subprocess.check_output(["adb", *args], text=True).strip()
-            def bounds(node):
-                return [int(v) for v in node.attrib["bounds"].replace("][", ",").replace("[", "").replace("]", "").split(",")]
-            root = ET.parse("visual-output/pin-window.xml").getroot()
-            field = next(n for n in root.iter("node") if "Enter 6-digit PIN" in n.attrib.get("text", ""))
-            x1,y1,x2,y2 = bounds(field)
-            adb("shell","input","tap",str((x1+x2)//2),str((y1+y2)//2))
-            adb("shell","input","text","123456")
-            adb("shell","input","keyevent","4")
-            time.sleep(1)
-            adb("shell","uiautomator","dump","/sdcard/rudraja-pin-ready.xml")
-            subprocess.run(["adb","exec-out","cat","/sdcard/rudraja-pin-ready.xml"],stdout=open("visual-output/pin-ready.xml","w"),check=True)
-            root = ET.parse("visual-output/pin-ready.xml").getroot()
-            button = next(n for n in root.iter("node") if n.attrib.get("text") == "Unlock RUDRAJA")
-            x1,y1,x2,y2 = bounds(button)
-            adb("shell","input","tap",str((x1+x2)//2),str((y1+y2)//2))
-            time.sleep(2)
+              import subprocess, time, xml.etree.ElementTree as ET
+              def adb(*args):
+                  return subprocess.check_output(["adb", *args], text=True).strip()
+              def bounds(node):
+                  return [int(v) for v in node.attrib["bounds"].replace("][", ",").replace("[", "").replace("]", "").split(",")]
+              root = ET.parse("visual-output/pin-window.xml").getroot()
+              field = next(n for n in root.iter("node") if "Enter 6-digit PIN" in n.attrib.get("text", ""))
+              x1,y1,x2,y2 = bounds(field)
+              adb("shell","input","tap",str((x1+x2)//2),str((y1+y2)//2))
+              adb("shell","input","text","123456")
+              adb("shell","input","keyevent","4")
+              time.sleep(1)
+              adb("shell","uiautomator","dump","/sdcard/rudraja-pin-ready.xml")
+              subprocess.run(["adb","exec-out","cat","/sdcard/rudraja-pin-ready.xml"],stdout=open("visual-output/pin-ready.xml","w"),check=True)
+              root = ET.parse("visual-output/pin-ready.xml").getroot()
+              button = next(n for n in root.iter("node") if n.attrib.get("text") == "Unlock RUDRAJA")
+              x1,y1,x2,y2 = bounds(button)
+              adb("shell","input","tap",str((x1+x2)//2),str((y1+y2)//2))
+              time.sleep(2)
             PY
             adb exec-out screencap -p > visual-output/rudraja-after-unlock-attempt.png
             adb shell uiautomator dump /sdcard/rudraja-after-unlock.xml >/dev/null 2>&1 || true
