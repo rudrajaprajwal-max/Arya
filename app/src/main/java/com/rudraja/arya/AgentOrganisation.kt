@@ -204,7 +204,7 @@ internal class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHel
      }
     }
    }
-  }}
+  }
   reportTask?.let{task->
    val content=reportContent
    AlertDialog(onDismissRequest={reportTask=null},
