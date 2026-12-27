@@ -54,10 +54,11 @@ internal val workforceAgents: List<WorkforceAgent> by lazy {
             listOf("Task assignment", "Progress tracking", "Blocker escalation", "Review"))
     }
     val specialists = (1..400).map { i ->
-        val deptIndex = (i - 1) % workforceDepartments.size
+        val leadIndex = (i - 1) % 75 + 1
+        val deptIndex = (leadIndex - 1) % workforceDepartments.size
         val dept = workforceDepartments[deptIndex]
         WorkforceAgent("SP-%03d".format(i), "$dept Specialist %03d".format(i), "Specialist AI Worker", "Specialist",
-            dept, "TL-%02d".format((i - 1) % 75 + 1),
+            dept, "TL-%02d".format(leadIndex),
             "$dept-এর নির্দিষ্ট engineering, research বা delivery task-এর জন্য নির্ধারিত role।",
             when (dept) {
                 "Android Development" -> listOf("Kotlin", "Jetpack Compose", "Android build")
@@ -90,7 +91,7 @@ internal fun registeredRuntimeProfile(agentId: String, modelId: String?): AgentR
         toolGrants = emptyList(),
         providerId = "openai-compatible",
         modelId = modelId,
-        state = if (modelId.isNullOrBlank()) AgentRuntimeState.NOT_CONFIGURED else AgentRuntimeState.READY
+        state = AgentRuntimeState.ROLE_DEFINED
     )
 }
 
