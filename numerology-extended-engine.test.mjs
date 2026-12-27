@@ -43,3 +43,10 @@ test('Hebrew final-letter forms use their standard values and reject non-Hebrew 
   assert.deepEqual(result.breakdown.map(x=>x.value),[1,2,20,40,50,80,90]);
   assert.throws(()=>calculateHebrewGematria({text:'אב🙂'}),/Hebrew letters only/);
 });
+
+test('Hebrew standard gematria ignores vowel and cantillation combining marks', () => {
+  const pointed = calculateHebrewGematria({text:'אָב'});
+  assert.equal(pointed.total,3);
+  assert.deepEqual(pointed.breakdown.map(item=>item.letter),['א','ב']);
+  assert.equal(pointed.originalText,'אָב');
+});
