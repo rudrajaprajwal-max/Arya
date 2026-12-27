@@ -6,9 +6,11 @@ on:
       - main
       - feature/arya-advanced-ai-brain-v1
       - feature/arya-life-journey-nexus-v1
+      - feature/rudraja-agent-organization-runtime-v1
   pull_request:
     branches:
       - main
+      - feature/arya-life-journey-nexus-v1
 
 permissions:
   contents: read
