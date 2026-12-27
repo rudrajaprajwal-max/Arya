@@ -373,7 +373,7 @@ internal fun ReportExportPage(initialChartJson: String = "", db: RecordsDb, chan
         ) { Text("Export detailed PDF") }
         if (status.isNotBlank()) Text(status, color = Color(0xFF83CFC0))
         Text(
-            "Structured practitioner report. Automatic translation is not provided. Bengali shaping, embedded font coverage and RTL layout require device-rendered PDF QA before client delivery.",
+            "Structured practitioner report. The packaged brand mark is provisional until the exact saved original is integrated. Automatic translation is not provided. Bengali shaping, embedded font coverage and RTL layout require device-rendered PDF QA before client delivery.",
             color = Color(0xFFFFD18B),
             fontSize = 11.sp
         )
@@ -487,7 +487,7 @@ private fun exportTextPdf(
     var coverLogoBottom = 0f
 
     try {
-        // Premium white-and-gold cover using the packaged original RUDRAJA artwork unchanged.
+        // Premium white-and-gold cover using the currently packaged RUDRAJA brand-mark resource. Exact saved-original asset replacement remains a release gate.
         val coverInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, 1).create()
         val cover = document.startPage(coverInfo)
         val coverCanvas = cover.canvas
