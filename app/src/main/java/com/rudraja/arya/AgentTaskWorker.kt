@@ -88,7 +88,7 @@ class AgentTaskWorker(context: Context, params: WorkerParameters) : CoroutineWor
                 )
                 val plan = modelExecutionPermits.withPermit { gateway.execute(profile, delegationRequest, emptyList()) }
                 store.recordUsage(taskId, task.agentId, gateway.providerId, config.modelId() ?: "unknown", plan.promptTokens, plan.completionTokens)
-                if (plan.completionTokens == null || plan.completionTokens > request.maxCompletionTokens) {
+                if (!AgentTokenBudgetPolicy.hasVerifiedUsage(plan.promptTokens, plan.completionTokens, request.maxCompletionTokens)) {
                     store.setStatus(taskId, "Blocked", "Provider completion-token usage is missing or exceeds the request limit.")
                     store.recordEvent(taskId, task.agentId, "TOKEN_USAGE_UNVERIFIED", "Delegation stopped; usage must be provider-reported and within budget.")
                     return@withContext Result.failure(workDataOf("reason" to "TOKEN_USAGE_UNVERIFIED"))
@@ -102,7 +102,7 @@ class AgentTaskWorker(context: Context, params: WorkerParameters) : CoroutineWor
             }
             val response = modelExecutionPermits.withPermit { gateway.execute(profile, request, emptyList()) }
             store.recordUsage(taskId, task.agentId, gateway.providerId, config.modelId() ?: "unknown", response.promptTokens, response.completionTokens)
-            if (response.completionTokens == null || response.completionTokens > request.maxCompletionTokens) {
+            if (!AgentTokenBudgetPolicy.hasVerifiedUsage(response.promptTokens, response.completionTokens, request.maxCompletionTokens)) {
                 store.setStatus(taskId, "Blocked", "Provider completion-token usage is missing or exceeds the request limit.")
                 store.recordEvent(taskId, task.agentId, "TOKEN_USAGE_UNVERIFIED", "Report withheld; usage must be provider-reported and within budget.")
                 return@withContext Result.failure(workDataOf("reason" to "TOKEN_USAGE_UNVERIFIED"))
@@ -149,6 +149,14 @@ class AgentTaskWorker(context: Context, params: WorkerParameters) : CoroutineWor
     }
 }
 
+internal object AgentTokenBudgetPolicy {
+    const val DEFAULT_TASK_TREE_COMPLETION_LIMIT = 6000L
+    fun hasVerifiedUsage(promptTokens: Int?, completionTokens: Int?, requestLimit: Int): Boolean =
+        promptTokens != null && completionTokens != null && promptTokens >= 0 && completionTokens in 0..requestLimit
+    fun remainingCompletionBudget(usedCompletionTokens: Long, limit: Long = DEFAULT_TASK_TREE_COMPLETION_LIMIT): Int =
+        (limit - usedCompletionTokens.coerceAtLeast(0)).coerceIn(0, Int.MAX_VALUE.toLong()).toInt()
+}
+
 private data class RuntimeTask(val id: Long, val title: String, val agentId: String, val status: String, val notes: String)
 
 private class AgentTaskRuntimeStore(context: Context) : SQLiteOpenHelper(context, "rudraja_workforce.db", null, 1) {
@@ -166,11 +174,12 @@ private class AgentTaskRuntimeStore(context: Context) : SQLiteOpenHelper(context
         db.execSQL("CREATE TABLE IF NOT EXISTS model_usage(id INTEGER PRIMARY KEY AUTOINCREMENT,task_id INTEGER NOT NULL,agent_id TEXT NOT NULL,provider_id TEXT NOT NULL,model_id TEXT NOT NULL,prompt_tokens INTEGER,completion_tokens INTEGER,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")
     }
     fun remainingCompletionBudget(taskId: Long): Int {
+        // Shared allowance across this task and all delegated descendants.
         val used = readableDatabase.rawQuery(
-            "SELECT COALESCE(SUM(completion_tokens),0) FROM model_usage WHERE task_id=?",
+            "WITH RECURSIVE task_tree(id) AS (SELECT ? UNION SELECT links.child_task_id FROM task_links links JOIN task_tree tree ON links.parent_task_id=tree.id) SELECT COALESCE(SUM(usage.completion_tokens),0) FROM model_usage usage JOIN task_tree tree ON usage.task_id=tree.id",
             arrayOf(taskId.toString())
-        ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else 0 }
-        return (6000 - used).coerceAtLeast(0)
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else 0L }
+        return AgentTokenBudgetPolicy.remainingCompletionBudget(used)
     }
     fun recordUsage(taskId: Long, agentId: String, provider: String, model: String, prompt: Int?, completion: Int?) {
         writableDatabase.insertOrThrow("model_usage", null, ContentValues().apply {
