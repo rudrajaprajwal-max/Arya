@@ -24,6 +24,35 @@ class AgentDelegationRulesTest {
         assertTrue(specialists.all { it.substringAfter('-').toInt() in listOf(21,96,171,246,321,396) })
     }
 
+    @Test fun allFiveHundredProfilesHaveUniqueIdsAndValidReportingParents() {
+        val profiles = workforceAgents
+        assertEquals(500, profiles.size)
+        assertEquals(500, profiles.map { it.id }.toSet().size)
+        val byId = profiles.associateBy { it.id }
+        profiles.filter { it.tier != "Manager" }.forEach { profile ->
+            val parent = byId[profile.reportsTo]
+            assertTrue("Missing parent for ${profile.id}", parent != null)
+            when (profile.tier) {
+                "Department Head" -> assertEquals("Manager", parent?.tier)
+                "Team Lead" -> assertEquals("Department Head", parent?.tier)
+                "Specialist" -> {
+                    assertEquals("Team Lead", parent?.tier)
+                    assertEquals("Specialist department must match its lead", parent?.department, profile.department)
+                }
+            }
+        }
+    }
+
+    @Test fun specialistAllocationMatchesItsTeamLeadDepartmentAcrossAllFourHundredProfiles() {
+        val byId = workforceAgents.associateBy { it.id }
+        workforceAgents.filter { it.tier == "Specialist" }.forEach { specialist ->
+            val lead = byId[specialist.reportsTo]
+            assertEquals(lead?.department, specialist.department)
+            val hod = byId[lead?.reportsTo]
+            assertEquals(hod?.department, specialist.department)
+        }
+    }
+
     @Test fun delegationChainValidatesManagerToHodToTeamLeadToSpecialist() {
         fun payload(agentId: String) =
             """{"tasks":[{"agentId":"$agentId","title":"Assigned work","instruction":"Complete and report evidence"}]}"""
