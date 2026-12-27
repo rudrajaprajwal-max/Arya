@@ -19,7 +19,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 
 private data class WorkforceAgent(
     val id: String, val name: String, val title: String, val tier: String,
@@ -86,6 +88,28 @@ internal class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHel
  override fun onUpgrade(db:SQLiteDatabase,oldVersion:Int,newVersion:Int){}
  override fun onOpen(db:SQLiteDatabase){super.onOpen(db);db.execSQL("CREATE TABLE IF NOT EXISTS task_events(id INTEGER PRIMARY KEY AUTOINCREMENT,task_id INTEGER NOT NULL,agent_id TEXT NOT NULL,event_type TEXT NOT NULL,details TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP,FOREIGN KEY(task_id) REFERENCES tasks(id))");db.execSQL("CREATE TABLE IF NOT EXISTS task_links(parent_task_id INTEGER NOT NULL,child_task_id INTEGER NOT NULL UNIQUE,created_at TEXT DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(parent_task_id,child_task_id))");db.execSQL("CREATE TABLE IF NOT EXISTS model_usage(id INTEGER PRIMARY KEY AUTOINCREMENT,task_id INTEGER NOT NULL,agent_id TEXT NOT NULL,provider_id TEXT NOT NULL,model_id TEXT NOT NULL,prompt_tokens INTEGER,completion_tokens INTEGER,created_at TEXT DEFAULT CURRENT_TIMESTAMP)")}
  fun addTask(title:String,agent:String,notes:String):Long{ return writableDatabase.insertOrThrow("tasks",null,ContentValues().apply{put("title",title);put("agent_id",agent);put("notes",notes)}) }
+ fun addCoreTeamTasks(title:String,instruction:String):List<Pair<Long,String>> {
+  val created=mutableListOf<Pair<Long,String>>()
+  val db=writableDatabase
+  db.beginTransaction()
+  try {
+   RudrajaAgentOrganization.roles.forEach { role ->
+    val taskId=db.insertOrThrow("tasks",null,ContentValues().apply {
+     put("title","[$title] ${role.displayName}")
+     put("agent_id",role.agentId)
+     put("status","Queued")
+     put("notes","CORE TEAM ASSIGNMENT\nMission: ${role.mission}\nOwner instruction: $instruction\nRequired response: concrete work breakdown, exact files/components to change, verification steps, evidence required, blockers. Do not claim code changes or tests unless actually performed.")
+    })
+    db.insertOrThrow("task_events",null,ContentValues().apply {
+     put("task_id",taskId);put("agent_id","OWNER");put("event_type","OWNER_ASSIGNED_CORE_TEAM")
+     put("details","Owner assigned this work to the eight-agent RUDRAJA core team; provider execution and tool permissions are checked at runtime.")
+    })
+    created.add(taskId to role.agentId)
+   }
+   db.setTransactionSuccessful()
+  } finally { db.endTransaction() }
+  return created
+ }
  fun retryBlockedTask(id:Long):Boolean {
   val db=writableDatabase
   db.beginTransaction()
@@ -117,6 +141,15 @@ internal class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHel
   }
  fun tasks():List<WorkforceTaskRow>{val out=mutableListOf<WorkforceTaskRow>();readableDatabase.rawQuery("SELECT id,title,agent_id,status,COALESCE(notes,'') FROM tasks ORDER BY id DESC",null).use{while(it.moveToNext())out.add(WorkforceTaskRow(it.getLong(0),it.getString(1),it.getString(2),it.getString(3),it.getString(4)))};return out}
  fun addReport(taskId:Long,agent:String,summary:String,evidence:String){writableDatabase.insertOrThrow("reports",null,ContentValues().apply{put("task_id",taskId);put("agent_id",agent);put("summary",summary);put("evidence",evidence)})}
+ fun recordEvent(taskId:Long,agentId:String,eventType:String,details:String){writableDatabase.insertOrThrow("task_events",null,ContentValues().apply{put("task_id",taskId);put("agent_id",agentId);put("event_type",eventType);put("details",details)})}
+ fun setStatus(taskId:Long,status:String,error:String=""){writableDatabase.update("tasks",ContentValues().apply{put("status",status);if(error.isNotBlank())put("notes",error)},"id=?",arrayOf(taskId.toString()))}
+ fun recordUsage(taskId:Long,agentId:String,provider:String,model:String,prompt:Int?,completion:Int?){
+  writableDatabase.insertOrThrow("model_usage",null,ContentValues().apply{
+   put("task_id",taskId);put("agent_id",agentId);put("provider_id",provider);put("model_id",model)
+   if(prompt!=null)put("prompt_tokens",prompt);if(completion!=null)put("completion_tokens",completion)
+  })
+  recordEvent(taskId,agentId,"MODEL_USAGE","Provider-reported prompt_tokens=$prompt, completion_tokens=$completion.")
+ }
 }
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun WorkforceTaskBoard(){
@@ -129,11 +162,18 @@ internal class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHel
  var workflowRuns by remember{mutableStateOf<List<GitHubWorkflowRun>>(emptyList())}
  var workflowMessage by remember{mutableStateOf("GitHub Actions status not loaded.")}
  var workflowLoading by remember{mutableStateOf(false)}
+ var buildDispatchingTask by remember{mutableStateOf<Long?>(null)}
+ var buildMessage by remember{mutableStateOf("")}
+ var repoReadBusyTask by remember{mutableStateOf<Long?>(null)}
+ var repoReadMessage by remember{mutableStateOf("")}
+ var repository by remember{mutableStateOf("rudrajaprajwal-max/Arya")}
+ var repositoryPath by remember{mutableStateOf("")}
+ var repositoryRef by remember{mutableStateOf("feature/arya-life-journey-nexus-v1")}
  val scope=rememberCoroutineScope()
  val tasks=remember(refresh){store.tasks()}
  Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
   Text("TASK ASSIGNMENT & REPORTING",color=Color(0xFF55D6D0),fontWeight=FontWeight.Bold,fontSize=15.sp)
-  Text("Manager/HOD/Team Lead task হলে model-এর পরিকল্পনা যাচাই করে immediate reporting layer-এ child task তৈরি হয়। Specialist output ফিরে এলে parent task Owner review-তে যায়। Provider credential দরকার; GitHub/build/emulator execution এখনও সীমিত read-only integration ও approval adapter-এর অপেক্ষায়।",color=Color(0xFFFFC86B),fontSize=11.sp)
+  Text("Manager/HOD/Team Lead task হলে model-এর পরিকল্পনা যাচাই করে immediate reporting layer-এ child task তৈরি হয়। Specialist output ফিরে এলে parent task Owner review-তে যায়। Android/QA/DevOps task-এর জন্য Owner আলাদা করে build dispatch অনুমোদন করতে পারেন; GitHub token ও বাস্তব CI result আবশ্যক।",color=Color(0xFFFFC86B),fontSize=11.sp)
   OutlinedTextField(title,{title=it},modifier=Modifier.fillMaxWidth(),label={Text("Task title")},singleLine=true)
   OutlinedTextField(instruction,{instruction=it},modifier=Modifier.fillMaxWidth(),label={Text("Instruction / context")})
   var expanded by remember{mutableStateOf(false)}
@@ -144,6 +184,20 @@ internal class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHel
    }
   }
   Button(onClick={if(title.isNotBlank()){val taskId=store.addTask(title.trim(),selectedAgent,instruction.trim());AgentTaskWorker.enqueue(context,taskId);title="";instruction="";refresh++}},enabled=title.isNotBlank(),modifier=Modifier.fillMaxWidth()){Text("CREATE & QUEUE AI TASK")}
+  var coreTeamBusy by remember{mutableStateOf(false)}
+  OutlinedButton(
+   enabled=!coreTeamBusy && title.isNotBlank() && instruction.isNotBlank(),
+   onClick={
+    coreTeamBusy=true
+    val batchTitle=title.trim()
+    val batchInstruction=instruction.trim()
+    val assignments=store.addCoreTeamTasks(batchTitle,batchInstruction)
+    assignments.forEach { (taskId,_) -> AgentTaskWorker.enqueue(context,taskId) }
+    title="";instruction="";refresh++;coreTeamBusy=false
+   },
+   modifier=Modifier.fillMaxWidth()
+  ){Text(if(coreTeamBusy) "ASSIGNING CORE TEAM…" else "ASSIGN TO ALL 8 CORE AGENTS")}
+  Text("Eight separate durable tasks are created and queued. Real execution requires the encrypted AI provider credential; repository/build/device actions remain separately permission-gated.",color=Color(0xFFFFC86B),fontSize=10.sp)
   OutlinedButton(enabled=!workflowLoading,onClick={
    workflowLoading=true;workflowMessage="Loading public GitHub Actions status…"
    scope.launch {
@@ -153,6 +207,12 @@ internal class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHel
    }
   },modifier=Modifier.fillMaxWidth()){Text(if(workflowLoading) "CHECKING GITHUB ACTIONS…" else "REFRESH GITHUB BUILD / EMULATOR STATUS")}
   Text(workflowMessage,color=Color(0xFFFFC86B),fontSize=10.sp)
+  if(buildMessage.isNotBlank()) Text(buildMessage,color=Color(0xFF55D6D0),fontSize=11.sp)
+  Text("OWNER-APPROVED REPOSITORY READ · AGENT ANALYSIS",color=Color(0xFF55D6D0),fontWeight=FontWeight.Bold,fontSize=11.sp)
+  OutlinedTextField(repository,{repository=it},modifier=Modifier.fillMaxWidth(),label={Text("GitHub repository · owner/repo")},singleLine=true)
+  OutlinedTextField(repositoryPath,{repositoryPath=it},modifier=Modifier.fillMaxWidth(),label={Text("Repository file path")},singleLine=true)
+  OutlinedTextField(repositoryRef,{repositoryRef=it},modifier=Modifier.fillMaxWidth(),label={Text("Branch / tag / commit ref")},singleLine=true)
+  if(repoReadMessage.isNotBlank()) Text(repoReadMessage,color=Color(0xFF55D6D0),fontSize=11.sp)
   workflowRuns.forEach { run ->
    Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF172A40)),modifier=Modifier.fillMaxWidth()) {
     Column(Modifier.padding(8.dp),verticalArrangement=Arrangement.spacedBy(2.dp)) {
@@ -168,15 +228,89 @@ internal class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHel
     Text("#"+task.id+" · "+task.title,color=Color.White,fontWeight=FontWeight.Bold)
     Text(task.agentId+" · "+task.status,color=Color(0xFFFFC86B),fontSize=11.sp)
     if(task.notes.isNotBlank())Text(task.notes,color=Color(0xFFB9CBE0),fontSize=11.sp)
-    Row(horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically){
-     if(task.status=="Blocked") OutlinedButton(onClick={
-      if(store.retryBlockedTask(task.id)){AgentTaskWorker.enqueue(context,task.id);refresh++}
-     }){Text("RETRY TASK")}
-     if(task.status=="Awaiting Review" || task.status=="Completed" || task.status=="Blocked")
-      TextButton(onClick={reportContent=store.latestReport(task.id);reportTask=task}){Text("VIEW REPORT",fontSize=10.sp,color=Color(0xFF55D6D0))}
+     Row(horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically){
+      if(task.status=="Blocked") OutlinedButton(onClick={
+       if(store.retryBlockedTask(task.id)){AgentTaskWorker.enqueue(context,task.id);refresh++}
+      }){Text("RETRY TASK")}
+      val buildDepartment = workforceAgents.firstOrNull { it.id == task.agentId }?.department
+      val buildEligible = buildDepartment != null && buildDepartment in
+       setOf("Android Development","QA Automation","Emulator Testing","DevOps & CI/CD","GitHub Management")
+      if(buildEligible && task.status!="Completed") OutlinedButton(
+       enabled=repoReadBusyTask==null && repository.isNotBlank() && repositoryPath.isNotBlank() && repositoryRef.isNotBlank(),
+       onClick={
+        repoReadBusyTask=task.id
+        repoReadMessage="Owner-approved repository read and agent analysis started for task #${task.id}…"
+        scope.launch {
+         try {
+          val config=AgentProviderConfig(context)
+          check(config.hasGitHubToken()) { "Save a GitHub Actions token in AI Provider Setup first." }
+          check(config.isConfigured()) { "Save and test an AI model provider in AI Provider Setup first." }
+          val training=AgentTrainingCatalog.find(task.agentId)
+          val coreRole=RudrajaAgentOrganization.roles.firstOrNull { it.agentId==task.agentId }
+          check(training!=null || coreRole!=null) { "No approved agent profile exists for this task." }
+          val profile=AgentRuntimeProfile(
+           agentId=task.agentId,
+           roleName=training?.tier?.plus(" · ")?.plus(task.agentId) ?: coreRole!!.displayName,
+           department=training?.department ?: coreRole!!.department,
+           systemInstructions=training?.operatingInstructions ?: coreRole!!.systemInstructions,
+           toolGrants=emptyList(),
+           providerId="openai-compatible",
+           modelId=config.modelId(),
+           state=AgentRuntimeState.READY
+          )
+          val analysis=withTimeout(65_000) {
+           GitHubRepositoryAnalysisService(GitHubRepositoryToolAdapter(config),OpenAiCompatibleGateway(config)).analyze(
+            profile=profile,taskId=task.id.toString(),projectId="RUDRAJA",
+            instruction="Analyze the requested GitHub repository file. Explain its purpose, key implementation details, risks and concrete next steps. Do not claim tests were run unless evidence is included.",
+            repository=repository.trim(),path=repositoryPath.trim(),ref=repositoryRef.trim()
+           )
+          }
+          val file=analysis.source
+          val response=analysis.modelResponse
+          store.recordUsage(task.id,task.agentId,"openai-compatible",config.modelId() ?: "unknown",response.promptTokens,response.completionTokens)
+          store.addReport(task.id,task.agentId,response.summary,"GitHub read-only source: ${file.repository}/${file.path} @ ${file.branchOrRef}; file SHA ${file.sha}. Model: ${config.modelId()}. Independent verification and Owner acceptance pending.")
+          store.setStatus(task.id,"Awaiting Review")
+          store.recordEvent(task.id,task.agentId,"GITHUB_FILE_READ","Owner-approved read of ${file.repository}/${file.path} @ ${file.branchOrRef}; SHA ${file.sha}.")
+          store.recordEvent(task.id,task.agentId,"AWAITING_REVIEW","Repository file analysis saved for Owner review.")
+          repoReadMessage="Agent analysis saved for task #${task.id}. GitHub file SHA: ${file.sha}. Awaiting Owner review."
+         } catch(error:Exception) {
+          if(error is CancellationException && error !is kotlinx.coroutines.TimeoutCancellationException) throw error
+          val message=(error.message?:error::class.java.simpleName).take(500)
+          store.setStatus(task.id,"Blocked",message)
+          store.addReport(task.id,task.agentId,"Repository analysis blocked: $message","GitHub read or model inference did not complete.")
+          store.recordEvent(task.id,task.agentId,"GITHUB_READ_OR_ANALYSIS_FAILED",message)
+          repoReadMessage="Repository analysis failed for task #${task.id}: $message"
+         } finally { repoReadBusyTask=null;refresh++ }
+        }
+       }
+      ){Text(if(repoReadBusyTask==task.id) "READING…" else "OWNER APPROVE · READ & ANALYZE")}
+      if(buildEligible && task.status!="Completed") OutlinedButton(
+       enabled=buildDispatchingTask==null,
+       onClick={
+        buildDispatchingTask=task.id
+        buildMessage="Owner-approved build dispatch requested for task #${task.id}…"
+        scope.launch {
+         try {
+          val config=AgentProviderConfig(context)
+          check(config.hasGitHubToken()) { "Save a GitHub Actions token in AI Provider Setup first." }
+          val accepted=GitHubActionsControlAdapter(config).dispatchBuild()
+          check(accepted) { "GitHub did not accept the workflow dispatch." }
+          store.recordEvent(task.id,"OWNER","OWNER_APPROVED_BUILD_DISPATCH","GitHub Actions accepted the allowlisted Android build workflow dispatch.")
+          buildMessage="GitHub accepted the build request for task #${task.id}. This is dispatch acceptance, not a successful build; check the run result below."
+          workflowRuns=GitHubWorkflowStatusAdapter().latestRuns(10)
+         } catch(error:Exception) {
+          store.recordEvent(task.id,"OWNER","BUILD_DISPATCH_FAILED",(error.message?:error::class.java.simpleName).take(500))
+          buildMessage="Build dispatch failed: "+(error.message?:error::class.java.simpleName)
+         } finally { buildDispatchingTask=null; refresh++ }
+        }
+       }
+      ){Text(if(buildDispatchingTask==task.id) "DISPATCHING…" else "OWNER APPROVE · BUILD")}
+      if(task.status=="Awaiting Review" || task.status=="Completed" || task.status=="Blocked")
+       TextButton(onClick={reportContent=store.latestReport(task.id);reportTask=task}){Text("VIEW REPORT",fontSize=10.sp,color=Color(0xFF55D6D0))}
+     }
     }
    }
-  }}
+  }
   reportTask?.let{task->
    val content=reportContent
    AlertDialog(onDismissRequest={reportTask=null},
