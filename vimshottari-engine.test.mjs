@@ -52,3 +52,19 @@ test('Mahadasha and nested periods use half-open boundaries',()=>{
  const before=getActiveVimshottari(dasha,new Date(new Date(boundary).getTime()-1).toISOString());
  assert.equal(before.active[0]?.lord,first.lord);
 });
+
+test('materializes all five nested Vimshottari levels in the exported timeline',()=>{
+ const full=calculateVimshottari({moonLongitude:12.5,birthDateTime:"1982-06-21T21:35:00.000Z",levels:5});
+ const first=full.mahadashas[0];
+ assert.equal(first.level,1);
+ assert.equal(first.children.length,9);
+ assert.equal(first.children[0].level,2);
+ assert.equal(first.children[0].children.length,9);
+ assert.equal(first.children[0].children[0].level,3);
+ assert.equal(first.children[0].children[0].children.length,9);
+ assert.equal(first.children[0].children[0].children[0].level,4);
+ assert.equal(first.children[0].children[0].children[0].children.length,9);
+ assert.equal(first.children[0].children[0].children[0].children[0].level,5);
+ assert.ok(full.periods.some(period=>period.level===5));
+ assert.equal(Math.max(...full.periods.map(period=>period.level)),5);
+});
