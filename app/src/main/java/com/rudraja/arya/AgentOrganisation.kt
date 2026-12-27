@@ -173,7 +173,7 @@ private class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHelp
     Text("#"+task.id+" · "+task.title,color=Color.White,fontWeight=FontWeight.Bold)
     Text(task.agentId+" · "+task.status,color=Color(0xFFFFC86B),fontSize=11.sp)
     if(task.notes.isNotBlank())Text(task.notes,color=Color(0xFFB9CBE0),fontSize=11.sp)
-    Row{listOf("Queued","In Progress","Delegated","Awaiting Review","Blocked","Completed").forEach{status->TextButton(onClick={store.updateTask(task.id,status);refresh++}){Text(status,fontSize=9.sp)}};TextButton(onClick={reportTask=task}){Text("REPORT",fontSize=9.sp,color=Color(0xFF55D6D0))}}
+    Row { Text("Execution status is system-controlled; Owner review is separate.", color = Color(0xFF9EB4CE), fontSize = 9.sp); Spacer(Modifier.weight(1f)); TextButton(onClick={reportTask=task}){Text("REPORT",fontSize=9.sp,color=Color(0xFF55D6D0))} }
    }
   }}
   reportTask?.let{task->AlertDialog(onDismissRequest={reportTask=null},title={Text("Agent report · #"+task.id)},text={Column{OutlinedTextField(summary,{summary=it},label={Text("Summary")});OutlinedTextField(evidence,{evidence=it},label={Text("Evidence / commit / test")})}},confirmButton={TextButton(onClick={if(summary.isNotBlank()){store.addReport(task.id,task.agentId,summary,evidence);summary="";evidence="";reportTask=null;refresh++}}){Text("SAVE REPORT")}},dismissButton={TextButton(onClick={reportTask=null}){Text("CANCEL")}})}
