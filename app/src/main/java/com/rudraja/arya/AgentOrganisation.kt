@@ -97,6 +97,24 @@ private class WorkforceTaskStore(context:android.content.Context):SQLiteOpenHelp
  val tasks=remember(refresh){store.tasks()}
  Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
   Text("TASK ASSIGNMENT & REPORTING",color=Color(0xFF55D6D0),fontWeight=FontWeight.Bold,fontSize=15.sp)
+  val organisationSprint = listOf(
+   Triple("MGR-01","Organisation Runtime & Delegation Verification","Audit the existing workforce runtime, profile readiness, Manager→HOD→Team Lead→Specialist delegation, task persistence, retries and status accuracy. Identify and implement only verifiable fixes. Add focused tests. Do not claim 500 live agents; distinguish role profiles from running model workers."),
+   Triple("MGR-02","Owner Authentication & Approval Queue","Complete secure Owner authentication for protected actions and an approval queue UI backed by the persistent single-use approval repository. Never use a default Owner identity or bypass authentication. Add tests for unauthorized, expired, rejected, exact-action and replay attempts."),
+   Triple("MGR-03","Approved Tool Adapter Readiness","Audit GitHub, CI, build and emulator integration. Implement only real, permission-scoped adapters that are available in this app architecture; otherwise document exact blockers and leave capability PENDING. Protected writes must require authenticated Owner approval and audit evidence."),
+   Triple("MGR-04","Token Budget & Execution Controls","Implement per-request and per-task token ceilings using provider-reported usage, safe handling when usage is missing, bounded concurrency and transparent usage reporting. Do not invent provider prices or claim monetary cost tracking without verified rates."),
+   Triple("MGR-05","End-to-End QA & Acceptance","Create end-to-end tests for task creation, hierarchical delegation, worker execution, reports, evidence, audit events, retries, blocked states, Owner review and recovery. Produce a traceable acceptance checklist; do not mark unimplemented tools or agents Active.")
+  )
+  Button(
+   onClick={
+    organisationSprint.forEach { (agentId,taskTitle,taskNotes) ->
+     val taskId=store.addTask(taskTitle,agentId,taskNotes)
+     AgentTaskWorker.enqueue(context,taskId)
+    }
+    refresh++
+   },
+   modifier=Modifier.fillMaxWidth()
+  ){ Text("DISPATCH 5 MANAGER WORKSTREAMS IN PARALLEL") }
+  Text("এই dispatch পাঁচটি Manager-level task WorkManager queue-তে পাঠাবে। বাস্তব model execution-এর জন্য ডিভাইসে provider configuration থাকতে হবে; বর্তমান worker text-only, তাই এটি নিজে থেকে GitHub/build/emulator action চালাবে না।",color=Color(0xFFFFC86B),fontSize=10.sp)
   Text("Manager/HOD/Team Lead task হলে model-এর পরিকল্পনা যাচাই করে immediate reporting layer-এ child task তৈরি হয়। Specialist output ফিরে এলে parent task Owner review-তে যায়। Provider credential দরকার; GitHub/build/emulator execution এখনও সীমিত read-only integration ও approval adapter-এর অপেক্ষায়।",color=Color(0xFFFFC86B),fontSize=11.sp)
   OutlinedTextField(title,{title=it},modifier=Modifier.fillMaxWidth(),label={Text("Task title")},singleLine=true)
   OutlinedTextField(instruction,{instruction=it},modifier=Modifier.fillMaxWidth(),label={Text("Instruction / context")})
