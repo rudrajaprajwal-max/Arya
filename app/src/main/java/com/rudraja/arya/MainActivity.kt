@@ -216,7 +216,7 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
  var tab by remember{mutableStateOf("Command Centre")}
  var refresh by remember{mutableIntStateOf(0)}
  var reportChartJson by remember{mutableStateOf("")}
- val nav=listOf("Command Centre","AI Provider Setup","AI Workforce","AI Command Core","Multi-Agent Council","Practice Desk","Client Intelligence","Leads","Astrology","Reports","Journey Nexus","Appointments","Session Studio","Finance","Simulation","Analytics","Automation Centre","Vault","Security Centre")
+ val nav=listOf("Command Centre","AI Provider Setup","AI Command Core","Multi-Agent Council","Practice Desk","Client Intelligence","Leads","Astrology","Reports","Journey Nexus","Appointments","Session Studio","Finance","Simulation","Analytics","Automation Centre","Vault","Security Centre")
  val isWide=androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp>=840
  val drawerState=rememberDrawerState(initialValue=DrawerValue.Closed)
  val scope=rememberCoroutineScope()
@@ -270,7 +270,6 @@ internal class RecordsDb(private val appContext: Context): SQLiteOpenHelper(appC
         "Command Centre" -> CosmicCommandCentre(db,refresh,{tab="AI Command Core"},{tab="Client Intelligence"},{tab="Multi-Agent Council"},{tab="Astrology"},{tab="Simulation"},{tab="Session Studio"})
         "AI" , "AI Command Core" -> ChatPage()
         "Multi-Agent Council" -> MultiAgentCouncilPage({tab="Astrology"},{tab="Session Studio"},{tab="Finance"},{tab="Security Centre"})
-        "AI Workforce" -> AIWorkforcePage()
         "AI Provider Setup" -> AgentProviderSetupPage()
         "Practice Desk" -> PracticeDesk()
         "Client Intelligence" -> ClientPage(db){refresh++}
