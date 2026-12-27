@@ -50,8 +50,12 @@ export function calculateLoShu({ dateOfBirth } = {}) {
 export function calculateHebrewGematria({ text, method = 'standard' } = {}) {
   if (typeof text !== 'string' || !text.trim()) throw new Error('Hebrew text is required; transliteration is not silently converted.');
   if (method !== 'standard') throw new Error('Only standard gematria is implemented; select a separately verified method when available.');
-  const letters = [...text].filter(ch=>Object.hasOwn(HEBREW_GEMATRIA,ch));
-  const unsupported = [...text].filter(ch=>!Object.hasOwn(HEBREW_GEMATRIA,ch) && !/\s|[.,;:!?׳״'"]/u.test(ch));
+  // Hebrew niqqud and cantillation are combining marks, not separate gematria letters.
+  // Normalize to decomposed Unicode and omit marks while retaining the original input.
+  const normalized = text.normalize('NFD');
+  const characters = [...normalized].filter(ch => !/\p{M}/u.test(ch));
+  const letters = characters.filter(ch=>Object.hasOwn(HEBREW_GEMATRIA,ch));
+  const unsupported = characters.filter(ch=>!Object.hasOwn(HEBREW_GEMATRIA,ch) && !/\s|[.,;:!?׳״'"]/u.test(ch));
   if (!letters.length || unsupported.length) throw new Error('Provide Hebrew letters only (spaces and common punctuation are allowed).');
   const breakdown = letters.map(letter=>({letter,value:HEBREW_GEMATRIA[letter]}));
   return {
