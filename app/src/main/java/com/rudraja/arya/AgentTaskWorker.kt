@@ -128,14 +128,28 @@ class AgentTaskWorker(context: Context, params: WorkerParameters) : CoroutineWor
 
     companion object {
         const val KEY_TASK_ID = "workforce_task_id"
-        fun enqueue(context: Context, taskId: Long) {
-            AgentTaskRuntimeStore(context).recordEvent(taskId, "SYSTEM", "QUEUED", "Task submitted to Android WorkManager.")
-            val request = OneTimeWorkRequestBuilder<AgentTaskWorker>()
-                .setInputData(workDataOf(KEY_TASK_ID to taskId))
-                .addTag("rudraja-agent-task-$taskId")
-                .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 20, TimeUnit.SECONDS)
-                .build()
-            WorkManager.getInstance(context).enqueue(request)
+        fun enqueue(context: Context, taskId: Long) = enqueueAll(context, listOf(taskId))
+
+        /** Submit a complete Owner-assigned batch in one WorkManager enqueue operation. */
+        fun enqueueAll(context: Context, taskIds: List<Long>) {
+            require(taskIds.isNotEmpty()) { "At least one task is required." }
+            require(taskIds.all { it > 0L } && taskIds.distinct().size == taskIds.size) {
+                "Task IDs must be positive and unique."
+            }
+            val requests = taskIds.map { taskId ->
+                OneTimeWorkRequestBuilder<AgentTaskWorker>()
+                    .setInputData(workDataOf(KEY_TASK_ID to taskId))
+                    .addTag("rudraja-agent-task-$taskId")
+                    .setBackoffCriteria(androidx.work.BackoffPolicy.EXPONENTIAL, 20, TimeUnit.SECONDS)
+                    .build()
+            }
+            // WorkManager persists the list as one scheduling operation rather than
+            // issuing eight independent enqueue calls from the UI.
+            WorkManager.getInstance(context).enqueue(requests)
+            val store = AgentTaskRuntimeStore(context)
+            taskIds.forEach { taskId ->
+                store.recordEvent(taskId, "SYSTEM", "QUEUED", "Task submitted in a batch to Android WorkManager.")
+            }
         }
     }
 }
