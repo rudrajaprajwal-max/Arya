@@ -110,6 +110,12 @@ class BoundedAgentOrchestrator(
                 val denied = request.requestedToolIds - grants.map { it.toolId }.toSet()
                 if (denied.isNotEmpty()) return@withPermit failure(request, started, "TOOL_ACCESS_DENIED",
                     "Requested tools are not granted: ${denied.sorted().joinToString()}")
+                // There is deliberately no implicit approval. Until an owner approval
+                // record is wired into the runtime, protected grants fail closed.
+                val approvalRequired = grants.filter { it.requiresOwnerApproval }
+                if (approvalRequired.isNotEmpty()) return@withPermit failure(request, started,
+                    "OWNER_APPROVAL_REQUIRED",
+                    "Owner approval is required before these tools can be used: ${approvalRequired.map { it.toolId }.sorted().joinToString()}")
                 try {
                     audit.recordStarted(request, gateway.providerId, profile.modelId)
                     val response = gateway.execute(profile, request, grants)
