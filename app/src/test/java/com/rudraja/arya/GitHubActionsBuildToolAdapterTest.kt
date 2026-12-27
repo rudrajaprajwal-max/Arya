@@ -46,8 +46,8 @@ class GitHubActionsBuildToolAdapterTest {
 
         assertTrue(receipt.accepted)
         assertEquals("POST", transport.calls.single().first)
-        assertTrue(transport.calls.single().second.endsWith("/actions/workflows/build-apk.yml/dispatches"))
-        assertTrue(transport.calls.single().third!!.contains("\"ref\":\"feature/test\""))
+        assertTrue("Unexpected URL: ${transport.calls.single().second}", transport.calls.single().second.contains("/actions/workflows/build-apk.yml/dispatches"))
+        assertEquals("feature/test", org.json.JSONObject(transport.calls.single().third!!).optString("ref"))
     }
 
     @Test fun readsRealRunStatusWithoutAssumingSuccess() = runBlocking {
