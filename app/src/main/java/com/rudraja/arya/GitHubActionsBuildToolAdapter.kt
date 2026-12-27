@@ -2,7 +2,6 @@ package com.rudraja.arya
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 
@@ -46,7 +45,7 @@ class GitHubActionsBuildToolAdapter(
             "Workflow must be a repository workflow file name."
         }
         requireValidBranch(branch)
-        val body = JSONObject().put("ref", branch).toString()
+        val body = """{"ref":"$branch"}"""
         val response = request("POST", "/repos/$repo/actions/workflows/$workflowFile/dispatches", body)
         check(response.statusCode == 204) {
             "GitHub workflow dispatch failed with HTTP ${response.statusCode}."
