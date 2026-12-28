@@ -1075,7 +1075,7 @@ private fun PinGate(content: @Composable () -> Unit) {
     var unlocked by remember { mutableStateOf(false) }
     var pin by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
-    var message by remember { mutableStateOf("Create a 6-digit PIN to protect RUDRAJA AI.") }
+    var message by remember { mutableStateOf(if (configured) "Enter your 6-digit PIN to continue." else "Create a 6-digit PIN to protect RUDRAJA AI.") }
     var attempts by remember { mutableIntStateOf(prefs.getInt("pin_failed_attempts", 0)) }
     var lockedUntilEpoch by remember { mutableLongStateOf(prefs.getLong("pin_locked_until_epoch", 0L)) }
     var tick by remember { mutableIntStateOf(0) }
