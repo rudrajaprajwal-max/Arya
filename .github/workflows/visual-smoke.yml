@@ -78,7 +78,7 @@ jobs:
             adb shell am force-stop com.rudraja.arya
             adb shell monkey -p com.rudraja.arya 1
             # Verify the app-entry PIN gate, then unlock the disposable emulator.
-            pin_ready=false; for attempt in $(seq 1 30); do adb shell uiautomator dump /sdcard/rudraja-pin-window.xml >/dev/null 2>&1 || true; adb exec-out cat /sdcard/rudraja-pin-window.xml > visual-output/pin-window.xml 2>/dev/null || true; if [ -s visual-output/pin-window.xml ] && grep -q 'Enter 6-digit PIN' visual-output/pin-window.xml && grep -q 'Unlock RUDRAJA' visual-output/pin-window.xml; then pin_ready=true; break; fi; sleep 1; done; if [ "$pin_ready" != "true" ]; then echo "PIN gate was not shown; preserving UI hierarchy."; cat visual-output/pin-window.xml || true; exit 1; fi
+            pin_ready=false; for attempt in $(seq 1 30); do adb shell uiautomator dump /sdcard/rudraja-pin-window.xml >/dev/null 2>&1 || true; adb exec-out cat /sdcard/rudraja-pin-window.xml > visual-output/pin-window.xml 2>/dev/null || true; if [ -s visual-output/pin-window.xml ] && grep -q 'Enter 6-digit PIN' visual-output/pin-window.xml && grep -q 'Enter your 6-digit PIN to continue.' visual-output/pin-window.xml && grep -q 'Unlock RUDRAJA' visual-output/pin-window.xml; then pin_ready=true; break; fi; sleep 1; done; if [ "$pin_ready" != "true" ]; then echo "PIN gate was not shown; preserving UI hierarchy."; cat visual-output/pin-window.xml || true; exit 1; fi
             adb exec-out screencap -p > visual-output/rudraja-pin-gate.png
             test -s visual-output/rudraja-pin-gate.png
             # Drive taps and text entry in one Python process so parsed coordinates
