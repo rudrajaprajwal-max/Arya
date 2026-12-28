@@ -61,4 +61,26 @@ class BengaliPdfLayoutTest {
             paginatePdfLines(listOf(0), listOf(18), 17f)
         }
     }
+
+    @Test
+    fun rejectsInvalidPaginationGeometry() {
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            paginatePdfLines(emptyList(), emptyList(), Float.NaN)
+        }
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            paginatePdfLines(listOf(0), emptyList(), 100f)
+        }
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            paginatePdfLines(listOf(10), listOf(10), 100f)
+        }
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            paginatePdfLines(listOf(20, 10), listOf(30, 40), 100f)
+        }
+    }
+
+    @Test
+    fun emptyReportBodyProducesOneEmptyBodyPageRange() {
+        assertEquals(listOf(0 to 0), paginatePdfLines(emptyList(), emptyList(), 100f))
+    }
+
 }
